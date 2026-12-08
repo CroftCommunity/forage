@@ -1,14 +1,14 @@
 {
-  "generatedAt": "2026-12-02T00:41:55.445Z",
+  "generatedAt": "2026-12-08T17:32:48.021Z",
   "counts": {
-    "feeds": 1764,
-    "jumpstarts": 1361,
-    "edges": 438,
+    "feeds": 1763,
+    "jumpstarts": 1362,
+    "edges": 439,
     "providers": 122
   },
-  "requests": 3350,
-  "retries": 0,
-  "seconds": 2513,
+  "requests": 3373,
+  "retries": 3,
+  "seconds": 2355,
   "inputs": {
     "providers": 122,
     "pins": 0,
