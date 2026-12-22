@@ -3,7 +3,8 @@
 date: 2026-12-22
 **Status:** INTAKE — decisions walked 2026-12-22 (ten, § Decisions made). This file is the
 shared record three plans cite: the findings (F1–F18), the evidence, and the owner's
-decisions. It is not itself executed. Plan 1 (fixes and tidying) is in Pass 1; Plan 2
+decisions. It is not itself executed. Plan 1 (fixes and tidying,
+`plans/2026-12-22-plan-video-fixes-and-tidying.md`) has finished Pass 1; Plan 2
 (formats and types) and Plan 3 (the ring) are not yet written.
 repo: `CroftCommunity/forage`
 baseline: `main` @ `a11eae5`
@@ -218,6 +219,8 @@ Walked one per message 2026-12-22; the answers are in § Decisions made.
    the media. When a type filter matches fewer than a screenful, one plain sentence under
    the posts says how many were found and that More looks further. The raw numbers move
    to the developer bar (`js/devbar.js`).
+   **Corrected 2026-12-22 (Plan 1, Q6, owner: "A"):** the developer bar is sandbox-only
+   and cannot take a line, so the numbers stay on the reel as hidden attributes instead.
 
 9. **The ring — small fixes here; the redesign is its own plan.** (Owner: "A".) Here:
    tapping a stop visibly reloads the board and confirms the ring; a board shows which
