@@ -1,9 +1,8 @@
 # Plan 1: fixes and tidying from the 2026-12-22 recordings
 
 date: 2026-12-22
-**Status:** READY FOR EXECUTION — Pass 3 (quality gates) complete 2026-12-22, run in the
-authoring session (not a fresh context). D1 resolved; Q1–Q10 answered; no open questions.
-Nothing built yet. Next: execution in a new session on Opus (§ Next pass).
+**Status:** EXECUTING since 2026-12-22 (§ Execution Log). All three passes done; D1
+resolved; Q1–Q10 answered. Building PR A (steps 1–4b).
 repo: `CroftCommunity/forage`
 baseline: `origin/main` @ `a11eae5`
 branch: `claude/video-review`, worktree `CroftC/worktrees/video-review/forage`
@@ -368,7 +367,7 @@ All phases sequential: twelve of them write `js/ui/lens-views.js`.
 **Done when:** D1 is answered (it is); D2 is observed on the Samsung after PR A lands and
 recorded in the Execution Log.
 
-### Phase 1: A first page is asked for without a cursor, and a failure says why
+### Phase 1: A first page is asked for without a cursor, and a failure says why — BUILT (step 1)
 
 **Goal:** Following and the Mutuals feed load; a failed fetch shows the server's reason.
 **Changes:**
@@ -1170,7 +1169,12 @@ failure surfaced on 2026-12-22 is unknown; D2 is checked on the phone after PR A
 
 ## Execution Log
 
-(empty)
+Started 2026-12-22 12:47 PM (UTC-6), Opus, in the worktree. Base re-checked: `origin/main`
+still `a11eae5`; no open pull request; no claim on forage. Baseline: `npm test` 1,091 pass.
+
+| Step | Commit | What the red run showed | Notes |
+|---|---|---|---|
+| 1 | `lens: a first page names no cursor, and a refused read carries the server's reason` | Unit: `has('cursor')` true for a null; the message ended at `HTTP 400`. Journey: the board's request was `getTimeline?limit=30&cursor=null`. | The journey assertion first passed for the wrong reason: Home's mix asks for the same timeline (`limit=12`, no cursor) before the click, so it now names the board's own `limit=30` request. The `signin` fixture did not need re-keying: the keyed page is the second page, which is what its comment always said. A page-level case was added for the forced failure. |
 
 ## Next pass
 

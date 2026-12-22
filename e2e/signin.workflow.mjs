@@ -178,6 +178,7 @@ export async function run() {
       'getListMutes': { lists: [] },
       'getListBlocks': { lists: [] },
 
+      'getTimeline': redated(fixture('wide-getFeed')),
       // 4f: the /f/ board widens by paging backwards. This feed answers with a
       // cursor, so the walk continues; the posts are old enough that one more
       // page reaches past 24h and the walk ends COVERED — and re-anchored to
@@ -238,6 +239,15 @@ export async function run() {
   await page.waitForTimeout(200);
   assert.equal(await page.locator('text=Unknown feed').count(), 0,
     `a saved source outside CURATED still resolves by its bare slug: ${await page.locator('#main').innerText()}`);
+  // 2026-12-22: the first page is asked for with NO cursor. It went out as the
+  // literal `cursor=null` from 2026-09-21, which Following answers with a 400
+  // and the Mutuals generator with a 502 — so neither board ever loaded.
+  // `limit=30` is the board's own request: Home's mix, painted before the click,
+  // asks for the same timeline twelve at a time.
+  const boardAsk = 'getTimeline?limit=30';
+  await page.waitForFunction((ask) => window.__shimHits.some((h) => h.url.includes(ask)), boardAsk);
+  const firstAsk = await page.evaluate((ask) => window.__shimHits.find((h) => h.url.includes(ask)).url, boardAsk);
+  assert.ok(!firstAsk.includes('cursor='), `Following's first request names no cursor, got ${firstAsk}`);
   await page.goto(`${s.origin}/`);
   await page.waitForSelector('.nav a[href="/f/following"]');
 
@@ -513,6 +523,31 @@ export async function run() {
 
   assert.deepEqual(await s.shimMisses(), [], 'every network read had a fixture');
   await s.close();
+
+  // --- a board that cannot load says why, in the server's words ------------
+  // "getTimeline failed HTTP 400" was all the page said on 2026-12-22, which
+  // names a status and not a cause. The body is the one the real server sent.
+  const refused = await scenario('first-visit', {
+    initScripts: [FAKE_MANAGER, `sessionStorage.setItem('w2.signed-in', 'wtest.bsky.social');`],
+    responses: {
+      'describeRepo': { did: 'did:plc:w2test', handle: 'wtest.bsky.social', didDoc: {}, collections: [] },
+      'getPreferences': { preferences: [{ $type: 'app.bsky.actor.defs#savedFeedsPrefV2',
+        items: [{ type: 'timeline', value: 'following', pinned: true, id: '1' }] }] },
+      'getFollows': { follows: [] },
+      'getFollowers': { followers: [] },
+      'getTrendingTopics': { topics: [] },
+      'getTimeline': { __status: 400, __body: fixture('getTimeline-null-cursor-400') },
+    },
+  });
+  try {
+    await refused.page.goto(`${refused.origin}/`);
+    await refused.page.click('.nav a[href="/f/following"]');
+    await refused.page.waitForSelector('text=Lens fetch failed');
+    assert.match(await refused.page.locator('#main').innerText(), /getTimeline failed HTTP 400 — Invalid request/,
+      'the page carries the reason, not only the status');
+  } finally {
+    await refused.close();
+  }
 
   // --- P0: the OAuth callback must survive boot ---------------------------
   // Reported live on forage.fyi 2026-08-26: the authorize round-trip completes
