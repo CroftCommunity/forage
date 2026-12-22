@@ -187,6 +187,15 @@ To be walked one per message before Pass 1.
    both. The filter sees loaded posts only, and says so. A type filter saved on a mix is a
    possible follow-up, not this plan.
 
+5. **Starter pack rename — everything, no backwards compatibility.** (Owner: "C, no
+   backwards compat here needed".) Labels, routes, code names and the index file's fields
+   all say starter pack. `/jumpstarts` and `/j/…` do not forward; an index in the old
+   field shape is not read (Forage's own is regenerated in the same change; a pasted,
+   self-hosted or account-saved index must be regenerated). The lexicon files do not carry
+   the word (checked 2026-12-22). 57 tracked files use it. Session default, his to
+   override: past plans, changelog history and the ledger are left as written.
+   `docs/NAMING.md` § Jumpstart is superseded and says so.
+
 ## Not in this plan
 
 - vid2claude's own changes (a terminal path, slow frame capture, narration dropped after a
