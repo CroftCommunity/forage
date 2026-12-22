@@ -113,7 +113,8 @@ test('a returning reader lands on the board they left', () => {
   assert.equal(landingBoard({ signedIn: true, stored: 'following', registered }), 'following');
   assert.equal(landingBoard({ signedIn: true, stored: 'whats-hot', registered }), 'whats-hot',
     'a feed is a board too — the whole point of the taxonomy');
-  assert.equal(landingBoard({ signedIn: true, stored: 'm/home', registered }), 'm/home');
+  assert.equal(landingBoard({ signedIn: true, stored: 'm/science', registered }), 'm/science',
+    'a mix, and not Home, which is where a lost one would land too');
   assert.equal(landingBoard({ signedIn: true, stored: '@grower.test/gardentalk', registered }), '@grower.test/gardentalk',
     'a feed kept with its creator opens again whether or not this page has met it');
   assert.equal(landingBoard({ signedIn: true, stored: '@did:plc:trends/meadow1', registered }), '@did:plc:trends/meadow1');
@@ -123,7 +124,7 @@ test('a returning reader lands on the board they left', () => {
 // half an address, and devices are already holding more of them: a trending
 // topic's `trend-<id>`, and the bare id of any feed opened by its full address.
 test('a board that cannot be opened again is no memory at all', () => {
-  for (const stored of ['trend-dfcf36', 'gardentalk', '@grower.test', '@grower.test/', 'm/', '', '   ']) {
+  for (const stored of ['trend-dfcf36', 'gardentalk', '@grower.test', '@grower.test/', '@grower.test/a/b', 'x@grower.test/a', 'm/', 'm/a/b', '', '   ', null, 7]) {
     assert.equal(landingBoard({ signedIn: true, stored, registered }), FIRST_TIME_BOARD, JSON.stringify(stored));
   }
 });

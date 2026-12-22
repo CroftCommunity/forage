@@ -42,7 +42,7 @@ test('a path keeps its query — a thread IS its query', () => visit(() => {
   assert.equal(take(T0), thread);
 }));
 
-const ELSEWHERE = ['//evil.example', 'https://evil.example/x', 'javascript:alert(1)', '/\\evil.example', '/\t/evil.example', 'trending', '', null, undefined, 7];
+const ELSEWHERE = ['//evil.example', '//[', 'https://evil.example/x', 'javascript:alert(1)', '/\\evil.example', '/\t/evil.example', 'trending', '', null, undefined, 7];
 
 test('only a path on this site is ever remembered', () => {
   for (const bad of ELSEWHERE) {

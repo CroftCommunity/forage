@@ -97,6 +97,5 @@ const OPENS_ANYWHERE = /^(m\/[^/]+|@[^/]+\/[^/]+)$/;
 
 export function landingBoard({ signedIn, stored, registered }) {
   if (!signedIn) return DIRECTORY;
-  if (typeof stored !== 'string' || stored.trim() === '') return FIRST_TIME_BOARD;
   return OPENS_ANYWHERE.test(stored) || registered(stored) ? stored : FIRST_TIME_BOARD;
 }
