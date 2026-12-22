@@ -1,10 +1,9 @@
 # Plan 1: fixes and tidying from the 2026-12-22 recordings
 
 date: 2026-12-22
-**Status:** Pass 2 complete 2026-12-22 (independent review, run in the authoring session —
-not a fresh context). Two blockers found and fixed in the plan; Q1–Q10 answered by the
-owner. Open: discovery tasks D1 and D2. Next: Pass 3 (quality gates), then execution in a
-new session on Opus.
+**Status:** READY FOR EXECUTION — Pass 3 (quality gates) complete 2026-12-22, run in the
+authoring session (not a fresh context). D1 resolved; Q1–Q10 answered; no open questions.
+Nothing built yet. Next: execution in a new session on Opus (§ Next pass).
 repo: `CroftCommunity/forage`
 baseline: `origin/main` @ `a11eae5`
 branch: `claude/video-review`, worktree `CroftC/worktrees/video-review/forage`
@@ -159,8 +158,9 @@ Verified 2026-12-22 against the worktree at `a11eae5` unless a line says otherwi
 - Probe, read-only, no account, `https://public.api.bsky.app`, 2026-12-22 11:08 (UTC-6):
   `getAuthorFeed?actor=bsky.app&limit=1` → 200; the same with `&cursor=null` → **500**
   `InternalServerError`. `getFeed` for `whats-hot` → 200 with and without `cursor=null`.
-- **Not observed live:** `getTimeline` and the Mutuals generator through a signed-in PDS
-  (needs a session). Carried as D1.
+- **Observed live, signed in (D1, 2026-12-22):** `getTimeline` 200 without the cursor and
+  **400** with `cursor=null`; the Mutuals generator 200 without and **502** with. Table
+  and bodies under Phase 0.
 - The failed response's body is discarded; the message carries the status only (`:1395`).
 - No test contains `cursor=null`; the e2e shim matches URLs by substring
   (`e2e/harness/shim.mjs:53`, agent-read), so the journeys cannot see it today.
@@ -331,19 +331,31 @@ All phases sequential: twelve of them write `js/ui/lens-views.js`.
 
 **Goal:** turn two readings into observations before code depends on them.
 
-- [ ] **D1: Is `cursor=null` the cause of the owner's 400 and 502?**
-  - **Probe:** signed in as the standing test account in a local build, request
-    `app.bsky.feed.getTimeline?limit=30` with and without `&cursor=null`, and the Mutuals
-    generator (`at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.generator/mutuals`)
-    the same way. Record status and body for all four. Read-only.
-  - **Success criteria:** with `cursor=null` → the 400 and 502 he saw; without → 200. Any
-    other result means F3/F4 have a second cause and Phase 1 gains a step.
-    Also answer: the null has been sent since 2026-09-21 (`git show 8263d15`), yet the
-    failure was first reported 2026-12-22. Either nobody opened Following in three months
-    or the server began refusing it; say which the evidence supports.
-  - **Disposition:** `keep-as-fixture` — the two failure bodies go into
-    `test/fixtures/atproto/` when captured.
-- [ ] **D2: Does `sessionStorage` survive the round trip on his phone?**
+- [x] **D1: Is `cursor=null` the cause of the owner's 400 and 502?** — **RESOLVED in
+  Pass 3, 2026-12-22 11:35 (UTC-6).** Signed in as the standing test account
+  (`test_user1`, claim `testbed--ngvalidation` taken and released), through its own PDS,
+  read-only:
+
+  | Request | Status | Body |
+  |---|---|---|
+  | `getTimeline?limit=30` | 200 | 29 items |
+  | `getTimeline?limit=30&cursor=null` | **400** | `{"error":"InvalidRequest","message":"Invalid request"}` |
+  | `getFeed` Mutuals, `limit=30` | 200 | 0 items |
+  | `getFeed` Mutuals, `limit=30&cursor=null` | **502** | `{"error":"InternalServerError","message":"Upstream server responded with a 500 error"}` |
+
+  These are the two statuses he saw. One cause; Step 1 fixes both. **Disposition:**
+  `keep-as-fixture` — Step 1 writes the two bodies above into `test/fixtures/atproto/`
+  as the failure fixtures its tests use. **Not answered:** why it surfaced on 2026-12-22
+  when the null has been sent since 2026-09-21 (`8263d15`). Nothing in the repo can say
+  whether the server began refusing it or nobody opened Following; carried as a note,
+  not a blocker, because the fix does not depend on it.
+- [ ] **D2: Does `sessionStorage` survive the round trip on his phone?** — **Reframed in
+  Pass 3 (decided by agent): not a gate.** It needs the owner's phone and a build that
+  does not exist yet. Step 2a's journey proves the mechanism in a real browser across a
+  cross-origin navigation; the phone is the post-release check for PR A (§ Delivery
+  shape). If the phone loses the note, sign-in falls back to today's landing rule —
+  no worse than now — and a follow-up carries the path in the OAuth `state` instead.
+  The original probe, kept for that follow-up:
   - **Probe:** on the Samsung (`TESTBED.md`), a local build that writes a marker to
     `sessionStorage` before the redirect and reads it on return, once through the
     top-right button with a saved password and once typing it.
@@ -353,7 +365,8 @@ All phases sequential: twelve of them write `js/ui/lens-views.js`.
     client's round trip.
   - **Disposition:** `throwaway`.
 
-**Done when:** both answers are in § Verified Assumptions with their evidence.
+**Done when:** D1 is answered (it is); D2 is observed on the Samsung after PR A lands and
+recorded in the Execution Log.
 
 ### Phase 1: A first page is asked for without a cursor, and a failure says why
 
@@ -369,8 +382,8 @@ All phases sequential: twelve of them write `js/ui/lens-views.js`.
 `lens.feed` → `fetchSource` → `get()`.
 **Wiring test:** the journey assertion above — RED today (the URL contains `cursor=null`),
 GREEN after.
-**Depends on:** D1.
-**Write-set:** the three files above.
+**Depends on:** D1 (resolved).
+**Write-set:** the three files above, plus the two failure fixtures from D1.
 **Risks:** the fixture keyed on `…&limit=30&cursor=` (`e2e/signin.workflow.mjs:186`)
 matches the first page today only *because* of `cursor=null`. After the fix the first
 page falls to the catch-all fixture two lines below (cursor `page2`), so the `signin`
@@ -408,7 +421,7 @@ test account.
 redirect → `main.js` callback → `take()` → `router.replacePath`.
 **Wiring test:** the `/trending` journey case — RED today (lands on `/m/home` or the last
 board).
-**Depends on:** D2.
+**Depends on:** nothing (D2 is a post-release check).
 **Write-set:** `js/signin-return.js` unit (4 files, one atomic unit); `js/ui/lens-views.js`
 + `js/main.js`; `e2e/signin.workflow.mjs`.
 **Risks:** an open redirect if `take()` trusted its value — hence same-origin paths only,
@@ -814,9 +827,98 @@ risks; for sizing and execution order this table governs.
 cannot be split and stay green. Every other row is three files or fewer. `sw.js` `CACHE`
 is bumped once per pull request, in the row that ends each group.
 
+## Step specs (Pass 3)
+
+One row per step of § Phase split. Each step is built in this order: write the named
+test, run it and **see it fail for the stated reason**, write the least code that passes
+it, run `npm test` and the named journey alone, commit. The runner (`e2e/run.mjs`) has no
+filter and globs every journey, so one journey is run as
+`node -e "import('./e2e/<name>.workflow.mjs').then(m => m.run())"` (verified in Pass 3 on
+`signin`); the full `npm run workflows` runs before each push. "Fails today
+because" is the claim the red run checks; if the test fails for another reason, or
+passes, stop and correct the plan before writing code.
+
+| Step | Test written first — the behaviours and their edges | Fails today because |
+|---|---|---|
+| 1 | Unit (`test/lens.test.js`): `get()` with `{cursor: null}`, `{cursor: undefined}` and no cursor all produce a URL with no `cursor`; `{cursor: ''}` is sent as empty (a real value); `{cursor: 'abc'}` is sent. A 400 with the D1 body throws a message containing `HTTP 400` and `Invalid request`; a 502 with a non-JSON body throws with the status alone and does not throw a parse error. Journey (`signin`): the first Following request URL has no `cursor=`. | the URL ends `&cursor=null`; the message has no reason |
+| 2a | Unit (`test/signin-return.test.js`): `remember('/trending')` then `take()` returns it once and `null` after; `/p?uri=at%3A…` round-trips with its query; `//evil.example`, `https://evil.example/x`, `javascript:…`, and `/\\evil` are refused by `remember` and never returned by `take`; a value 14 min 59 s old is returned, 15 min 1 s is not (injected clock); storage that throws reads as nothing. Journey (`signin`): a callback at `/#state=…&code=…` with `/trending` remembered ends on `/trending` **and the shim recorded no request for the landing board**; with nothing remembered it ends on `/m/home`. | the callback hard-codes `/`; no module exists |
+| 2b | Journey (`signin`): from `/trending`, from a thread (`/p?uri=…`) and from `/u/<handle>`, each of the three start points (masthead button, the card's button, add-account on `/me`) leaves the page's path in storage before the fake manager is called. | nothing is stored before leaving |
+| 3a | Unit (`test/lens-intake.test.js`): `trending()` yields `{did, rkey}` for a feed link and neither for a non-feed link. Journey (`bluesky-view`): a topic's `href` is `/f/@did:plc:…/<id>`; a **fresh page load** of that address shows the board's posts; Back from it restores at once with no `getFeedGenerator` request. | the href is `/f/trend-<id>`; a cold load shows "Unknown feed" |
+| 3b | Unit (`test/last-board.test.js`): stored `@creator/id` → `/f/@creator/id`; stored `m/home` → `/m/home`; stored `trend-abc` → no memory; a stored bare id absent from the registry → no memory; a stored curated slug (`whats-hot`) still resolves; signed out → always no memory. Unit (`lens-intake`) or journey: a signed-in visit to a two-part feed stores `@creator/id`; a guest's visit stores nothing. | a qualified feed stores its bare id; guests write the key |
+| 4a | Journey (`signin`): the card has no `input`; clicking its primary button with nothing typed records `{handle: 'https://bsky.social', options: null}`. Journey (`auth-sheet`): the card's second button opens the sheet with the other-provider panel visible, `[data-host-other]` hidden and focus in `[data-host-other-handle]`; closing returns focus to the card's button; opened from the hero the sheet is as today. Journey (`guest-surface`): heading text is exactly "Sign in". | the click toasts "Enter your handle"; the sheet opens at its front |
+| 4b | Journey (`mobile-fit`): both card buttons are at least 44px tall and sit on one row at 320px wide. | the card is not in that journey's list |
+| 5 | Journey (`more`, new): on a feed board with a delayed second page, the control is busy and unclickable **before** the response and shows the rows after; after the last page it reads "That's everything" and is not a button; a failed page shows the reason and a Retry that then succeeds; a double tap makes one request. Same four on a mix board. `view-modes` still passes its last-frame case (the reel asks for more through the control's function). | no busy state, no end text, a toast for failure |
+| 6a | Unit (`test/page-size.test.js`): default 25; `set(10|25|50)` persists; `set(30)`, `set('25')`, `set(0)` throw by name; stored garbage reads as 25 with one warning naming the raw value; private mode reads 25. Journey (`more`): choosing 10 on `/me` writes `forage.pagesize`. | no module, no row |
+| 6b | Journey (`more`): the control reads "More · 10" after 6a's choice and "More · 25" by default; under Hot or Top it reads "More" with no number. Journey (`mobile-fit`): the three-way row clears 44px and fits 320px. | the label is "More" |
+| 7a | Unit (`test/board-buffer.test.js`): asked for 25 from pages of 30 of which 10 are showable → three fetches, 25 returned, 5 surplus kept; the next ask of 25 uses the 5 first; cursor exhausted at 18 showable → returns 18 and `ended`; four fetches with 7 found → returns 7 and `stoppedShort`, not `ended`; a fetch that throws leaves the buffer and cursor as they were; the predicate is called once per post. Journey (`more`): with 20 of every 30 posts language-hidden, each tap adds exactly 25 rows. | a tap adds 10 |
+| 7b | Unit (`test/lens-mix.test.js`): the per-source fetch stays 12 (the existing pin, restated as the fetch size, not the page size). Unit (`test/mix-deal.test.js`): rows already shown keep their positions after a refill; additions follow them. Journey (`more`): a mix with one exhausted source still adds 25; rows above the fold do not move when More is tapped. | a refill re-deals and can insert above; the count varies |
+| 8a | Unit (`test/board-cache.test.js`): a record remembers the ring it was fetched under; `remember` from a fetch started under another ring is discarded; `dropWhere` removes matching keys and leaves others. Journey (`more`): on a mix, More then a format switch keeps the added rows; a ring change refetches; a late response from the old ring is not shown. | a mix refetches page one on any redraw; keys carry no ring |
+| 8b | Journey (`more`): after the first page is shown and idle, the shim has recorded exactly one further request; a tap then adds rows with **no** new request; a tap while that request is in flight makes no second one; three redraws in a row schedule no extra request; with `navigator.connection.saveData = true` no request happens before the tap; with `navigator.connection` undefined it does; a failed ahead-fetch shows nothing until tapped, then Retry. `feed-position` P0 restated: one first-page request and at most one cursor-carrying request per navigation. | nothing fetches ahead |
+| 9a | Journey (`ring-change`, new): on a loaded Following board, choosing Follows in the drawer changes the row set to the fixture's follows-only set (compared as a **set of post ids**, not a count); a feed board whose kind is ring-exempt is **not** refetched; signing in applies the stored ring to an already-open board. | rows are identical before and after |
+| 9b | Journey (`ring-change`): the toast reads "Showing: Follows" on a stop change and nothing on toggling "feeds ignore my ring"; when the follows request fails, the toast gives the reason, the pill returns to its previous stop and the stored scope is the previous one; on a phone-width viewport the drawer closes after a successful change. | no toast; a failure is a console line and the pill stays moved |
+| 9c | Journey (`nav`): with a saved feed titled "Mutuals" by `bsky.app`, its drawer row reads "Mutuals · bsky.app"; a feed titled "Blacksky" is unchanged. Journey (`ring-change`): a board's control row names the ring when it is Follows or Mutuals and shows nothing at World. `mobile-fit`: the control row still fits 320px with the name present. | no maker on the row; no ring name on a board |
+| 10 | Unit (`test/reel.test.js`): the bar has no text when there is no origin; with a people-scope origin it reads "From 11 people you follow"; with a failed origin it reads the failure words; `data-reel-frames` and `data-reel-loaded` carry the two numbers; the empty reel's text no longer says "Load More below". Journey (`view-modes`): no element matches `/loaded posts/`. | the bar reads "N clips of M loaded posts" |
+| 11 | Unit (`test/rail.test.js`): panels are `signin`, `trending`; stored `{"panels":["jumpstarts"]}` reads as the default, stored `{"panels":["jumpstarts","trending"]}` reads as `["trending"]`, stored `"off"` stays off, stored `{"panels":[]}` stays empty. Journeys: guest order `['sign-in','Trending']`, signed-in `['Trending']`, at phone and wide widths. | the list has three panels |
+| 12 | Journey (`feed-index`): with English only, "Brasil no Bluesky" is absent and a line reads "1 pack hidden by your content languages"; with Portuguese added it is present and the line is gone; a pack with no `lang` is always present; with no languages chosen nothing is hidden. | every pack is listed |
+| 13a | Unit (`test/feed-index.test.js`): a version-2 object with `starterPacks` validates; a version-1 object is refused with a message containing "version 1"; a version-2 object with the old table name is refused naming `starterPacks`. Unit (`test/harvest.test.js`): a queries file without the key is an error; output is version 2. Unit (`test/index-pds.test.js`): with a version-1 cached index, `unpublish` refuses **and `removeIndexRecord` was not called**; the explicit removal calls it once and stores nothing. `test/feed-index-file.test.js` grades the committed file. Journey (`own-index-pds`): the account page shows "your index is version 1" and the removal action; choosing "Forage's" leaves the record in place. | version is 1; `unpublish` deletes then throws |
+| 13a′ | No behaviour. Check: `git grep -n '"v": 1\|"jumpstarts"' -- docs lexicons js/lexicons.js` returns only the ADR's dated note. | — |
+| 13b | Unit (`test/routes.test.js`): `/starter-packs`, `/sp/a.test/3x`, `…/follow`, `…/unfollow` dispatch to their views; `/jumpstarts` and `/j/a.test/3x` reach not-found. Journeys follow the new paths. | the old routes dispatch |
+| 13c | No behaviour change: the existing suites pass with the new names; `git grep` for each old identifier returns nothing outside history. | — |
+| 13d | Journeys assert the new words where they asserted the old; `git grep -i jumpstart -- js` returns only citations of past plans. | — |
+| 13e | The plan's closing grep (Phase 13, done-when 2). | — |
+
+**Mutation testing** (the workspace expects it on logic that branches). Before the pull
+request that contains each, run Stryker over the new pure modules and triage every
+survivor as equivalent or a real gap in the Execution Log: `js/signin-return.js` (PR A),
+`js/page-size.js` and `js/board-buffer.js` (PR B), the changed parts of `js/rail.js` and
+`js/last-board.js` (PR A, C). Command: `npx stryker run --mutate <file>` (the repo's
+`stryker.config.json` runs `npm test` as its runner). Commit the green state first.
+
+**What a reader or a debugger can see afterwards** (the repo's pattern is words on the
+page for the reader and `console.warn('forage: …')` for the developer):
+- A failed fetch carries the server's reason on the page (Step 1).
+- A refused return path, an ahead-fetch that failed, and a ring walk that failed each
+  warn once to the console with the value or reason (Steps 2a, 8b, 9b).
+- `data-reel-frames` / `data-reel-loaded` on the reel; `data-more-state` on the More
+  control (`idle`, `busy`, `end`, `failed`) so a journey and a person can read its state.
+
+## How this plan is executed
+
+- **Who and where (owner, 2026-12-22):** a new session on Opus (`claude-opus-5-6`),
+  started in `/Users/cpettet/git/chasemp/CroftC/worktrees/video-review/forage`. Any
+  subagent it starts is passed the same model explicitly.
+- **Read first:** this file end to end, then the intake it cites, then
+  `skills/phase-plan/execute.md`, `AGENTS.md`, and `CroftC/.claude/COORDINATION.md`.
+- **Order:** the rows of § Phase split, top to bottom. One step, one commit, subject
+  `scope: sentence` (`CroftC/.claude/CHANGELOGS.md`), an Execution Log line per step
+  with what the red run showed.
+- **Do not re-decide:** the intake's ten decisions and Q1–Q10 are the owner's. If code
+  contradicts the plan, stop, write what was found in the Execution Log, and ask.
+- **Gates:** `npm test` after every step; all four gates before every push, named in the
+  output (`npm test`, `npm run conformance`, `npm run reference-gate`,
+  `npm run workflows`). Node from `.nvmrc` via fnm. `npm ci` has been run in the worktree.
+- **Pull requests:** four (A: steps 1–4b; B: 5–8b; C: 9a–12; D: 13a–13e). Rebase on
+  `origin/main`, push, open, merge with a merge commit once checks are green, without
+  asking (Q8). Take the claim `forage--landing-on-main` in
+  `CroftC/.coordination/claims/` around each merge. PR D only Wednesday to Monday.
+- **After each merge:** wait for Pages, then check the changed behaviour on forage.fyi
+  signed out and signed in as the standing test account (claim `testbed--ngvalidation`;
+  never the owner's account; turn usage sharing off first if the site offers it). Record
+  the result in the Execution Log. A failed live check is a stop.
+- **Captures (Q9):** for steps 4a, 5, 9c and 11, capture Current beside Proposed from the
+  running app, save under `plans/mocks/snaps/video-fixes/`, and print each file's full
+  path in the pull request and the final report. No approval is sought.
+- **Stop and ask when:** a red run fails for a reason other than the one named; a gate
+  fails for a real reason twice; a step needs a file outside its write-set; anything
+  would touch another repo (the croft-pwa and CroftC document updates are listed in
+  § Documentation Impact and are done as their own pull requests at close-out).
+- **For the owner after PR A lands:** sign in from Trending on the Samsung, in the
+  browser and from the home-screen icon, and say whether you came back to Trending (D2).
+
+
 ## Open Questions
 
-For the owner, walked one per message before this pass closes:
+For the owner — all ten are answered; each was walked one per message:
 
 - **Q1 — ANSWERED 2026-12-22 (owner: "A").** The starter-pack panel is removed
   everywhere, wide screens included. Phase 11 proceeds as written.
@@ -996,35 +1098,110 @@ unpublished); no neighbour holds forage.
 **Not checked by anyone:** the vendored OAuth client; D1 and D2; the e2e suite was not
 run; `js/devbar.js` beyond the first investigator's reading.
 
+### Pass 3: Quality Gates — 2026-12-22
+
+Not a fresh context: run in the session that wrote and reviewed the plan.
+
+Deliverable: a signed-in reader of forage.fyi can sign in from any page and come back to
+it, open Following, page any board by a number they chose, see a ring change take
+effect, and never meet the word "jumpstart" — observed on the live site after each of
+four pull requests, by the standing test account and then the owner's phone.
+Spot-check: base still `a11eae5` (`git log -1 origin/main`); nothing landed since Pass 2;
+the worktree's four gates run green today (below).
+**TDD ordering:**
+- New § Step specs: every step of the approved split has a test written first, with the
+  behaviours and their edges named, and the reason it fails today.
+- Every behavioural step's test goes through the entry point (a journey that loads a
+  route), not only the module. The three no-behaviour steps (13a′, 13c, 13d) are checked
+  by the existing suites plus a grep, and say so.
+**Tests that can fail:**
+- Boundaries named where code branches: the return path's refusals and its expiry at
+  14:59 / 15:01; the page size's three legal values and three illegal ones; the buffer at
+  surplus, exhaustion and stop-short; the rail's four stored shapes; the last board's six
+  stored shapes; the null / undefined / empty / real cursor.
+- Sets, not counts, where identity matters (Step 9a compares post ids).
+- Failure fixtures are the bodies observed in D1, not invented ones.
+- The delete-before-validate fix is tested by asserting the delete was **not** called.
+- Validation commands dry-run now, in the worktree, after `npm ci`: `npm test` 1,091
+  pass; `npm run conformance` 86 pass, 0 fail (it prints a `localStorage is not defined`
+  trace from `js/storage.js:12` and still passes — pre-existing, not this plan's);
+  `npm run reference-gate` 3 pass; `npm run workflows` 51 found, 0 failed, 2 skipped as
+  live-only, 117 s. The single-journey form was run on `signin`: passes.
+- Mutation testing named for the new pure modules, before the pull request that holds
+  each.
+**Observability:**
+- Words on the page for the reader, one `console.warn('forage: …')` for the developer,
+  and state attributes on the More control and the reel (§ Step specs, last block).
+**Debugging readiness:**
+- One step, one commit, one Execution Log line with what the red run showed; four pull
+  requests, each followed by a live check that is a stop if it fails; a revert of any
+  merge commit restores the previous release.
+**Validation calibration:**
+- Steps that change what a reader sees: journey plus a live check after the merge.
+  Pure modules: unit tests plus mutation testing. The rename: broad — live check of four
+  pages and a hand-dispatched harvest read back, done only when observed.
+- Nothing in this plan writes to an external system except the harvest's own commit,
+  which is the workflow's existing behaviour; its first run on the new format is the
+  observation that closes 13a.
+**Concurrency honesty:**
+- Map confirmed; sequential plan. `js/ui/lens-views.js` is in most steps' write-sets.
+  No parallel candidate worth the merge risk.
+**Discovery:**
+- D1 resolved during this pass with the test account: 400 and 502 reproduced with
+  `cursor=null`, 200 without. Disposition kept: the bodies become Step 1's fixtures.
+- D2 reframed from a gate to a post-release check on the owner's phone, with its
+  fallback stated. Decided by agent; listed for override.
+**Coherence:**
+- Hedges resolved: the single-journey command (was "once known"); D1.
+- Superseded text replaced in place: Phase 1 and 2's dependencies; the Verified
+  Assumptions line that said "not observed live".
+- A dropped `## Open Questions` heading (this pass's own edit) restored.
+- The fourteen phases keep their goals, reasoning and risks; § Phase split gives the
+  thirty steps and their write-sets; § Step specs gives each step's test. A reader needs
+  all three, and § How this plan is executed says in what order.
+**Documentation impact:**
+- Every listed document has a step: `DEVICE-LOCAL.md` in 2a and 6a (inside the module
+  units); `AGENTS.md:130-133` in 2b; `AGENTS.md` § Surfaces in 6b; `CHANGELOG.md` in 4b,
+  8b, 12, 13e; the format's documents in 13a′; `NAMING.md`, `TODO.md`,
+  `AGENTS.md:229-230` in 13e; the rail comment in 11. The croft-pwa and CroftC documents
+  are close-out pull requests (Phase 14), because they are other repos.
+**Confirmed ready:** yes. No BLOCKING or PHASE-GATED item is open. ADVISORY: why the
+failure surfaced on 2026-12-22 is unknown; D2 is checked on the phone after PR A.
+
 ## Execution Log
 
 (empty)
 
 ## Next pass
 
-Paste for a fresh session:
+Execution. Start a new session on Opus in the worktree and paste one line:
 
-`/phase-plan pass3 /Users/cpettet/git/chasemp/CroftC/worktrees/video-review/forage/plans/2026-12-22-plan-video-fixes-and-tidying.md`
+```
+cd /Users/cpettet/git/chasemp/CroftC/worktrees/video-review/forage && claude --model claude-opus-5-6
+```
 
-- **Base:** `origin/main` `a11eae5`; re-check with `git -C <worktree> fetch && git log
-  --oneline -1 origin/main`. A Tuesday harvest moves it.
+```
+/phase-plan execute /Users/cpettet/git/chasemp/CroftC/worktrees/video-review/forage/plans/2026-12-22-plan-video-fixes-and-tidying.md — start at step 1; follow § How this plan is executed
+```
+
+- **Base:** `origin/main` `a11eae5`; re-check with `git fetch && git log --oneline -1
+  origin/main`, and rebase if a Tuesday harvest moved it.
 - **Branch / worktree:** `claude/video-review`,
-  `/Users/cpettet/git/chasemp/CroftC/worktrees/video-review/forage`.
-- **Pass file:** `skills/phase-plan/pass3.md`.
-- **Locked:** the intake's ten decisions; Q1–Q6; four pull requests.
-- **Open:** D1, D2. Q1–Q10 are answered.
-- **Commit OK:** plan-file commits on this branch; no code before Pass 3.
-- **Who builds it (owner, 2026-12-22):** "lets set ourselves up to run the implementation
-  of the plan w/ opus to save on credits when ready". Planning passes finish in the
-  authoring session; execution runs in a new session on Opus (`claude-opus-5-6`), started
-  in this worktree. Its subagents run on Opus too (the workspace rule is "same model as
-  the session"). The execution paste is written at the end of Pass 3.
-- **Risk targets, in order:** (1) 13a's coupled unit — is every file in it truly forced
-  by the validator, and is the delete-before-validate fix tested through the account
-  page, not only the module; (2) Phases 7–8 — each wiring test must fail today for the
-  stated reason, and the single-flight rule needs a journey that can fail; (3) Phase 2's
-  "no request for the landing board" assertion; (4) whether every sub-phase in § Phase
-  split leaves all four gates green on its own.
-- **Deliverable:** quality gates applied per sub-phase (test-first order, a test that can
-  fail, validation matched to risk). **Done when:** the Review Log has `Pass 3: Quality
-  Gates` and Phase 0 is ready to run.
+  `/Users/cpettet/git/chasemp/CroftC/worktrees/video-review/forage`. The branch already
+  holds the two plan files; the first pull request carries them with steps 1–4b.
+- **Pass file:** `skills/phase-plan/execute.md` (read it whole first).
+- **Model (owner, 2026-12-22):** "lets set ourselves up to run the implementation of the
+  plan w/ opus to save on credits when ready". Opus for the session and for any subagent.
+- **Locked:** the intake's ten decisions; Q1–Q10; the thirty-step split; four pull
+  requests merged on green; captures for the record.
+- **Open:** none blocking. D2 is the owner's phone check after PR A.
+- **Commit OK (owner, via Q8 and the workspace rule):** commit each step on this branch,
+  push, open and merge the four pull requests on green without asking. Not covered:
+  anything in another repo; anything the plan does not name.
+- **Risk targets for the builder, in order:** (1) step 13a — the one large unit, and the
+  delete-before-validate fix must be proven through the account page; (2) steps 7a–8b —
+  see every red run fail for the named reason before writing the buffer; (3) step 2a's
+  "no request for the landing board"; (4) step 1 changes which fixture answers the first
+  page in `signin`, so expect to restate assertions there.
+- **Deliverable:** four merged pull requests, each observed on forage.fyi. **Done when:**
+  the Execution Log has a line per step and per live check, and Phase 14 is written.
