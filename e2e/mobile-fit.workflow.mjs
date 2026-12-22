@@ -134,6 +134,14 @@ export async function run() {
     await b.page.goto(`${b.origin}/`);
     await b.page.waitForSelector('text=The Lens');
     await assertBoth(b.page, `bluesky home @${width}`);
+    // the sign-in card (2026-12-22): two buttons and nothing else to press, side
+    // by side at the narrowest width we support, each a thumb's size
+    const door = await b.page.$$eval('[data-signin-card] button', (bs) => bs.map((x) => {
+      const r = x.getBoundingClientRect(); return { text: x.textContent, top: Math.round(r.top), h: Math.round(r.height) };
+    }));
+    assert.equal(door.length, 2, `the card's two buttons @${width}: ${JSON.stringify(door)}`);
+    assert.ok(door.every((x) => x.h >= TAP_FLOOR), `each at least ${TAP_FLOOR}px tall @${width}: ${JSON.stringify(door)}`);
+    assert.equal(door[0].top, door[1].top, `on one row @${width}: ${JSON.stringify(door)}`);
 
     await b.page.goto(`${b.origin}/f/whats-hot`);
     await b.page.waitForSelector('.postrow');
