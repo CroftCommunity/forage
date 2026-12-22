@@ -22,7 +22,6 @@ import { lastBoard, setLastBoard, landingBoard, boardPath, DIRECTORY } from '../
 import * as signinReturn from '../signin-return.js';
 import * as mixesModel from '../mixes.js';
 import * as mixesPds from '../mixes-pds.js';
-import { deal } from '../mix-deal.js';
 import { createLens, LENS_PERMS, facetSegments, trimCardLink, slugifyFeedName, sortWindow, affordanceFor,
   feedCardModel, threadNodeStyle, feedPath, parseFeedRoute, sessionGateMessage, canDelete, sourceLabel,
   sortFeeds, filterFeeds, platforms, liveFeeds, absentStops } from '../substrates/lens.js';
@@ -1732,48 +1731,74 @@ export function lensMixView(params) {
   let reelMembers = { total: 0, pool: 0 };
   const cacheKey = rs ? `mix:${slug}:reel:${rs.mode}:${rs.scope}` : `mix:${slug}`;
   const cached = boardCache.read(cacheKey);
-  // per-source queues, so More can refill one and the deal re-runs over all
-  const queues = new Map();
+  // where each source left off; a people reel keeps its one cursor here as { reel }
   let cursors = {};
   let failures = [];
   let rows = [];
+  let rowsReady = Promise.resolve();
   let allPosts = [];
+  let ahead = []; // fetched and not yet shown (js/board-buffer.js)
   const remember = () => boardCache.write(cacheKey, {
-    posts: allPosts.slice(), cursor: cursors, at: Date.now(),
-    info: { queues: [...queues.values()], failures, rowCount: rows.length, members: reelMembers },
+    posts: allPosts.slice(), ahead, cursor: cursors, at: Date.now(),
+    info: { failures, rowCount: rows.length, members: reelMembers },
   });
-  const absorb = (r) => {
-    if (rs) { // a wave, not a deal of sources: append, keep the one cursor
-      allPosts = [...allPosts, ...r.posts];
-      cursors = r.cursor ? { reel: r.cursor } : {};
-      failures = r.failures.map((f) => ({ id: f.did, title: f.did, error: f.error }));
-      reelMembers = { total: r.members, pool: r.pool ?? r.members, via: r.via, hydrated: r.hydrated };
-      return;
-    }
-    for (const src of r.sources) {
-      const q = queues.get(src.id) || { id: src.id, weight: src.weight, posts: [] };
-      q.posts = [...q.posts, ...src.posts];
-      queues.set(src.id, q);
-    }
-    // a source that failed keeps its place and is asked again: without its cursor it
-    // would read as one that had run out, and the board would say "everything"
-    const unanswered = r.failures.filter((f) => cursors[f.id]).map((f) => [f.id, cursors[f.id]]);
-    cursors = { ...Object.fromEntries(unanswered), ...r.cursors };
-    failures = r.failures;
-    allPosts = deal([...queues.values()]);
+  const takeWave = (r) => { // a wave, not a deal of sources: append, keep the one cursor
+    allPosts = [...allPosts, ...r.posts];
+    cursors = r.cursor ? { reel: r.cursor } : {};
+    failures = r.failures.map((f) => ({ id: f.did, title: f.did, error: f.error }));
+    reelMembers = { total: r.members, pool: r.pool ?? r.members, via: r.via, hydrated: r.hydrated };
+  };
+  const nextWave = () => reelPage(rs, { cursor: cursors.reel || null, title: meta.name });
+  const orNull = (map) => (Object.keys(map).length ? map : null);
+  // One tap's reading of the sources. Each refill is dealt by itself and follows what is
+  // on the board: dealing the whole set again gives a source that had run dry its turns
+  // back, above the reader. A source that does not answer keeps its place and sits out
+  // the rest of this tap: without its cursor it would read as one that had run out, and
+  // the board would say "everything". When none answers at all, there is no page.
+  const pager = () => {
+    const held = new Set([...allPosts, ...ahead].map((p) => p.id));
+    const waiting = {};
+    let silent = failures;
+    let first = true;
+    return {
+      waiting, silent: () => silent,
+      fetchNext: async (at) => {
+        const page = await lens.mix(rows, { slug, name: meta.name, cursors: at || {} });
+        if (first && page.sources.length && page.sources.every((src) => !src.ok)) {
+          throw new Error(page.failures.map((f) => `${f.title}: ${f.error}`).join(' \u00b7 '));
+        }
+        first = false;
+        const asked = new Set(page.sources.map((src) => src.id));
+        silent = [...silent.filter((f) => !asked.has(f.id)), ...page.failures];
+        for (const f of page.failures) if (at?.[f.id]) waiting[f.id] = at[f.id];
+        const posts = page.posts.filter((p) => !held.has(p.id));
+        for (const p of posts) held.add(p.id);
+        return { posts, cursor: orNull(page.cursors) };
+      },
+    };
   };
   const card = el('div', { class: 'card' });
   const infoHost = el('div', {});
-  const fetchNext = () => (rs ? reelPage(rs, { cursor: cursors.reel || null, title: meta.name }) : lens.mix(rows, { slug, name: meta.name, cursors }));
   const more = moreControl({
     label: () => moreLabel(rs),
     holds: () => allPosts.length > 0,
-    hasMore: () => Object.keys(cursors).length > 0,
-    fetchMore: () => fetchNext().then((next) => {
-      // a mix paints round a source that did not answer; when none did, there is no page
-      if (!rs && next.sources.every((src) => !src.ok)) throw new Error(next.failures.map((f) => `${f.title}: ${f.error}`).join(' · '));
-      absorb(next); repaint(); remember();
-    }),
+    hasMore: () => Object.keys(cursors).length > 0 || ahead.length > 0,
+    fetchMore: async () => {
+      await rowsReady;
+      if (rs) { takeWave(await nextWave()); repaint(); remember(); return null; }
+      const from = pager();
+      const counted = countsPosts(rs);
+      const next = await boardBuffer.fill({ ahead, cursor: orNull(cursors) }, counted
+        ? { fetchNext: from.fetchNext, isShowable: showsOnBoard(), n: pageSize.active() }
+        : { fetchNext: from.fetchNext, isShowable: () => true, n: Infinity, maxFetches: 1 }); // no number was promised: one page
+      allPosts = [...allPosts, ...next.posts];
+      ahead = next.ahead;
+      cursors = { ...next.cursor, ...from.waiting };
+      failures = from.silent();
+      repaint();
+      remember();
+      return counted ? next : null;
+    },
   });
   const repaint = () => {
     renderBoard(card, allPosts, { reelOrigin: rs ? reelOriginLine(rs, reelMembers) : null,
@@ -1800,18 +1825,23 @@ export function lensMixView(params) {
         el('a', { class: 'btn primary', href: `/mixes/${encodeURIComponent(slug)}` }, 'Open Mixes')));
       return;
     }
-    return fetchNext().then((r) => { absorb(r); paint(); remember(); });
+    if (rs) return nextWave().then((r) => { takeWave(r); paint(); remember(); });
+    return lens.mix(rows, { slug, name: meta.name }).then((r) => {
+      allPosts = r.posts; cursors = r.cursors; failures = r.failures;
+      paint();
+      remember();
+    });
   }).catch((e) => main.replaceChildren(emptyState('Could not build this mix', e.message)));
   if (cached && navKind() === 'pop') {
-    for (const q of cached.info?.queues || []) queues.set(q.id, q);
     cursors = cached.cursor || {};
+    ahead = cached.ahead || [];
     failures = cached.info?.failures || [];
-    rows = { length: cached.info?.rowCount || queues.size };
+    rows = { length: cached.info?.rowCount || 0 };
     reelMembers = cached.info?.members || { total: 0, pool: 0 };
     allPosts = cached.posts;
     paint();
-    // the rows are needed for More; resolve them quietly
-    readerSubscriptions().then((subs) => { rows = mixesPds.effectiveEnabledRows(session?.did, slug, subs); });
+    // the rows are needed for More, which waits for them; resolve them quietly
+    rowsReady = readerSubscriptions().then((subs) => { rows = mixesPds.effectiveEnabledRows(session?.did, slug, subs); });
   } else {
     main.append(el('div', { class: 'row spread wrap' }, el('h1', {}, meta.name)), skeleton(6));
     load();

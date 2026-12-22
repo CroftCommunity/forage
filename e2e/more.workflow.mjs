@@ -204,6 +204,35 @@ async function scarce() {
   } finally { await s.close(); }
 }
 
+// The same promise on a mix, whose sources run out one at a time — and nothing the
+// reader is looking at moves when it is kept.
+async function exactlyMixed() {
+  const s = await scenario('first-visit', { mode: 'bluesky', initScripts: BOARDS.mix.initScripts, responses: {
+    'cursor=t2': page('t2', 12, 't3'), 'cursor=t3': page('t3', 12, 't4'), 'cursor=t4': page('t4', 12, 't5'), 'cursor=t5': page('t5', 12, 't6'), 'cursor=t6': page('t6', 12, 't7'), 'cursor=t7': page('t7', 12),
+    'cursor=f2': page('f2', 3),
+    ...MIX, 'getTimeline': page('t1', 12, 't2'), [FUNNY_ROUTE]: page('f1', 1, 'f2') } });
+  try {
+    const { page: p } = s;
+    const titles = () => p.$$eval('.postrow .posttitle', (ns) => ns.map((n) => n.textContent.trim()));
+    await p.goto(`${s.origin}/m/home`);
+    await inState(p, 'idle');
+    let shown = await titles();
+    for (const tap of [1, 2]) {
+      await p.locator('[data-more-state] button').click();
+      await p.waitForFunction((n) => document.querySelectorAll('.postrow').length > n, shown.length);
+      const now = await titles();
+      assert.equal(now.length, shown.length + 25, `mix, tap ${tap}: exactly 25, though a source ran out`);
+      assert.deepEqual(now.slice(0, shown.length), shown, `mix, tap ${tap}: every row already there keeps its place`);
+      shown = now;
+      await inState(p, 'idle');
+    }
+    await p.locator('[data-more-state] button').click();
+    await inState(p, 'end');
+    const all = await titles();
+    assert.equal(new Set(all).size, all.length, 'no post twice');
+  } finally { await s.close(); }
+}
+
 async function shape() {
   const s = await open('feed');
   try {
@@ -227,5 +256,6 @@ export async function run() {
   await choice();
   await exactly();
   await scarce();
+  await exactlyMixed();
   await shape();
 }

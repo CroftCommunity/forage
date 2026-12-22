@@ -77,7 +77,9 @@ test('every enabled row is fetched, in parallel, for a SMALL page; the result is
   assert.deepEqual(r.sources.map((s) => [s.id, s.ok, s.posts.length]), [['timeline', true, 3], ['feed:at://f/funny', true, 5], ['hashtag:harvest', true, 2]]);
 });
 
-test('a page size is required to be small: the default is 12, never 30', async () => {
+// What ONE source is asked for in ONE request, which is not how many posts More adds:
+// that is the reader's number, and js/board-buffer.js asks as often as it takes.
+test('the fetch size per source is small: 12, never 30', async () => {
   const { session, calls } = mixSession(routesFor());
   await createLens({ session }).mix(ROWS, { slug: 'home', name: 'Home' });
   assert.ok(calls.filter((c) => c.name.startsWith('app.bsky.feed.')).every((c) => c.q.limit === '12'));
