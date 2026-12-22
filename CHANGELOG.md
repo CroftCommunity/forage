@@ -8,6 +8,17 @@ below are the landings of that month, and everything earlier is in `git log`.
 
 ## 2026-12
 
+- 2026-12-23 **"Jumpstart" is now "starter pack".** Forage had its own word for what Bluesky
+  calls a starter pack; now it uses the same one everywhere. The pages moved with the word:
+  the list is at `/starter-packs` and a pack at `/sp/…`. **Old links stop working** — a
+  bookmark to `/jumpstarts` or `/j/…` says the page is not found. **An index file of your own
+  made before today stops working too**, because the table inside it was renamed: Forage says
+  *your index is version 1 — regenerate it* and shows its own index until you do
+  (`docs/FEED-INDEX.md` says what to change). An old file kept on your account stays there
+  until you press *Remove the old-format index from my account*. (owner, 2026-12-22)
+- 2026-12-23 **Bringing your index back to this browser can no longer lose it.** Forage used to
+  delete the copy on your account before this browser had stored its own. It now stores first,
+  and leaves the account alone if it cannot.
 - 2026-12-22 **Your ring changes the board you are looking at.** Choosing *Follows* on a
   loaded board used to leave the old posts up. The board now loads again under the ring you
   chose, says *Showing: Follows*, and carries the ring's name beside its sort menus; on a

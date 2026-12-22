@@ -228,7 +228,7 @@ Deferred work surfaced by `plans/2026-08-24-1-plan-behavior-scale-scaffolding.md
   worker caches it on first use, `sw.js`), the return visit (served by the worker from its
   cache, 39 ms), and offline — EMULATED over DevTools, not airplane mode, because the laptop
   rode this phone's hotspot. Offline found `/feeds` saying *Discovery failed* over a cached
-  index (fixed the same day; `/jumpstarts` answered). Left: (1) a return after the
+  index (fixed the same day; the starter pack page answered). Left: (1) a return after the
   2026-09-15 05:23 UTC harvest picks up the new file (stale-while-revalidate); (2) `/feeds`
   offline on the DEPLOYED site once the fix lands; (3) real airplane mode, from a laptop not
   on the phone's hotspot. Cellular means the Pixel — the Samsung has no SIM

@@ -37,7 +37,7 @@ jobs:
   harvest:
     runs-on: ubuntu-latest
     # The pack walk is sequential (one cursor) at ~1.6 s/page: 400 pages found
-    # 889 jumpstarts above the floor in 13 min (2026-09-09); the prior 145k-pack
+    # 889 starter packs above the floor in 13 min (2026-09-09); the prior 145k-pack
     # crawl found 1,341, so a third sit past page 400. CI walks 1,500 pages
     # (~40 min); a local run keeps the script's 400 default.
     timeout-minutes: 75

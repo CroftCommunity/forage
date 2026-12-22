@@ -63,20 +63,18 @@ Registrar and renewal details are operator-local and deliberately not in this re
 one thing worth stating publicly is that **forage.fyi is a premium registration and
 premium lapses get sniped**, so the renewal is not a routine one to let slide.
 
-## "Jumpstart" — Forage's word for a starter pack (2026-09-04)
+## "Starter pack" — the network's word, and now ours (2026-12-22)
 
 The network's object is `app.bsky.graph.starterpack`: one person's list of accounts
-worth following, plus up to three feeds, made to get someone started. The official
-client calls it a **starter pack**. Forage calls it a **jumpstart** (owner, 2026-09-04:
-"trending 'jumpstarts' which is what we'll call starterpacks for now").
+worth following, plus up to three feeds, made to get someone started. Forage calls it a
+**starter pack**, as the official client does: on the page, in the addresses
+(`/starter-packs`, `/sp/<handle>/<rkey>`), in the index's table (`starterPacks`,
+`docs/FEED-INDEX.md`) and in the code.
 
-Why a word of our own: a starter pack is the network's onboarding device — you join
-Bluesky and follow forty people at once. In Forage it is a **door to boards**: the feeds
-it names are what a forager opens, and the people are context for them. Same object, a
-different use, and the name says which use this is. "For now" is recorded: the owner
-reserved the right to rename it.
-
-Where it is glossed: every page that says the word says once what the network calls it
-(`JUMPSTART_GLOSS` in `js/ui/lens-views.js`), so a reader who knows the network's word
-is never lost. Routes: `/jumpstarts` (browse), `/j/<handle>/<rkey>` (one). The index's
-table is `jumpstarts` (`docs/FEED-INDEX.md`). The lexicon id stays the network's.
+**Superseded: "jumpstart" (2026-09-04 to 2026-12-22).** Forage had its own word (owner,
+2026-09-04: "trending 'jumpstarts' which is what we'll call starterpacks for now"), on
+the reasoning that here the pack is a door to boards rather than an onboarding device.
+"For now" ended when the owner retired it. It cost a sentence of explanation on every page
+that used it, and a reader who arrived knowing the network's word had to be told it was the
+same thing. The old addresses are not found and a version 1 index file is refused by name;
+nothing redirects (`plans/2026-12-22-plan-video-fixes-and-tidying.md`, step 13).
