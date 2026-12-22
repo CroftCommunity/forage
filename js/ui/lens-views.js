@@ -1251,35 +1251,11 @@ function langChip(p) {
 //
 // feed-index Phase 4 (owner, 2026-09-04: "a couple of user choosable panels …
 // by default it's trending 'jumpstarts'"): the rail is the reader's ORDERED
-// LIST of panels (js/rail.js) — Popular jumpstarts first by default, then
-// Trending, then the sign-in card for a guest. A view that draws Trending in
-// its own column still passes trending: false and that panel steps aside.
+// LIST of panels (js/rail.js) — the sign-in card for a guest, then Trending. A view
+// that draws Trending in its own column passes trending: false and it steps aside.
 function lensRail({ trending = true } = {}) {
-  const draw = { jumpstarts: () => jumpstartsRail(), trending: () => (trending ? trendingRail() : null), signin: () => (session ? null : sessionCard()) };
+  const draw = { trending: () => (trending ? trendingRail() : null), signin: () => (session ? null : sessionCard()) };
   return rail.panels().map((id) => draw[id]?.()).filter(Boolean);
-}
-
-// feed-index Phase 4: Popular jumpstarts — the index's top rows by band,
-// from memory, no request. Popular, not trending (D6). Says whose index.
-function jumpstartsRail() {
-  const box = el('div', { class: 'card', 'data-rail-jumpstarts': '1' });
-  const draw = () => {
-    const s = indexStore.status();
-    const rows = lens.indexJumpstarts(indexStore.jumpstarts(), indexStore)
-      .sort((a, b) => (b.band - a.band) || (b.members - a.members) || a.name.localeCompare(b.name)).slice(0, 8);
-    box.replaceChildren(
-      el('h2', {}, 'Popular jumpstarts'),
-      el('div', { class: 'xs muted', style: 'margin-bottom:6px' }, s.status === 'loading' ? 'Loading the index…'
-        : rows.length ? `The most-joined in ${s.status === 'mine' ? 'your' : 'the'} index. A jumpstart is what the network calls a starter pack.`
-        : `Nothing to show.${indexStatusWords()}`),
-      ...rows.map((j) => el('div', { class: 'row spread', style: 'gap:8px;min-height:44px;align-items:center' },
-        el('a', { class: 'small', href: jumpstartPath(j), 'data-rail-jumpstart': j.uri, style: 'min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }, j.name),
-        el('span', { class: 'xs muted', style: 'flex:none' }, `${j.members} · ${bandWord[j.band] || '?'}`))),
-      rows.length ? el('div', { style: 'margin-top:8px' }, el('a', { class: 'small', href: '/jumpstarts', 'data-see-all': 'jumpstarts' }, 'Browse jumpstarts →')) : null);
-  };
-  draw();
-  if (indexStore.status().status === 'loading') indexStore.ready().then(draw);
-  return box;
 }
 
 function sessionCard() {

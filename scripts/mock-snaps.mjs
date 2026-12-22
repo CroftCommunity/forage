@@ -18,7 +18,7 @@
 //        self-lens self-lens-count self-lens-alone
 //        thread-lens-ring deep-lens-prefs-ring
 //        mix-board mix-tune mix-board-current mix-tune-current
-//        feeds-index jumpstarts-lens jumpstart-lens rail-panels
+//        feeds-index jumpstarts-lens jumpstart-lens
 //        jumpstart-follow jumpstart-follow-done jumpstart-unfollow jumpstart-follow-guest
 //        view-clip view-gram view-nav view-clip-fol view-clip-veil view-clip-pds)
 //   node scripts/mock-snaps.mjs --as current --serve ../../forage
@@ -650,7 +650,7 @@ for (const [name, vp] of Object.entries(VIEWPORTS)) {
 // long name, a warn label, and a member sample. On a Current capture (main)
 // /jumpstarts and /j do not exist — the frame is the route's honest absence.
 for (const [name, vp] of Object.entries(VIEWPORTS)) {
-  const FEED_INDEX_ROUTES = ['feeds-index', 'jumpstarts-lens', 'jumpstart-lens', 'rail-panels'];
+  const FEED_INDEX_ROUTES = ['feeds-index', 'jumpstarts-lens', 'jumpstart-lens'];
   if (!FEED_INDEX_ROUTES.some(wanted)) continue;
   const POP = 'at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.generator/whats-hot';
   const PACK = 'at://did:plc:mockpack/app.bsky.graph.starterpack/3kmock';
@@ -684,15 +684,15 @@ for (const [name, vp] of Object.entries(VIEWPORTS)) {
         { uri: 'at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.generator/video', displayName: 'Video', likeCount: 7044, creator: { handle: 'bsky.app' } }],
       listItemsSample: Array.from({ length: 12 }, (_, i) => ({ subject: { did: `did:plc:m${i}`, handle: `member-${i}.bsky.social`, displayName: i % 3 ? `Member ${i}` : null, avatar: null } })) } },
   };
-  const PATHS = { 'feeds-index': '/feeds', 'jumpstarts-lens': '/jumpstarts', 'jumpstart-lens': '/j/a-rather-long-curator-handle.bsky.social/3kmock', 'rail-panels': '/feeds' };
+  const PATHS = { 'feeds-index': '/feeds', 'jumpstarts-lens': '/jumpstarts', 'jumpstart-lens': '/j/a-rather-long-curator-handle.bsky.social/3kmock' };
   // Exact waits, so a frame is never the skeleton (`.card.skeleton`) or an
   // error state by accident. A Current capture (main) has no jumpstart
   // routes: the not-found view (`.empty`) is the frame we want there.
   const WAIT = AS === 'current'
     // (main has carried the jumpstart routes since 2026-09-09, so a Current capture
     // now waits for the page OR its absence — whichever the served tree has)
-    ? { 'feeds-index': '[data-discover-feed]', 'jumpstarts-lens': '#main .empty, [data-jumpstart]', 'jumpstart-lens': '#main .empty, [data-jumpstart-head]', 'rail-panels': '#side .card' }
-    : { 'feeds-index': '[data-provenance="index"]', 'jumpstarts-lens': '[data-jumpstart]', 'jumpstart-lens': '[data-jumpstart-head]', 'rail-panels': '[data-rail-jumpstart]' };
+    ? { 'feeds-index': '[data-discover-feed]', 'jumpstarts-lens': '#main .empty, [data-jumpstart]', 'jumpstart-lens': '#main .empty, [data-jumpstart-head]' }
+    : { 'feeds-index': '[data-provenance="index"]', 'jumpstarts-lens': '[data-jumpstart]', 'jumpstart-lens': '[data-jumpstart-head]' };
   for (const route of FEED_INDEX_ROUTES) {
     if (!wanted(route)) continue;
     const fx = await scenario('first-visit', { root: SERVE, mode: 'bluesky', initScripts: [...SKIN_INIT, FAKE_SIGNED_IN], responses: FI, realIndex: true });
@@ -709,11 +709,6 @@ for (const [name, vp] of Object.entries(VIEWPORTS)) {
     }
     await fx.page.waitForTimeout(600); // hydration and the rail's index read settle
     await fx.page.evaluate(() => document.fonts?.ready);
-    if (route === 'rail-panels') {
-      // the rail is the subject: anchor on it (desktop) or open the drawer that holds it (phone)
-      await fx.page.evaluate(() => document.querySelector('#side')?.scrollIntoView({ block: 'start' }));
-      await fx.page.waitForTimeout(200);
-    }
     await shoot(fx.page, route, 'lens:feed-index', name, vp);
     // A Current capture serves main, which has no data/feed-index.json: the
     // 404 the store reports with words is the frame's whole point, and the
