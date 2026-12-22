@@ -653,8 +653,8 @@ Discoveries, each answering "which pass should have caught this?".
 
 For the owner, walked one per message before this pass closes:
 
-- **Q1 — PHASE-GATED (11).** The panel he saw at the foot of a board is also the side
-  rail on a wide screen. Remove it there too? Proposed: yes, everywhere.
+- **Q1 — ANSWERED 2026-12-22 (owner: "A").** The starter-pack panel is removed
+  everywhere, wide screens included. Phase 11 proceeds as written.
 - **Q2 — PHASE-GATED (3).** A trending topic's address would show its creator as an id
   (`/f/@did:plc:…/<id>`), not a name. Accept, or spend a request per topic for a name?
   Proposed: accept.
