@@ -153,6 +153,13 @@ To be walked one per message before Pass 1.
 9. **The ring** — what he wants it to do, before how it looks. Likely its own session.
 10. **One plan or several.**
 
+## Decisions made (the walk, 2026-12-22)
+
+1. **The mode set — Forum · Chirp · Gram; Clip removed outright.** (Owner: "A".) Chirp is
+   today's row layout renamed. Forum becomes the topic view (decision 2). A saved default
+   of Clip moves to Gram. The rename to Chirp ships at the same moment as the new Forum,
+   so no mode changes meaning under a reader.
+
 ## Not in this plan
 
 - vid2claude's own changes (a terminal path, slow frame capture, narration dropped after a
