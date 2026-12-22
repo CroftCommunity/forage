@@ -233,6 +233,49 @@ async function exactlyMixed() {
   } finally { await s.close(); }
 }
 
+// What More loaded on a mix outlives a redraw, and does not outlive the ring it was
+// fetched under.
+async function kept() {
+  const s = await scenario('first-visit', { mode: 'bluesky', initScripts: BOARDS.mix.initScripts, responses: {
+    'cursor=p2': page('second', 12, 'p3'), 'cursor=p3': page('third', 12, 'p4'), 'cursor=p4': page('fourth', 12, 'p5'), 'cursor=p5': page('fifth', 12, 'p6'), 'cursor=p6': page('sixth', 12, 'p7'),
+    ...MIX, 'getTimeline': page('first', 5, 'p2'), [FUNNY_ROUTE]: MIX[FUNNY_ROUTE] && { ...MIX[FUNNY_ROUTE], cursor: undefined },
+    'getFollows': { follows: [{ did: 'did:plc:more', handle: 'more.test' }] } } });
+  try {
+    const { page: p } = s;
+    await p.setViewportSize({ width: 1280, height: 900 });
+    await p.goto(`${s.origin}/m/home`);
+    await inState(p, 'idle');
+    await p.waitForTimeout(400); // the sign-in repaints have landed
+    const firstPages = () => p.evaluate(() => window.__shimHits.filter((h) => h.url.includes('getTimeline') && !h.url.includes('cursor=')).length);
+    const before = await rows(p);
+    await p.locator('[data-more-state] button').click();
+    await p.waitForFunction((n) => document.querySelectorAll('.postrow').length === n, before + 25);
+    const asked = await firstPages();
+    await p.selectOption('.masthead select[data-view-select]', 'gram');
+    await p.waitForFunction(() => !document.querySelector('.postrow .posttitle') || document.querySelector('.reel'));
+    await p.selectOption('.masthead select[data-view-select]', 'forum');
+    await p.waitForSelector('.postrow');
+    assert.equal(await rows(p), before + 25, 'a change of view keeps what More loaded');
+    assert.equal(await firstPages(), asked, 'and asks the network for nothing');
+
+    // a page on its way when the ring moves belongs to the old ring
+    await p.evaluate(() => window.__hold());
+    await p.locator('[data-more-state] button').click();
+    await inState(p, 'busy');
+    await p.locator('.nav [data-ring-pill] [data-scope="fol"]').evaluate((i) => i.click());
+    await p.waitForFunction(() => document.querySelectorAll('.postrow').length === 5, null, { timeout: 5000 })
+      .catch(async () => assert.fail(`Follows: the five posts by people I follow, not ${await rows(p)}`));
+    assert.equal(await firstPages(), asked + 1, 'the ring moved, so the mix is asked for again');
+    await p.evaluate(() => window.__release());
+    await p.waitForTimeout(400);
+    assert.equal(await rows(p), 5, 'the late page is not shown');
+    await p.selectOption('.masthead select[data-view-select]', 'gram');
+    await p.selectOption('.masthead select[data-view-select]', 'forum');
+    await p.waitForSelector('.postrow');
+    assert.equal(await rows(p), 5, 'nor kept for the next redraw');
+  } finally { await s.close(); }
+}
+
 async function shape() {
   const s = await open('feed');
   try {
@@ -257,5 +300,6 @@ export async function run() {
   await exactly();
   await scarce();
   await exactlyMixed();
+  await kept();
   await shape();
 }

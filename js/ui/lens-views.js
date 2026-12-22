@@ -1730,7 +1730,12 @@ export function lensMixView(params) {
   const rs = reelScopeFor('mix');
   let reelMembers = { total: 0, pool: 0 };
   const cacheKey = rs ? `mix:${slug}:reel:${rs.mode}:${rs.scope}` : `mix:${slug}`;
-  const cached = boardCache.read(cacheKey);
+  // The lens makes a new posture when the ring moves and when the account's mutes and
+  // blocks arrive, and shapes every post with it — so it is what a page was fetched
+  // under. A mix is never exempt from the ring (E159).
+  const ring = lens.posture();
+  // a redraw or a Back shows what was loaded; following a link to the mix asks again
+  const cached = ['pop', 'rerender'].includes(navKind()) ? boardCache.read(cacheKey, { ring }) : null;
   // where each source left off; a people reel keeps its one cursor here as { reel }
   let cursors = {};
   let failures = [];
@@ -1740,8 +1745,8 @@ export function lensMixView(params) {
   let ahead = []; // fetched and not yet shown (js/board-buffer.js)
   const remember = () => boardCache.write(cacheKey, {
     posts: allPosts.slice(), ahead, cursor: cursors, at: Date.now(),
-    info: { failures, rowCount: rows.length, members: reelMembers },
-  });
+    info: { failures, rowCount: rows.length, members: reelMembers }, ring,
+  }, { ring: lens.posture() });
   const takeWave = (r) => { // a wave, not a deal of sources: append, keep the one cursor
     allPosts = [...allPosts, ...r.posts];
     cursors = r.cursor ? { reel: r.cursor } : {};
@@ -1816,23 +1821,28 @@ export function lensMixView(params) {
       more.node);
     repaint();
   };
-  const load = () => Promise.all([readerSubscriptions(), ensurePublishedMixes()]).then(([subs]) => {
-    rows = mixesPds.effectiveEnabledRows(session?.did, slug, subs);
-    if (!rows.length) {
+  // one first page however many redraws land while it is on its way: each joins it
+  const firstPage = () => boardCache.inflight(cacheKey, { ring })
+    || boardCache.track(cacheKey, Promise.all([readerSubscriptions(), ensurePublishedMixes()]).then(async ([subs]) => {
+      const enabled = mixesPds.effectiveEnabledRows(session?.did, slug, subs);
+      if (!enabled.length) return { enabled, page: null };
+      return { enabled, page: await (rs ? nextWave() : lens.mix(enabled, { slug, name: meta.name })) };
+    }), { ring });
+  const load = () => firstPage().then(({ enabled, page }) => {
+    rows = enabled;
+    if (!page) {
       main.replaceChildren(emptyState('Nothing is in this mix yet',
         meta.home ? 'Every subscription in Home is switched off. Turn some back on and this board fills.'
           : 'A new mix starts empty — pick the feeds and hashtags that belong in it.',
         el('a', { class: 'btn primary', href: `/mixes/${encodeURIComponent(slug)}` }, 'Open Mixes')));
       return;
     }
-    if (rs) return nextWave().then((r) => { takeWave(r); paint(); remember(); });
-    return lens.mix(rows, { slug, name: meta.name }).then((r) => {
-      allPosts = r.posts; cursors = r.cursors; failures = r.failures;
-      paint();
-      remember();
-    });
+    if (rs) takeWave(page);
+    else { allPosts = page.posts; cursors = page.cursors; failures = page.failures; }
+    paint();
+    remember();
   }).catch((e) => main.replaceChildren(emptyState('Could not build this mix', e.message)));
-  if (cached && navKind() === 'pop') {
+  if (cached) {
     cursors = cached.cursor || {};
     ahead = cached.ahead || [];
     failures = cached.info?.failures || [];
