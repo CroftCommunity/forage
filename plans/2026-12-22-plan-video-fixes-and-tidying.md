@@ -662,7 +662,15 @@ For the owner, walked one per message before this pass closes:
   ring stop's pill word carries its maker ("Mutuals · bsky.app"). No other feed row
   changes; the ring's words stay (Plan 3 owns them). Phase 9 adds the case to
   `test/nav-view-pill.test.js` or the nav journey.
-- **Q4 — PHASE-GATED (4).** The sign-in card's words once the handle field is gone.
+- **Q4 — ANSWERED 2026-12-22 (owner: "A").** The card, verbatim: heading **Sign in**;
+  sentence "You sign in on your atmo provider's own page — your password never touches
+  Forage. Unlocks your saved feeds, Following, and search."; buttons **Sign in with
+  Bluesky** (primary, goes straight to bsky.social) and **Another provider** (opens the
+  host sheet). No handle field, no "OAuth". The button keeps the audit's exemption
+  (`signin-copy.sh:52-56`), whose premise is now true; the heading stops using the
+  retired phrasing. Journeys that wait for the text "Sign in with Bluesky"
+  (`e2e/signin.workflow.mjs:194`, `:507`) now match the button, not the heading — Phase 4
+  checks each still waits for what it means to.
 - **Q5 — PHASE-GATED (13).** The new addresses: `/starter-packs` and `/sp/<handle>/<id>`.
 - **Q6 — ADVISORY.** The counter's numbers cannot go to the developer bar as decided (it
   is a sandbox-only tool). Proposed: keep them as hidden attributes only.
