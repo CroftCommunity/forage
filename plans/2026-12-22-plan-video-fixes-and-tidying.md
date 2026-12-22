@@ -1,9 +1,9 @@
 # Plan 1: fixes and tidying from the 2026-12-22 recordings
 
 date: 2026-12-22
-**Status:** Pass 1 complete 2026-12-22 (written and gap-analysed in the session that also
-wrote the intake — not a fresh context). Q1–Q6 answered by the owner. Open: discovery
-tasks D1 and D2 (Phase 0). Next: Pass 2, independent review.
+**Status:** Pass 2 (independent review) run 2026-12-22 in the authoring session — not a
+fresh context. Two blockers found and fixed in the plan (Phase 13). Findings folded in;
+the phase split in § Phase split and Q7–Q10 await the owner. Open: D1, D2. Next: Pass 3.
 repo: `CroftCommunity/forage`
 baseline: `origin/main` @ `a11eae5`
 branch: `claude/video-review`, worktree `CroftC/worktrees/video-review/forage`
@@ -36,6 +36,15 @@ What a reader meets today, in the order he met it:
 Constraints: Forage deploys from `main`, so landing is releasing. The owner decided
 (intake decision 5) that the rename needs no backwards compatibility. Plan 2 (formats and
 types) will rebuild Gram and remove Clip, so this plan does not polish either.
+
+## Approach
+
+Fix what is broken before reshaping anything, in four pull requests that can each be
+released alone: (A) loading and sign-in, (B) More, (C) the ring, the counter and the foot
+of a board, (D) the rename. Each phase starts from a journey that fails today. Two
+readings are turned into observations first (Phase 0). Nothing here needs a drawing; what
+changes how a control looks is captured Current beside Proposed (Q9 decides when the owner
+sees it). Why each choice was made is § Reasoning; how it ships is § Delivery shape.
 
 ## Reasoning
 
@@ -213,7 +222,7 @@ Verified 2026-12-22 against the worktree at `a11eae5` unless a line says otherwi
   queries-file key; store methods `jumpstarts()`/`jumpstart()`; lens methods `jumpstart`,
   `resolveJumpstart`, `indexJumpstarts`; four `lensJumpstart*View` exports; five internal
   names; routes `/jumpstarts`, `/j/:handle/:rkey[/follow|/unfollow]`; rail panel id and
-  nav item id `jumpstarts`; 17 `data-*jumpstart*` attributes; about 35 visible strings;
+  nav item id `jumpstarts`; 16 `data-*jumpstart*` attributes (re-counted in Pass 2); about 35 visible strings;
   three script/test file names.
 - Validator requires all four tables: `js/feed-index.js:95-126`; `INDEX_VERSION = 1`
   (`:20`).
@@ -241,6 +250,12 @@ Anything not listed here is unverified.
   group (4, 8, 12, 13e). A new `## 2026-12` section.
 - `AGENTS.md` — § Surfaces gains the page-size preference (Phase 6); lines 229–230 (the
   writes table) are renamed in Phase 13d.
+- `AGENTS.md:130-133` — the `/` landing rule, stale after Phases 2 and 3 (invariant 11:
+  behaviour wins and the document is corrected); updated in those phases.
+- `docs/LEXICON-REGISTER.md:368` — cites the `"v": 1` shape; Phase 13a.
+- `js/rail.js:8-14`, `:18-20` — a comment records the owner's 2026-09-04 panel order;
+  Phase 11 replaces it and names what it supersedes
+  (`plans/2026-09-08-plan-feed-index-and-jumpstarts.md:592-593`).
 - `docs/NAMING.md` § Jumpstart — superseded in Phase 13e: says the word was retired
   2026-12-22, by whom, and why.
 - `docs/FEED-INDEX.md` — the table name and version in Phase 13a (the phase that makes it
@@ -252,11 +267,18 @@ Anything not listed here is unverified.
 - `TODO.md` — seven lines use the word; open items are reworded in Phase 13e, closed ones
   left.
 - `.github/workflows/feed-index.yml` — Phase 13a (the key it reads, the commit message).
-- Outside this repo, by a workspace pull request after Phase 4 lands:
-  `croft-pwa/docs/DESIGN.md:321` (forage's row describes the old card) and the comment at
-  `CroftC/.claude/bin/signin-copy.sh:52-56`.
+- Outside this repo — **two** pull requests, one per repo, each a contested `main`
+  needing a claim (`worktrees/usage-measurement` holds both repos today):
+  - croft-pwa, after Phase 4: `docs/DESIGN.md:321` (forage's row describes the old card)
+    and `:275` (lists "Sign in with Bluesky" as retired with no mention of the button
+    exemption the audit already applies).
+  - CroftC, after Phase 4 and again after 13: `.claude/bin/signin-copy.sh:52-56` (the
+    comment), `.claude/COORDINATION.md:549` (quotes the harvest's commit subject),
+    `.claude/TESTBED.md:35` and `.claude/DECISIONS.md:108` (the word).
 - Not changed (owner default, intake decision 5): past `plans/`, `plans/mocks/`, the
-  changelog's past entries. `ledger/divergence.js` is runtime, not history, and is renamed.
+  changelog's past entries. `ledger/divergence.js` **is** renamed: the intake said "the
+  ledger [is] left as written", but that file is runtime code shown at `/frontiers`, not
+  a record. Decided by agent; the intake is corrected to say so.
 - Files added: `js/signin-return.js`, `js/page-size.js`, their tests, `e2e/more.workflow.mjs`,
   `e2e/ring-change.workflow.mjs`. Reverse search for each name: zero hits in this repo,
   `croft-pwa/js`, `croft-pwa/docs`, `CroftC/.claude` (2026-12-22), except `page-size`
@@ -265,9 +287,11 @@ Anything not listed here is unverified.
 
 ## Delivery shape
 
-- **Four pull requests**, merged in order A → B → C → D, each with a merge commit, each
-  merged once its checks are green (owner standing instruction, 2026-12-22: a PR is put
-  up to be merged). Each is rebased on `origin/main` first.
+- **Four pull requests**, merged in order A → B → C → D, each with a merge commit, merging
+  per Q8. (Pass 1 wrote "merged once green" from an instruction held only in this
+  session's memory; the committed rule is "ask before merging" — `AGENTS.md:283`,
+  `CroftC/.claude/COORDINATION.md:552`. CI does gate a pull request:
+  `.github/workflows/ci.yml:9`.) Each is rebased on `origin/main` first.
 - **Gates before every push:** `npm test`, `npm run conformance`,
   `npm run reference-gate`, `npm run workflows`. Node from `.nvmrc` via fnm.
 - **Landing is releasing** (Pages from `main`). After each merge: load forage.fyi, confirm
@@ -275,14 +299,25 @@ Anything not listed here is unverified.
   (`CroftC/.claude/TESTBED.md`), never the owner's. If forage reports usage, sharing is
   turned off for the check.
 - **Service worker:** every PR that changes a shipped file bumps `CACHE` in `sw.js` once.
-- **Calendar:** PR D must not sit open across a Tuesday 05:23 UTC harvest. If it does:
-  rebase, re-apply the table rename to the regenerated data file, re-run the gates.
+- **Calendar:** the harvest is scheduled for Tuesdays 05:23 UTC but GitHub starts it
+  late: the last six runs began between 12:49 UTC Tuesday and 01:21 UTC Wednesday
+  (`gh run list --workflow feed-index.yml`, 2026-12-22), which is Tuesday 6:49 AM to
+  7:21 PM local (UTC-6), and commit about 40 minutes later. Rule: PR D is opened and
+  merged Wednesday to Monday. If it is open on a Tuesday: rebase, re-apply the table
+  rename to the regenerated file, re-run the gates. A merge while a run is in flight
+  makes the harvest's push fail, loudly; that week's harvest is then dispatched by hand.
 - **Contested surface:** landing on forage `main` takes a claim file in
   `CroftC/.coordination/claims/` per `COORDINATION.md`.
 - **Rollback:** revert the merge commit; Pages redeploys. For PR D a revert restores the
   old format and old data together, because they share the commit.
-- **Mocks:** none (intake decision 10). Phase 4 and Phase 5 change how something looks, so
-  each attaches Current-beside-Proposed captures to its PR for the owner to see.
+- **Mocks:** none drawn (intake decision 10). Phases 4, 5, 9 and 11 change how something
+  looks. `CroftC/.claude/MOCKS.md` P1 and rule 6: what the owner approves is a capture of
+  the engine, Current beside Proposed, handed over as a full path on disk. Whether those
+  captures are approved before each merge is Q9.
+- **Tap floor and narrow screens:** `e2e/mobile-fit.workflow.mjs` gains the new controls —
+  More and Retry (Phase 5), the 10 · 25 · 50 row (Phase 6), the ring name in the control
+  row (Phase 9) — at 44px and at 320px wide; the ring plan records a 320px break found
+  only by that gate (`plans/2026-09-03-plan-ring-as-display-scope.md:224`).
 
 ## Concurrency Map
 
@@ -301,13 +336,17 @@ All phases sequential: twelve of them write `js/ui/lens-views.js`.
     the same way. Record status and body for all four. Read-only.
   - **Success criteria:** with `cursor=null` → the 400 and 502 he saw; without → 200. Any
     other result means F3/F4 have a second cause and Phase 1 gains a step.
+    Also answer: the null has been sent since 2026-09-21 (`git show 8263d15`), yet the
+    failure was first reported 2026-12-22. Either nobody opened Following in three months
+    or the server began refusing it; say which the evidence supports.
   - **Disposition:** `keep-as-fixture` — the two failure bodies go into
     `test/fixtures/atproto/` when captured.
 - [ ] **D2: Does `sessionStorage` survive the round trip on his phone?**
   - **Probe:** on the Samsung (`TESTBED.md`), a local build that writes a marker to
     `sessionStorage` before the redirect and reads it on return, once through the
     top-right button with a saved password and once typing it.
-  - **Success criteria:** the marker is present on return both times. If not, Phase 2
+  - **Success criteria:** the marker is present on return both times. Repeat in the
+    installed app (home-screen icon), which can open the provider's page differently. If not, Phase 2
     carries the path in the OAuth `state` instead and gains a step to verify the vendored
     client's round trip.
   - **Disposition:** `throwaway`.
@@ -330,8 +369,11 @@ All phases sequential: twelve of them write `js/ui/lens-views.js`.
 GREEN after.
 **Depends on:** D1.
 **Write-set:** the three files above.
-**Risks:** a fixture keyed on `…&limit=30&cursor=` (`e2e/signin.workflow.mjs:186`) stops
-matching once the param is gone; fix the key in the same phase.
+**Risks:** the fixture keyed on `…&limit=30&cursor=` (`e2e/signin.workflow.mjs:186`)
+matches the first page today only *because* of `cursor=null`. After the fix the first
+page falls to the catch-all fixture two lines below (cursor `page2`), so the `signin`
+journey's first paint changes. Re-key the fixture so the first page is the one without a
+cursor, and expect to restate assertions that counted on the old pairing.
 **Done when:**
 1. **Behavioral:** signed in, Following shows posts; a forced failure reads "…HTTP 400 —
    <server's words>".
@@ -352,6 +394,12 @@ test account.
       `remember(router path)` before leaving.
 - [ ] `js/main.js` — the callback branch uses `take()` in place of the hard-coded `/`;
       with nothing remembered, today's landing rule applies.
+      **The destination is decided in one place.** During the callback the address is `/`
+      and `bootAuth` redraws as soon as the session exists (`js/ui/lens-views.js:358`,
+      `:371`), so the `/` route's landing rule (`js/main.js:182-187`) would fetch and
+      paint the last board before `take()` ran. `landingPath()` therefore consults the
+      remembered path first, and the journey asserts that no request for the landing
+      board is made.
 - [ ] `e2e/signin.workflow.mjs` — sign in from `/trending` returns to `/trending`; a
       callback with nothing remembered still lands on `/m/home`.
 **Call chain:** masthead Sign in → `startDirectSignIn` → `beginSignIn` → `remember` →
@@ -362,7 +410,11 @@ board).
 **Write-set:** `js/signin-return.js` unit (4 files, one atomic unit); `js/ui/lens-views.js`
 + `js/main.js`; `e2e/signin.workflow.mjs`.
 **Risks:** an open redirect if `take()` trusted its value — hence same-origin paths only,
-tested. A remembered path that itself fails to resolve is Phase 3's subject.
+tested. A denied authorization returns no `code`, so the callback branch never
+runs and the value waits for its expiry; the next sign-in start overwrites it, and both
+start sites (`:160`, `:1153`, and add-account at `:2552`) call `remember`. An account
+created at the provider can take longer than 15 minutes; the reader then lands by the old
+rule, which is acceptable and stated in the changelog entry. A remembered path that itself fails to resolve is Phase 3's subject.
 **Done when:**
 1. **Behavioral:** sign in from `/trending`, a thread, and `/u/<handle>`; each returns to
    itself.
@@ -377,8 +429,14 @@ that cannot.
 - [ ] `js/substrates/lens.js` — `trending()` exposes the creator DID and feed id it
       already parses.
 - [ ] `js/ui/lens-views.js` — `trendingRail` links with `feedPath(...)` (the two-part
-      address) and registers under it; `setLastBoard` stores an address that resolves
-      cold, for signed-in readers only.
+      address) and registers under it; `setLastBoard` stores `@<creator>/<id>` for
+      a feed that has a creator (today it stores the bare id, `:1284`, `:1331`, which
+      cannot be reopened — true of every feed opened by its full address, not only
+      trending ones), for signed-in readers only. The two-part route returns its board
+      key and reuses the resolved feed info, so Back still restores the board at once and
+      a redraw does not ask the network who made the feed again (`:1282`, `:1291`).
+- [ ] `js/last-board.js` + `test/last-board.test.js` — the landing rule treats any
+      stored id that is a bare one-segment id not in the registry as no memory.
 - [ ] `test/lens-intake.test.js` and `e2e/bluesky-view.workflow.mjs` — the topic's href is
       two-part; loading it cold shows the board; a guest's visit writes no last board.
 **Call chain:** `/trending` → `trendingRail` → link → `/f/:handle/:rkey` → `lensFeedView`
@@ -387,10 +445,10 @@ that cannot.
 **Depends on:** Q2.
 **Write-set:** the four files above (`test/` + `e2e/` assertions for one behaviour count
 as one unit).
-**Risks:** `js/last-board.js` `boardPath` assumes a one-segment id; a stored two-part
-address must map to the same route (covered in `test/last-board.test.js` if it changes).
-A device that already stores `trend-<id>` keeps a dead last board: the landing rule
-ignores a stored id beginning `trend-`.
+**Risks:** devices already hold dead values — `trend-<id>` and bare ids of unsaved feeds
+(`e2e/signin.workflow.mjs:233-235` says so itself). The landing rule's "does not resolve
+→ no memory" covers both; ignoring only `trend-` (the Pass 1 text) was too narrow.
+`boardPath` already maps `@creator/id` correctly (`js/last-board.js:88`).
 **Done when:**
 1. **Behavioral:** open a trending topic, reload: the board is still there. Copy its
    address to a private window: it loads.
@@ -471,6 +529,12 @@ or the auto-advance breaks silently. `e2e/view-modes.workflow.mjs:183-188` cover
 ### Phase 7: More adds exactly that many
 
 **Goal:** a tap adds the chosen number of showable posts, fewer only at the board's end.
+**What "showable" means, per view (Pass 2):** in rows on the Default or New sort it is a
+post that passes the language filter. In Clip or Gram it is a post of that kind, so the
+count is media posts. Under Hot or Top the board re-sorts and windows everything it holds
+(`sortWindow`, `:871`; `deepen()` replaces the list, `:1441`), so an exact count cannot be
+promised: there the control reads "More" with no number. A people-scope reel pages by
+waves of people, not posts, and keeps its own paging.
 **Changes:**
 - [ ] `js/board-buffer.js` (new) with `test/board-buffer.test.js` and its `sw.js` line — a
       pure buffer: `fill(fetchNext, isShowable, n, maxFetches)` returns n showable posts,
@@ -504,9 +568,19 @@ not throw away what More loaded.
 - [ ] `js/ui/lens-views.js` — after a page is shown, fill the buffer one page ahead in the
       background, unless `navigator.connection.saveData` is true; the mix board repaints
       from its cache on a redraw, as the feed board does, except after a ring change.
+      **One fetch per board, however often it redraws:** the ahead-fetch goes through
+      `boardCache.track` under the board's key; the surplus lives in the cache record,
+      not a view's closure; a redraw never schedules one; a tap while it is in flight
+      joins it; if it fails nothing is shown until the reader taps, and then it is
+      Phase 5's Retry. Where the browser has no `navigator.connection` (Safari, Firefox)
+      working ahead is on. **The cache record carries the ring it was fetched under**, and
+      a write from a fetch started under another ring is discarded — built here, not in
+      Phase 9, because without it this pull request would leave a mix showing the old ring
+      until the next one landed.
 - [ ] `e2e/more.workflow.mjs` — the tap after an idle second makes no request; with
       save-data on, no request happens until the tap; on a mix, More then a format switch
-      keeps the rows.
+      keeps the rows. Also: a tap during the ahead-fetch makes no second request; a
+      ring change on a mix refetches and a late response from the old ring is not shown.
 - [ ] `CHANGELOG.md` — the entry for PR B (Phases 5–8).
 **Call chain:** board `paint` → `scheduleAhead` → `boardBuffer.fill`.
 **Wiring test:** the no-request-on-tap case — RED today.
@@ -523,6 +597,11 @@ board cache's post budget (`js/board-cache.js`) must count buffered posts.
 ### Phase 9: A ring change reaches the screen
 
 **Goal:** tapping a stop changes the board, says so, and a board names its ring.
+**Pass 2:** boards also go stale when the ring is applied at sign-in
+(`js/ui/lens-views.js:419`) and by the beta switch (`js/main.js:317-320`), so the cache
+drop belongs with `syncRingScope`'s callers, not only the pill's listener. The pill's
+listener also fires for the "feeds ignore my ring" switch (`:4083`); the "Showing: …"
+toast is shown only when the selected stop changed.
 **Changes:**
 - [ ] `js/board-cache.js` + `test/board-cache.test.js` — `dropWhere(predicate)`.
 - [ ] `js/main.js` + `js/ui/lens-views.js` — on a ring change: drop cached boards the ring
@@ -554,8 +633,14 @@ board cache's post budget (`js/board-cache.js`) must count buffered posts.
 **Call chain:** `renderBoard` → `reel()`.
 **Wiring test:** `view-modes` journey: `.reel-count` is absent — RED today.
 **Depends on:** none. **Write-set:** as listed.
-**Risks:** the people-scope origin line ("from 12 people you follow") shares the element;
-it is kept as its own line.
+**Risks:** the origin words share the count's sentence (`js/ui/reel.js:57-59`: "5 clips
+from 11 people you follow · N loaded posts") and can carry a failure ("no counts or
+labels: the network's view did not answer", `js/ui/lens-views.js:1313-1314`). Decided by
+agent: the bar shows the origin clause alone when there is one ("From 11 people you
+follow", or the failure words) and nothing otherwise; the numbers are attributes. The
+empty reel's "Load More below" (`js/ui/reel.js:66`) is reworded here to match Phase 5's
+control. Pinned text to restate: `e2e/view-modes.workflow.mjs:158`, `:226`,
+`test/reel.test.js:92`.
 **Done when:** 1. In Gram, nothing reads "N of M loaded posts". 2. `npm run workflows`
 (`view-modes`), `npm test`.
 **Validation:** narrow.
@@ -584,15 +669,20 @@ works. 2. `npm run workflows`, `npm test`.
 - [ ] `js/ui/lens-views.js` — the browse list hides a pack whose `lang` is set and not
       among the reader's content languages, with the same "N hidden by your content
       languages — change that" line a board uses. A pack with no `lang` is shown.
-- [ ] `e2e/feed-index.workflow.mjs` — with English only, the fixture's Japanese pack is
-      hidden and counted.
+- [ ] `e2e/feed-index.workflow.mjs` — with English only, the fixture's Portuguese pack
+      ("Brasil no Bluesky", `lang: "pt"`) is hidden and counted. The fixture has no
+      Japanese pack; 真剣な人たち is only in the shipped data.
+- [ ] `sw.js` — the `CACHE` bump for PR C (no earlier phase in this group names it).
 - [ ] `CHANGELOG.md` — the entry for PR C (Phases 9–12).
 **Call chain:** `/jumpstarts` → `lensJumpstartsView` → `lang.matches`.
 **Wiring test:** the journey case — RED today.
 **Depends on:** none. **Write-set:** as listed.
 **Risks:** only 78 of 1,365 packs carry `lang`, so most non-English packs stay visible;
-the entry says "packs that declare a language", not "English only".
-**Done when:** 1. English-only reader: 真剣な人たち is not listed and the line counts it.
+the entry says "packs that declare a language", not "English only". `lang.matches`
+reads a post's `langs` list (`js/lang.js:80-85`); a pack carries one `lang` string, so the
+call passes `{ langs: [pack.lang] }`.
+**Done when:** 1. English-only reader on forage.fyi: 真剣な人たち is not listed and the
+line counts it.
 2. `npm run workflows` (`feed-index`).
 **Validation:** narrow.
 
@@ -613,7 +703,25 @@ Pass 2 should attack that claim first.
   the six `test/` files and two `e2e/` files that name the table, `docs/FEED-INDEX.md`,
   `docs/adr/0005-feed-index.md`, the lexicon description, `sw.js` `CACHE`.
   **Wiring test:** `test/feed-index-file.test.js` grading the committed file, and a new
-  case: a version-1 file is refused with "version 1". **Risk:** the data file is rewritten
+  case: a version-1 file is refused with "version 1". **BLOCKER found in Pass 2 and
+  fixed here:** `unpublish` (`js/index-pds.js:120-135`) reuses a cached index without
+  validating it, deletes the record on the reader's account, and only then calls
+  `setOwn`, which validates and throws (`js/index-prefs.js:60-67`). After the version
+  bump every cached account index is version 1, so choosing "Forage's" or "On this
+  browser only" (`js/ui/lens-views.js:3386`, `:3425`) would delete the saved record and
+  then fail to keep the file — on a screen whose comment promises "nothing is lost". 13a
+  therefore: validates before `removeIndexRecord` and refuses in words; offers an
+  explicit "Remove the old-format index from my account"; and adds
+  `test/index-pds.test.js` cases with a version-1 cached index (record untouched on
+  refusal; removed only by the explicit action). **What the holder of an old index
+  sees:** saved on the account → "your index is version 1 — regenerate it" each load,
+  Forage's list shown; pasted on the device → today it vanishes with no words
+  (`js/index-prefs.js:44-48`), so 13a makes that path report the same sentence once.
+  **Harvest, read in full in Pass 2:** the previous file is a bare `JSON.parse`
+  (`scripts/harvest-feeds.mjs:132-133`, `:206`), so an old-shaped file is a TypeError and
+  exit 1 with nothing written — loud, acceptable. The queries key is read with `|| []`
+  (`:131`): a half-renamed key would silently drop the 64 themed queries, so 13a makes a
+  missing key an error and `test/harvest.test.js` pins it. **Risk:** the data file is rewritten
   by renaming its key, not by harvesting (a harvest also changes content and would hide
   the rename in the diff). `scripts/harvest-feeds.mjs` was not readable by the
   investigator; Pass 2 reads how it loads the previous file.
@@ -623,11 +731,15 @@ Pass 2 should attack that claim first.
   `scripts/mock-snaps.mjs`. **Wiring test:** `test/routes.test.js` gains: the new routes
   dispatch; the old ones reach not-found.
 - **13c — code names.** Store and lens methods, view exports, internal names, the rail and
-  nav ids, the provenance string, the three script/test file names. Write-set:
+  nav ids, the provenance string, the three script/test file names. Also the e2e
+  helper `mineOnJumpstarts` and the snapshot ids in `scripts/mock-snaps.mjs:653-695`
+  (decided by agent: the ids are renamed for new captures; the committed PNGs under
+  `plans/mocks/snaps/` keep their names, being history). `e2e/follow-all-live.workflow.mjs`
+  and `e2e/nav.workflow.mjs` are in this write-set. Write-set:
   `js/feed-index-store.js`, `js/substrates/lens.js`, `js/ui/lens-views.js`, `js/main.js`,
   `js/ui/nav.js`, `js/follow-all.js`, the scripts, their tests, `sw.js` if a file name in
   `SHELL` changes. **Wiring test:** the existing suites, unchanged in behaviour.
-- **13d — what a reader sees and what a journey selects.** About 35 strings, 17 `data-`
+- **13d — what a reader sees and what a journey selects.** About 35 strings, 16 `data-`
   attributes, `ledger/divergence.js`, `AGENTS.md:229-230`. The gloss sentence and
   `JUMPSTART_GLOSS` are deleted, not renamed. **Wiring test:** the journeys' text and
   selector assertions.
@@ -636,9 +748,13 @@ Pass 2 should attack that claim first.
   stop working. **Done when (whole phase):**
   1. **Behavioral:** no page, address or message says "jumpstart"; `/jumpstarts` is
      not-found; the weekly harvest's next run commits a version-2 file.
-  2. **Verification:** `git grep -il jumpstart -- js sw.js data scripts test e2e ledger
-     .github docs AGENTS.md` returns only `docs/NAMING.md`, the ADR's note, and the one
-     harvested description in `data/feed-index.json`; all four gates.
+  2. **Verification:** `git grep -i jumpstart -- js sw.js data scripts test e2e ledger
+     .github docs AGENTS.md | grep -v -e plan-feed-index-and-jumpstarts -e
+     plan-jumpstart-follow-all` returns only `docs/NAMING.md`, the ADR's note, and the
+     one harvested description in `data/feed-index.json`; all four gates. (**BLOCKER
+     found in Pass 2:** as first written this could never pass — 22 non-historical files
+     cite the two past plans by file name, which this plan does not rename, among them
+     `data/feed-providers.json:2`.)
   **Validation:** broad — after landing: browse page, one pack, follow-all, the account
   page's index status line, and a manual dispatch of the harvest workflow read back.
 
@@ -649,6 +765,52 @@ Pass 2 should attack that claim first.
 Outcome summary; Status; the workspace pull request for `croft-pwa/docs/DESIGN.md:321`
 and `signin-copy.sh`; what was deferred; whether the worktree stays for Plan 2; and
 Discoveries, each answering "which pass should have caught this?".
+
+## Phase split (Pass 2 — proposed, awaiting the owner per Q7)
+
+The size rule is three files a phase; an atomic unit (parts an existing test forces to
+move together) counts as one. Pass 1 stretched "unit" past that definition. Legitimate: a
+new module with its test, its `sw.js` line and its `DEVICE-LOCAL.md` row. Not legitimate:
+"`test/` + `e2e/` for one behaviour", "`lens-views.js` + `main.js`", and Phase 13's forms
+beyond what the index validator couples. The phases above keep their goals, reasoning and
+risks; for sizing and execution order this table governs.
+
+| # | Was | Does | Write-set |
+|---|---|---|---|
+| 1 | 1 | No null cursor; failures carry the reason | `lens.js`, `test/lens.test.js`, `e2e/signin` |
+| 2a | 2 | Remember-and-take module; landing consults it | `signin-return` unit, `js/main.js` + `lens-views.js` (`landingPath`), `e2e/signin` |
+| 2b | 2 | Every sign-in start remembers the page | `lens-views.js`, `e2e/signin`, `AGENTS.md:130-133` |
+| 3a | 3 | Trending links are two-part and resolve cold | `lens.js`, `lens-views.js`, `e2e/bluesky-view` |
+| 3b | 3 | Last board is always reopenable | `last-board.js` + test, `lens-views.js`, `test/lens-intake` |
+| 4a | 4 | The card signs in with no handle | `lens-views.js`, `e2e/signin`, `e2e/guest-surface` |
+| 4b | 4 | Release notes and tap floor for PR A | `CHANGELOG.md`, `e2e/mobile-fit`, `sw.js` |
+| 5 | 5 | More: busy, end, Retry, prominent | `lens-views.js`, `css/app.css`, `e2e/more` (new) |
+| 6a | 6 | The page-size preference exists | `page-size` unit, `js/ui/views.js`, `e2e/more` |
+| 6b | 6 | The control shows the number | `lens-views.js`, `AGENTS.md`, `e2e/mobile-fit` |
+| 7a | 7 | The buffer; a feed board adds exactly N | `board-buffer` unit, `lens-views.js`, `e2e/more` |
+| 7b | 7 | A mix adds exactly N | `lens-views.js`, `test/lens-mix` + `test/mix-deal`, `e2e/more` |
+| 8a | 8 | Cache records carry their ring; a mix keeps what it loaded | `board-cache.js` + test, `lens-views.js`, `e2e/more` |
+| 8b | 8 | One page ahead, single-flight | `lens-views.js`, `e2e/more` + `e2e/feed-position`, `CHANGELOG.md` + `sw.js` |
+| 9a | 9 | A ring change refetches what it filters | `main.js` + `lens-views.js` (callers of `syncRingScope`), `e2e/ring-change` (new) |
+| 9b | 9 | It says what it did, and when it could not | `lens-views.js`, `main.js`, `e2e/ring-change` |
+| 9c | 9 | A board names its ring; the feed named like a stop shows its maker | `lens-views.js`, `js/ui/nav.js`, `e2e/mobile-fit` + `e2e/nav` |
+| 10 | 10 | The counter leaves the screen | `reel.js` + `css/app.css`, `test/reel.test.js`, `e2e/view-modes` |
+| 11 | 11 | The foot is Trending | `rail.js` + test, `lens-views.js`, `e2e/guest-surface` + `e2e/bluesky-view` |
+| 12 | 12 | Browse honours languages; PR C's notes | `lens-views.js`, `e2e/feed-index`, `CHANGELOG.md` + `sw.js` |
+| 13a | 13a | The index format, version 2, and the delete-before-validate fix | one coupled unit (validator, store, harvest, data, fixtures, workflow, their tests, `CACHE`) plus `index-pds.js` + test |
+| 13a′ | 13a | The format's documents | `docs/FEED-INDEX.md`, ADR note + `LEXICON-REGISTER.md`, lexicon description twins |
+| 13b | 13b | Routes | `main.js`, `lens-views.js` + `nav.js`, `test/routes` + two journeys |
+| 13c-1 | 13c | Store and lens method family | `feed-index-store.js`, `lens.js`, their tests |
+| 13c-2 | 13c | View exports and internal names | `lens-views.js`, `main.js`, `follow-all.js` |
+| 13c-3 | 13c | Script and test file names, snapshot ids | the three files, `mock-snaps.mjs`, `sw.js` if listed |
+| 13d-1 | 13d | What a reader reads | `lens-views.js`, `nav.js`, `ledger/divergence.js` |
+| 13d-2 | 13d | What a journey selects | `lens-views.js`, the journeys that select them |
+| 13e | 13d, 13e | The record | `docs/NAMING.md`, `AGENTS.md:229-230` + `TODO.md`, `CHANGELOG.md` |
+| 14 | 14 | Close-out | — |
+
+13a's coupled unit is large by nature: a half-renamed table fails the validator, so it
+cannot be split and stay green. Every other row is three files or fewer. `sw.js` `CACHE`
+is bumped once per pull request, in the row that ends each group.
 
 ## Open Questions
 
@@ -681,7 +843,21 @@ For the owner, walked one per message before this pass closes:
   sandbox-only and cannot take a line. A visible diagnostics line is a possible addition
   in Plan 2, beside the type filter's "N so far" sentence.
 
+- **Q7 — BLOCKING (restructure).** Approve the split in § Phase split.
+- **Q8 — BLOCKING (delivery).** When each pull request is merged: on green, or on his word.
+- **Q9 — PHASE-GATED (4, 5, 9, 11).** Whether he approves the captures before each merge.
+- **Q10 — PHASE-GATED (4).** The card's "Another provider" opens a sheet with its own
+  "Another provider" (`js/ui/lens-views.js:240`) that means something narrower.
+
 Decided by agent:
+- (Pass 2) An old-format index on an account is refused in words and removed only by an
+  explicit action, because the alternative deletes first and fails after.
+- (Pass 2) The exact count is promised in rows on Default/New and in Clip/Gram; under
+  Hot/Top the control has no number, because those sorts reorder everything held.
+- (Pass 2) The reel's bar keeps the origin clause and drops the numbers.
+- (Pass 2) The cache record carries its ring from Phase 8, not Phase 9, so PR B is whole.
+- (Pass 2) The two-part route returns its board key, so trending boards keep Back-restore.
+- (Pass 2) `ledger/divergence.js` is renamed; snapshot PNGs keep their names.
 - The return path rides `sessionStorage`, not OAuth `state`, because it depends on nothing
   in the vendored client (subject to D2).
 - A failed More stays on screen with Retry, because a 3-second toast is how a failure went
@@ -743,6 +919,62 @@ files an investigator could not open (`scripts/harvest-feeds.mjs` in full,
 **Confirmed:** the `cursor=null` chain (opened and run); the public-API probe; `CACHE` at
 v89; the harvest schedule from `git log`.
 
+### Pass 2: Independent review — 2026-12-22
+
+Not a fresh context: run in the session that wrote the plan. Reviewers: three
+`general-purpose` agents, model `fable` passed explicitly, one per lens, read-only. Raw
+totals: A 1 blocker / 7 revise / 6 confirmed; B 0 / 10 / 12; C 1 / 11 / 11.
+
+**Found (merged), each re-checked by this session against the file unless marked:**
+- BLOCKER (A): the version bump turns `unpublish` into delete-then-fail. Read
+  `js/index-pds.js:120-135`, `js/index-prefs.js:60-67`. Fixed in 13a.
+- BLOCKER (C): 13's closing grep could never pass — 22 files cite past plans by name
+  (`git grep -l`, re-run: 22). Fixed in the done-when.
+- REVISE (A): the landing rule runs before `take()`. Read `js/main.js:180-190`,
+  `js/ui/lens-views.js:352-372`. Phase 2 now decides the destination in one place.
+- REVISE (A, C): the dead last board is any bare id, not only `trend-`. Read `:1280-1286`.
+  Phase 3 widened; `js/last-board.js` added to its write-set.
+- REVISE (C): the two-part route loses Back-restore and re-resolves per redraw (not
+  re-opened; taken from the reviewer's citation of `:1282`, `:1291`). Phase 3.
+- REVISE (C): "showable" is more than language. Read `:868-872`, `js/ui/reel.js:52-60`.
+  Phase 7 scoped.
+- REVISE (A): the ahead-fetch had no owner across redraws, and PR B broke ring changes on
+  a mix until PR C. Read `:1601-1604` (mix key has no scope). Phase 8.
+- REVISE (C): two more callers leave boards stale; the toast would fire for the exemption
+  switch. Read `js/ring-scope.js:44-48` (`timeline` is not exempt). Phase 9.
+- REVISE (C): Phase 10 contradicted itself about the origin line. Read `reel.js:55-59`.
+- REVISE (C): the fixture has no Japanese pack; `lang.matches` wants a list. Ran the
+  fixture through python; read `js/lang.js:78-86`. Phase 12.
+- REVISE (A, C): harvest timing. `gh run list`: six runs, 12:49Z Tuesday to 01:21Z
+  Wednesday. Delivery shape.
+- REVISE (A, C): harvest's `|| []` and the device index dropped without words. 13a.
+- REVISE (B): the three-file rule. § Phase split, pending Q7.
+- REVISE (B): merge-on-green is not the committed rule. Read `AGENTS.md:281-284`,
+  `COORDINATION.md:545-566`. Q8.
+- REVISE (B): captures and `MOCKS.md` P1. Read `MOCKS.md:40-48`. Q9.
+- REVISE (B): "Another provider" twice. Read `js/ui/lens-views.js:236-242`. Q10.
+- REVISE (B, C): documents missed, in and out of the repo; PR C had no `CACHE` bump; the
+  tap-floor gate was named for one phase only; no § Approach. All applied.
+- REVISE (C): Phase 1's fixture risk was backwards. Read `e2e/signin.workflow.mjs:184-188`.
+- REVISE (C): counts — 16 attributes, not 17; D1 should ask why now. Applied.
+**Dropped:** none. One softened: B asked that the merge instruction be written into
+`COORDINATION.md` and `AGENTS.md` by pull request; that is the owner's to decide under Q8,
+not this plan's to assume.
+**Changed:** Status; new § Approach; D1, D2; Phases 1, 2, 3, 7, 8, 9, 10, 12, 13a, 13c
+and 13's done-when; Delivery shape (calendar, merging, mocks, tap floor); Documentation
+Impact; new § Phase split; Q7–Q10; six agent decisions.
+**Confirmed:** the `cursor=null` chain and that no caller needs the null; every other
+first-page path omits it; the public-API probe (re-run by C: 200 / 500 / 200 / 200); a DID
+in the creator position resolves without a lookup and the router matches it; no open
+redirect (`history.replaceState` refuses another origin); a query string survives the
+return; old code meeting the new index heals on the next load; a reverted PR still forces
+a re-cache; a mix re-deal does insert mid-board (18 of 24 in common after a refill);
+removing the card's handle field agrees with the design pattern and the 2026-08-27 owner
+decision; the Q4 wording trips no audit; the lexicon edit is allowed (the schemas are
+unpublished); no neighbour holds forage.
+**Not checked by anyone:** the vendored OAuth client; D1 and D2; the e2e suite was not
+run; `js/devbar.js` beyond the first investigator's reading.
+
 ## Execution Log
 
 (empty)
@@ -751,19 +983,27 @@ v89; the harvest schedule from `git log`.
 
 Paste for a fresh session:
 
-`/phase-plan pass2 /Users/cpettet/git/chasemp/CroftC/worktrees/video-review/forage/plans/2026-12-22-plan-video-fixes-and-tidying.md`
+`/phase-plan pass3 /Users/cpettet/git/chasemp/CroftC/worktrees/video-review/forage/plans/2026-12-22-plan-video-fixes-and-tidying.md`
 
 - **Base:** `origin/main` `a11eae5`; re-check with `git -C <worktree> fetch && git log
   --oneline -1 origin/main`. A Tuesday harvest moves it.
 - **Branch / worktree:** `claude/video-review`,
   `/Users/cpettet/git/chasemp/CroftC/worktrees/video-review/forage`.
-- **Pass file:** `skills/phase-plan/pass2.md`.
-- **Locked:** the intake's ten decisions; four pull requests; no mocks.
-- **Open:** D1, D2. Q1–Q6 are answered (§ Open Questions).
+- **Pass file:** `skills/phase-plan/pass3.md`.
+- **Locked:** the intake's ten decisions; Q1–Q6; four pull requests.
+- **Open:** Q7–Q10 until walked; D1, D2.
 - **Commit OK:** plan-file commits on this branch; no code before Pass 3.
-- **Risk targets, in order:** (1) Phase 13's claim that a form is an atomic unit, and the
-  unread harvest script; (2) Phase 7's buffer against the mix's deal and the board cache's
-  budget; (3) whether `sessionStorage` is enough for Phase 2; (4) every agent-read line
-  nobody re-opened; (5) whether Phase 1's cause is the whole of F3/F4.
-- **Deliverable:** three reviewers' findings re-checked and folded in. **Done when:** the
-  Review Log has `Pass 2: Independent review` and no BLOCKING item is open.
+- **Who builds it (owner, 2026-12-22):** "lets set ourselves up to run the implementation
+  of the plan w/ opus to save on credits when ready". Planning passes finish in the
+  authoring session; execution runs in a new session on Opus (`claude-opus-5-6`), started
+  in this worktree. Its subagents run on Opus too (the workspace rule is "same model as
+  the session"). The execution paste is written at the end of Pass 3.
+- **Risk targets, in order:** (1) 13a's coupled unit — is every file in it truly forced
+  by the validator, and is the delete-before-validate fix tested through the account
+  page, not only the module; (2) Phases 7–8 — each wiring test must fail today for the
+  stated reason, and the single-flight rule needs a journey that can fail; (3) Phase 2's
+  "no request for the landing board" assertion; (4) whether every sub-phase in § Phase
+  split leaves all four gates green on its own.
+- **Deliverable:** quality gates applied per sub-phase (test-first order, a test that can
+  fail, validation matched to risk). **Done when:** the Review Log has `Pass 3: Quality
+  Gates` and Phase 0 is ready to run.

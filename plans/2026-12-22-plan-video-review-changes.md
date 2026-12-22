@@ -197,6 +197,8 @@ Walked one per message 2026-12-22; the answers are in § Decisions made.
    the word (checked 2026-12-22). 57 tracked files use it. Session default, his to
    override: past plans, changelog history and the ledger are left as written.
    `docs/NAMING.md` § Jumpstart is superseded and says so.
+   **Corrected 2026-12-22 (Plan 1, Pass 2):** "the ledger left as written" does not cover
+   `ledger/divergence.js`, which is runtime code shown at `/frontiers`; it is renamed.
 
 6. **The foot of a board — Trending only.** (Owner: "A".) The starter-pack panel leaves
    every board; starter packs stay reachable from the drawer's browse link. The browse
