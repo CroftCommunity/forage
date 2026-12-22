@@ -1,9 +1,10 @@
 # Plan: what six phone recordings asked for — sign-in, modes, More, naming
 
 date: 2026-12-22
-**Status:** DRAFT — rough. Input to the phase-plan process; no pass has run, no decision
-below is made. Nothing here is proposable as work until the decision walk (§ Decisions the
-owner has to make) is done and this file is rewritten by Pass 1.
+**Status:** INTAKE — decisions walked 2026-12-22 (ten, § Decisions made). This file is the
+shared record three plans cite: the findings (F1–F18), the evidence, and the owner's
+decisions. It is not itself executed. Plan 1 (fixes and tidying) is in Pass 1; Plan 2
+(formats and types) and Plan 3 (the ring) are not yet written.
 repo: `CroftCommunity/forage`
 baseline: `main` @ `a11eae5`
 branch: `claude/video-review`
@@ -133,9 +134,9 @@ Pass 1 question. A and B could ship this week; D and E cannot.
 - **Nothing here is measured yet.** Every "first place to look" is a reading of the code
   from a grep, not a traced cause. F1's and F6's explanations in particular are guesses.
 
-## Decisions the owner has to make
+## Decisions the owner had to make
 
-To be walked one per message before Pass 1.
+Walked one per message 2026-12-22; the answers are in § Decisions made.
 
 1. **The mode set.** Forum (topics) · Chirp (today's rows) · Gram — and is Clip removed
    outright or folded into Gram?
@@ -224,6 +225,27 @@ To be walked one per message before Pass 1.
    stop sharing a name in the same drawer. Seen in the frames, not narrated: in R5 he
    tapped all three stops on a board that had already failed, and nothing changed. What
    the ring is for gets its own session, starting from drawn alternatives.
+
+10. **Three plans.** (Owner: "A".) Plan 1 — fixes and tidying: F1–F5, F10–F15, the three
+    ring fixes; no mocks; the starter pack rename is its own phase and its own pull
+    request. Plan 2 — formats and types: F6–F9, F16, F17 and the type filter; mock first.
+    Plan 3 — the ring's redesign (F18); opens with drawn alternatives. Each cites this
+    file rather than repeating it.
+
+### Decided by the session, for the owner to override
+
+- A quote whose original is not in the feed shows the topic from the embedded copy;
+  fetching the original waits on a measurement (decision 2).
+- Type-filter classification: link-preview with no picture is Text; a GIF is Video; a post
+  with both pictures and video shows under both; a text post in Gram is a full-screen text
+  card (decision 4).
+- The type filter sits in the board's control row, is device-side, and is not saved on a
+  mix (decision 4).
+- The rename leaves past plans, changelog history and the ledger as written (decision 5).
+- Working ahead is one page, and off when the device asks to save data (decision 7).
+- The Chirp rename ships in the same release as the new Forum (decision 1).
+- F6 (the black box with alt text in Gram) goes to Plan 2, since Gram is rebuilt there;
+  if it turns out to be a one-line defect it moves to Plan 1.
 
 ## Not in this plan
 
