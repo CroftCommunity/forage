@@ -4,6 +4,7 @@
 // (D1–D7) can be reproduced from fixtures.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { INDEX_VERSION, validateIndex } from '../js/feed-index.js';
 import {
   slimFeed, slimPack, rescueByScript, capPerCreator, packEdges, buildIndex, guard, serialize,
@@ -127,4 +128,20 @@ test('queryLists: both lists are required — a file under the old key is an err
   assert.throws(() => queryLists({ feeds: ['a'], jumpstarts: ['b'] }), /starterPacks/);
   assert.throws(() => queryLists({ starterPacks: ['b'] }), /feeds/);
   assert.throws(() => queryLists({ feeds: ['a'], starterPacks: [] }), /starterPacks/);
+});
+
+// The harvest names itself to Bluesky by the site and nothing else: a personal
+// contact address in this header used to go out on every request. The real script
+// runs here with `fetch` replaced, so nothing leaves the machine.
+test('the harvest names itself by the site, and sends no personal address', () => {
+  const stub = `globalThis.fetch = async (_url, init) => {
+    console.log(init.headers['user-agent']);
+    return { ok: false, status: 400 };
+  };`;
+  const run = spawnSync(process.execPath, [
+    '--import', `data:text/javascript,${encodeURIComponent(stub)}`,
+    'scripts/harvest-feeds.mjs', '--dry-run',
+  ], { cwd: new URL('..', import.meta.url), encoding: 'utf8', timeout: 20000 });
+  assert.deepEqual([...new Set(run.stdout.trim().split('\n'))],
+    ['forage feed-index harvest (https://forage.fyi)']);
 });

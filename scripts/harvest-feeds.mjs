@@ -32,7 +32,7 @@ const MAX_QUERY_PAGES = Number(opt('--max-query-pages', 40));
 const DRY = flag('--dry-run');
 
 const API = 'https://public.api.bsky.app/xrpc/';
-const UA = 'forage feed-index harvest (forage.fyi; chase@owasp.org)';
+const UA = 'forage feed-index harvest (https://forage.fyi)';
 const stats = { requests: 0, retries: 0, t0: Date.now() };
 const log = (s) => process.stderr.write(`${new Date().toISOString().slice(11, 19)} ${s}\n`);
 
