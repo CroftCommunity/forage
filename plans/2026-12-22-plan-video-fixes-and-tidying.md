@@ -658,8 +658,10 @@ For the owner, walked one per message before this pass closes:
 - **Q2 — ANSWERED 2026-12-22 (owner: "A").** A trending topic's address carries the
   creator's id as given (`/f/@did:plc:…/<id>`). Resolving a readable name is a possible
   follow-up, not this plan.
-- **Q3 — PHASE-GATED (9).** The drawer's two "Mutuals". Proposed: the feed row carries
-  its maker ("Mutuals · bsky.app"); the ring's word stays.
+- **Q3 — ANSWERED 2026-12-22 (owner: "A").** A drawer feed row whose title equals a
+  ring stop's pill word carries its maker ("Mutuals · bsky.app"). No other feed row
+  changes; the ring's words stay (Plan 3 owns them). Phase 9 adds the case to
+  `test/nav-view-pill.test.js` or the nav journey.
 - **Q4 — PHASE-GATED (4).** The sign-in card's words once the handle field is gone.
 - **Q5 — PHASE-GATED (13).** The new addresses: `/starter-packs` and `/sp/<handle>/<id>`.
 - **Q6 — ADVISORY.** The counter's numbers cannot go to the developer bar as decided (it
