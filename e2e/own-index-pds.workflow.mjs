@@ -106,7 +106,7 @@ const errText = (page) => page.evaluate(() => document.querySelector('[data-feed
 const sectionText = (page) => page.evaluate(() => document.querySelector('[data-feedindex-section]')?.textContent || '');
 const reopen = (page) => page.evaluate(() => { const d = document.querySelector('[data-advanced]'); if (d) d.open = true; });
 async function mineOnJumpstarts(page, origin) {
-  await page.goto(`${origin}/jumpstarts`);
+  await page.goto(`${origin}/starter-packs`);
   await page.waitForSelector('[data-jumpstart], #main .empty', { timeout: 15000 });
   return page.locator('[data-jumpstart] [data-provenance="mine"]').count();
 }

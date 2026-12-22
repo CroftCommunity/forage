@@ -648,7 +648,7 @@ for (const [name, vp] of Object.entries(VIEWPORTS)) {
 // widest counts and the labelled rows the harvest found are in it), plus a
 // jumpstart fixture built to stress the head card: a 5-digit member count, a
 // long name, a warn label, and a member sample. On a Current capture (main)
-// /jumpstarts and /j do not exist — the frame is the route's honest absence.
+// /starter-packs and /sp do not exist — the frame is the route's honest absence.
 for (const [name, vp] of Object.entries(VIEWPORTS)) {
   const FEED_INDEX_ROUTES = ['feeds-index', 'jumpstarts-lens', 'jumpstart-lens'];
   if (!FEED_INDEX_ROUTES.some(wanted)) continue;
@@ -670,7 +670,7 @@ for (const [name, vp] of Object.entries(VIEWPORTS)) {
       record: { $type: 'app.bsky.feed.post', text: 'still alive', createdAt: new Date().toISOString() },
       author: { did: 'did:plc:a', handle: 'alive.test', displayName: 'Alive' }, likeCount: 1, replyCount: 0, repostCount: 0 } }] },
     'getFeedGenerator?': { view: { uri: POP, displayName: 'Discover', creator: { handle: 'bsky.app' } }, isOnline: true, isValid: true },
-    // follow-all (plan 2026-09-14): a signed-in /j/ reads the member list live to
+    // follow-all (plan 2026-09-14): a signed-in /sp/ reads the member list live to
     // decide whether to offer Unfollow all; an empty list keeps this frame the head card
     'getList?': { list: { uri: 'at://did:plc:mockpack/app.bsky.graph.list/l1', listItemCount: 14930 }, items: [] },
     'getStarterPack?': { starterPack: { uri: PACK, cid: 'bafymock',
@@ -684,7 +684,7 @@ for (const [name, vp] of Object.entries(VIEWPORTS)) {
         { uri: 'at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.generator/video', displayName: 'Video', likeCount: 7044, creator: { handle: 'bsky.app' } }],
       listItemsSample: Array.from({ length: 12 }, (_, i) => ({ subject: { did: `did:plc:m${i}`, handle: `member-${i}.bsky.social`, displayName: i % 3 ? `Member ${i}` : null, avatar: null } })) } },
   };
-  const PATHS = { 'feeds-index': '/feeds', 'jumpstarts-lens': '/jumpstarts', 'jumpstart-lens': '/j/a-rather-long-curator-handle.bsky.social/3kmock' };
+  const PATHS = { 'feeds-index': '/feeds', 'jumpstarts-lens': '/starter-packs', 'jumpstart-lens': '/sp/a-rather-long-curator-handle.bsky.social/3kmock' };
   // Exact waits, so a frame is never the skeleton (`.card.skeleton`) or an
   // error state by accident. A Current capture (main) has no jumpstart
   // routes: the not-found view (`.empty`) is the frame we want there.
@@ -722,7 +722,7 @@ for (const [name, vp] of Object.entries(VIEWPORTS)) {
 // STRESS the page: 150 members (the official client's cap — three getList
 // pages), long display names with emoji, a labelled member, a blocked one,
 // a muted one, two already followed, and me. The Current frame for the
-// confirm routes is their honest absence on main (`.empty`); for /j/ it is
+// confirm routes is their honest absence on main (`.empty`); for /sp/ it is
 // the head card as it is, captured by the feed-index block above.
 for (const [name, vp] of Object.entries(VIEWPORTS)) {
   const FOLLOW_ROUTES = ['jumpstart-follow', 'jumpstart-follow-done', 'jumpstart-unfollow', 'jumpstart-follow-guest'];
@@ -732,7 +732,7 @@ for (const [name, vp] of Object.entries(VIEWPORTS)) {
     ...Array.from({ length: 144 }, (_, i) => ({ did: `did:plc:s${i}`, handle: i % 11 === 0 ? `a-very-long-handle-that-someone-actually-registered-${i}.bsky.social` : `member-${i}.bsky.social`,
       displayName: i % 9 === 0 ? `A display name that runs long enough to wrap on a phone ${i} 🌱🍄` : (i % 4 ? `Member ${i}` : null) })),
   ];
-  const J = '/j/curator.test/3sp';
+  const J = '/sp/curator.test/3sp';
   const PATHS = { 'jumpstart-follow': `${J}/follow`, 'jumpstart-follow-done': `${J}/follow`, 'jumpstart-unfollow': `${J}/unfollow`, 'jumpstart-follow-guest': `${J}/follow` };
   const WAIT = AS === 'current'
     ? Object.fromEntries(FOLLOW_ROUTES.map((r) => [r, '#main .empty']))

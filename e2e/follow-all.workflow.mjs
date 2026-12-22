@@ -113,7 +113,7 @@ export const R = { ...RESPONSES,
   getFeedGenerators: { feeds: [] },
 };
 
-const J = '/j/curator.test/3sp';
+const J = '/sp/curator.test/3sp';
 const VIA_OF_PACK = { uri: PACK, cid: 'bafysp' };
 export const seeded = () => PRE_FOLLOWED.map((r) => ({ ...r, $type: 'app.bsky.graph.follow', collection: 'app.bsky.graph.follow', repo: ME, createdAt: '2026-01-01T00:00:00Z' }));
 

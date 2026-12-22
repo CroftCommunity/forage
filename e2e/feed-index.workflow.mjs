@@ -13,7 +13,7 @@
 //      the index answers alone, says so in words, and search still works.
 //      Device-found 2026-09-14 (Pixel, emulated offline): the page read
 //      "Discovery failed — Failed to fetch" with the whole file sitting in
-//      the service worker's cache. /jumpstarts answered; /feeds did not.
+//      the service worker's cache. /starter-packs answered; /feeds did not.
 //
 // The AppView is shimmed as always; the index is same-origin, so cases 2 and
 // 3 route the file at the PAGE (a page route wins over the harness's context
@@ -48,7 +48,7 @@ async function packsInMyLanguages() {
   const at = async (langs) => {
     const s = await scenario('first-visit', { mode: 'bluesky', responses, initScripts: [`localStorage.setItem('forage.langs', '${langs}');`] });
     try {
-      await s.page.goto(`${s.origin}/jumpstarts`);
+      await s.page.goto(`${s.origin}/starter-packs`);
       await s.page.waitForSelector('[data-jumpstart]');
       const read = () => s.page.evaluate(() => ({
         packs: [...document.querySelectorAll('[data-jumpstart] a')].map((x) => x.textContent),

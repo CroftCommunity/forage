@@ -7,19 +7,19 @@ is built, and how a forager (or a community) replaces it. Plan:
 ## What it is
 
 A file, built weekly by CI and committed to `main`, that says **what feeds and starter packs
-exist and what they are about** — so `/feeds` and `/jumpstarts` can show thousands of
+exist and what they are about** — so `/feeds` and `/starter-packs` can show thousands of
 things instead of the 117 the AppView lists as popular, search them instantly and offline,
 and say which starter pack names which feed. It is served from forage.fyi like every other
 file — 1.07 MB raw, ~340 KB on the wire — and the service worker caches it on **first
 use**, not at install (`sw.js`: a megabyte on every cache bump would cost every visitor
-before discovery is ever opened). After one visit to `/feeds` or `/jumpstarts` through an
+before discovery is ever opened). After one visit to `/feeds` or `/starter-packs` through an
 installed worker it is there offline, and a weekly regenerate is picked up on the next
 visit (stale-while-revalidate). One page late on a brand-new install: the worker does not
 control the page it was installed from, so that first page's fetch bypasses it and the
 cache fills on the next navigation (measured on a phone, 2026-09-14).
 
 **When Bluesky does not answer** — offline, or the AppView down — both pages answer from
-the file alone: `/jumpstarts` always did; `/feeds` shows the index's rows with *Bluesky did
+the file alone: `/starter-packs` always did; `/feeds` shows the index's rows with *Bluesky did
 not answer (why)* in its count line, and search keeps working (fixed 2026-09-14 after a
 phone showed *Discovery failed* over a cached index). Only an absent index leaves `/feeds`
 with nothing to show. Measured over LTE the same day: the cold download took 145 ms; the
@@ -102,7 +102,7 @@ written. `.github/workflows/feed-index.yml` runs it weekly and commits the resul
 ## Following everyone in a starter pack
 
 The index names starter packs; it carries none of their members (bands only, nothing that
-churns weekly). So **Follow everyone in it** on `/j/<handle>/<rkey>` leads to a confirm page,
+churns weekly). So **Follow everyone in it** on `/sp/<handle>/<rkey>` leads to a confirm page,
 `/follow`, that reads the list live from the network and says exactly what will happen: how
 many follow records Forage will add to your account, in batches of 50, and who is skipped
 and why — you, anyone you already follow, block or mute, and anyone your moderation

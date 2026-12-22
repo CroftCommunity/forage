@@ -3238,10 +3238,10 @@ function indexStatusWords() {
 // network calls a starter pack (owner, 2026-09-04; docs/NAMING.md). Said once
 // per page, in the blurb, so a reader who knows the network's word is not lost.
 const JUMPSTART_GLOSS = 'A jumpstart is what the network calls a starter pack: one person\'s list of accounts worth following, plus up to three feeds, put together to get someone started.';
-const jumpstartPath = (row) => `/j/${encodeURIComponent(row.creator)}/${encodeURIComponent(row.uri.split('/').pop())}`;
+const jumpstartPath = (row) => `/sp/${encodeURIComponent(row.creator)}/${encodeURIComponent(row.uri.split('/').pop())}`;
 const bandWord = ['under 10', '10+', '100+', '1,000+', '10,000+'];
 
-// feed-index Phase 3: /jumpstarts — the index's jumpstarts, searched and
+// feed-index Phase 3: /starter-packs — the index's jumpstarts, searched and
 // sorted from memory. No live counts on the list (a jumpstart's joins arrive
 // when it is opened); the BAND is the order, and the row says so. Popular,
 // never "trending": 52 packs in 145k had any weekly joins (D6).
@@ -3317,7 +3317,7 @@ export function lensJumpstartsView() {
   };
 }
 
-// feed-index Phase 3: /j/<handle>/<rkey> — one jumpstart, live. Its feeds
+// feed-index Phase 3: /sp/<handle>/<rkey> — one jumpstart, live. Its feeds
 // (live, then the index's edges as names when the record lists none), a
 // sample of its members, and its joins. No "follow all" here (D-follow: its
 // own plan); the link out goes to the network's page, where that button is.
@@ -3330,7 +3330,7 @@ export function lensJumpstartView(params) {
     .then(([, j]) => {
       if (j.hidden) {
         host.replaceChildren(emptyState('This jumpstart is hidden', 'Your moderation settings hide it, so Forage does not show it.',
-          el('a', { class: 'btn', href: '/jumpstarts' }, 'Browse jumpstarts')));
+          el('a', { class: 'btn', href: '/starter-packs' }, 'Browse jumpstarts')));
         return;
       }
       const inIndex = indexStore.jumpstart(j.uri);
@@ -3369,7 +3369,7 @@ export function lensJumpstartView(params) {
       }
       host.replaceChildren(
         el('div', { class: 'row', style: 'gap:8px;align-items:center;margin-bottom:4px' },
-          el('a', { class: 'small', href: '/jumpstarts', 'data-back-to-jumpstarts': '1' }, '← Jumpstarts')),
+          el('a', { class: 'small', href: '/starter-packs', 'data-back-to-jumpstarts': '1' }, '← Jumpstarts')),
         el('div', { class: 'card', 'data-jumpstart-head': j.uri },
           el('h1', { style: 'margin:0' }, j.name),
           el('div', { class: 'small muted' }, `by ${j.creatorName ? `${j.creatorName} ` : ''}@${j.creator}`),
@@ -3391,7 +3391,7 @@ export function lensJumpstartView(params) {
           j.members > j.sample.length ? el('div', { class: 'xs muted', style: 'margin-top:6px' }, `Showing ${j.sample.length} of ${j.members}; the full list is on bsky.app.`) : null));
     })
     .catch((e) => host.replaceChildren(emptyState('Could not open that jumpstart',
-      `@${handle} / ${rkey} — ${e.message}`, el('a', { class: 'btn', href: '/jumpstarts' }, 'Browse jumpstarts'))));
+      `@${handle} / ${rkey} — ${e.message}`, el('a', { class: 'btn', href: '/starter-packs' }, 'Browse jumpstarts'))));
   return { main: host, side };
 }
 
@@ -3403,7 +3403,7 @@ export function lensJumpstartView(params) {
 // "Try the rest" re-reading the list so what landed is skipped (D7) — nothing
 // is remembered here. A guest reads the same page; the button is the door.
 function jumpstartHref(handle, rkey, tail = '') {
-  return `/j/${encodeURIComponent(handle)}/${encodeURIComponent(rkey)}${tail}`;
+  return `/sp/${encodeURIComponent(handle)}/${encodeURIComponent(rkey)}${tail}`;
 }
 
 // D6 (owner, 2026-09-14: "flip all or flip any"): every member is a row, and a
@@ -3492,7 +3492,7 @@ function jumpstartFollowPage(params, direction) {
     if (j.hidden) {
       host.replaceChildren(back(), emptyState('This jumpstart is hidden',
         'Your moderation settings hide it, so Forage will not follow or unfollow anyone in it.',
-        el('a', { class: 'btn', href: '/jumpstarts' }, 'Browse jumpstarts')));
+        el('a', { class: 'btn', href: '/starter-packs' }, 'Browse jumpstarts')));
       return;
     }
     if (!j.listUri) {
@@ -3574,7 +3574,7 @@ function jumpstartFollowPage(params, direction) {
       el('div', { class: 'card', style: 'margin-top:10px' }, ...[...rows.values()].map((r) => r.row)));
   };
   const fail = (e) => host.replaceChildren(back(), emptyState('Could not open that jumpstart',
-    `@${handle} / ${rkey} — ${e.message}`, el('a', { class: 'btn', href: '/jumpstarts' }, 'Browse jumpstarts')));
+    `@${handle} / ${rkey} — ${e.message}`, el('a', { class: 'btn', href: '/starter-packs' }, 'Browse jumpstarts')));
   render().catch(fail);
   return { main: host, side };
 }
