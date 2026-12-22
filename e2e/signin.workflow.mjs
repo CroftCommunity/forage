@@ -738,6 +738,10 @@ export async function run() {
   const guest = await starting(false);
   try {
     const threadUri = encodeURIComponent(fixture('wide-getPostThread').thread.post.uri);
+    // The harness server reads `/u/starter.test` as a missing FILE (it has an
+    // extension) and answers with no shell; the service worker is what serves it.
+    await guest.page.goto(`${guest.origin}/`);
+    await guest.page.waitForFunction(() => !!navigator.serviceWorker.controller);
     for (const path of ['/trending', `/p?uri=${threadUri}`, '/u/starter.test']) {
       await guest.page.goto(`${guest.origin}${path}`);
       const door = guest.page.locator('.masthead [data-signin]');

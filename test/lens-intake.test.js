@@ -227,6 +227,10 @@ test('3g: trending maps unspecced topics to FEED-stream descriptors (link → at
   assert.equal(t[0].feedUri, 'at://did:plc:trends/app.bsky.feed.generator/abc123');
   assert.equal(t[0].displayName, 'Big News');
   assert.equal(t[1].feedUri, null, 'a non-feed link keeps the topic, without a board');
+  // 2026-12-22: both halves of the feed's identity, because the address has to
+  // carry the creator to open again after a reload (3v)
+  assert.deepEqual([t[0].did, t[0].rkey], ['did:plc:trends', 'abc123']);
+  assert.deepEqual([t[1].did, t[1].rkey], [null, null], 'and a non-feed link has neither');
 });
 
 // ---- 3i: window sorts (reddit-style bars, honest about scope) ----

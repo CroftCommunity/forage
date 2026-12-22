@@ -2234,6 +2234,8 @@ export function createLens({ session = null, transport = fetch, hiddenUris = new
         return {
           topic: t.topic, displayName: t.displayName || t.topic, description: t.description || '',
           feedUri: m ? `at://${m[1]}/app.bsky.feed.generator/${m[2]}` : null,
+          // the two halves of a shareable address (feedPath), creator first
+          did: m ? m[1] : null, rkey: m ? m[2] : null,
         };
       });
     },

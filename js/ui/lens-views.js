@@ -493,12 +493,17 @@ const CURATED = [
     source: { kind: 'author', actor: 'bsky.app' } },
 ];
 const sources = new Map(CURATED.map((c) => [c.slug, c]));
-// Register a source under its canonical slug AND its human alias (3i: route
-// on either, display the display name). First wins — an alias that would
-// collide with an existing key is dropped, never ambiguous.
+// `@creator/id`: what a feed is registered under so its shareable address finds
+// it, and the same string the address carries after /f/ (null without a creator).
+const qualifiedId = (feed) => feedPath(feed)?.slice('/f/'.length) ?? null;
+// Register a source under its canonical slug, its human alias (3i: route on
+// either, display the display name) and its shareable address. First wins — an
+// alias that would collide with an existing key is dropped, never ambiguous.
 function registerSource(entry) {
   if (!sources.has(entry.slug)) sources.set(entry.slug, entry);
   if (entry.humanSlug && !sources.has(entry.humanSlug)) sources.set(entry.humanSlug, entry);
+  const id = entry.source?.kind === 'feed' ? qualifiedId({ creator: entry.creator, rkey: entry.slug }) : null;
+  if (id && !sources.has(id)) sources.set(id, entry);
 }
 
 const chip = (label, title) => el('span', { class: 'frontier-chip', title }, label);
@@ -1296,19 +1301,54 @@ export function lensFeedView(params) {
     return feedBoardView(entry);
   }
 
+  // An address this page has already resolved — or that Trending handed out, uri
+  // and all — is an ordinary board: drawn in this turn, under its own key, so
+  // Back restores it and a redraw asks nobody who made it.
+  const id = qualifiedId({ creator: route.handle, rkey: route.rkey });
+  // (While the address is being resolved it is not known yet, even if the Trending
+  // panel beside it has just registered the same feed: the answer is on its way.)
+  const known = resolving.has(id) ? null : sources.get(id);
+  if (known) return feedBoardView(known, justResolved.get(id));
+
   const host = el('div', {}, skeleton(6));
   const side = el('div', { class: 'side' }, ...lensRail());
-  lens.resolveFeed({ handle: route.handle, rkey: route.rkey })
-    .then((info) => {
-      const entry = { slug: route.rkey, humanSlug: slugifyFeedName(info.title), title: info.title,
-        kind: 'feed', creator: info.creator, source: { kind: 'feed', uri: info.uri } };
-      registerSource(entry);
-      host.replaceChildren(feedBoardView(entry, info).main);
-    })
+  resolveOnce(id, route)
+    // Hidden is the account's answer and is never kept: moderation settings load
+    // after the session does, so the next draw must ask again.
+    .then((info) => { if (info.hidden) host.replaceChildren(hiddenFeedState()); })
     .catch((e) => host.replaceChildren(emptyState('Could not open that feed',
       `@${route.handle} / ${route.rkey} — ${e.message}`, el('a', { class: 'btn', href: '/feeds' }, 'Browse feeds'))));
   return { main: host, side };
 }
+
+// Resolving a cold address, once however many draws are waiting on it: render()
+// runs on every store change, and each run would otherwise ask again. When the
+// answer lands the feed is registered under the address AS TYPED (a did, or a
+// handle since renamed) and the page redrawn, now as an ordinary board. The
+// answer itself is lent to that one draw and dropped — a later fetch asks again,
+// under the moderation settings of its day.
+const resolving = new Map();
+const justResolved = new Map();
+function resolveOnce(id, { handle, rkey }) {
+  if (resolving.has(id)) return resolving.get(id);
+  const flight = lens.resolveFeed({ handle, rkey });
+  resolving.set(id, flight);
+  flight.then((info) => {
+    resolving.delete(id);
+    if (info.hidden) return;
+    const entry = { slug: rkey, humanSlug: slugifyFeedName(info.title), title: info.title,
+      kind: 'feed', creator: info.creator, source: { kind: 'feed', uri: info.uri } };
+    registerSource(entry);
+    sources.set(id, entry);
+    justResolved.set(id, info);
+    rerender();
+    justResolved.delete(id);
+  }, () => resolving.delete(id));
+  return flight;
+}
+
+const hiddenFeedState = () => emptyState('This feed is hidden by your moderation settings',
+  'It carries an adult content label and your Bluesky account has adult content turned off. Forage mirrors that setting and adds no switch of its own — change it in your Bluesky settings if you want it back.');
 
 // Where a reel's frames come from (plan 2026-09-14-plan-clips, D1 (a)). At
 // World, or on a board the ring exempts (a feed or a hashtag opened by name,
@@ -1480,12 +1520,14 @@ function feedBoardView(entry, preInfo) {
   // fly in parallel and the paint waits on the pair, so the gate costs latency
   // = max(info, feed), never sum, and there is no flash of gated content.
   const isFeedSource = entry.source.kind === 'feed' && !!entry.source.uri;
-  const infoReady = isFeedSource
+  // Asked only when a board is really being fetched: a redraw reads the record or
+  // joins the flight already in the air, and both carry the answer.
+  const infoReady = () => (isFeedSource
     // 3v: a cold resolve already fetched this — do not ask twice
     ? Promise.all([preInfo ? Promise.resolve(preInfo) : lens.feedInfo(entry.source.uri), ensureSavedFeeds()])
         .then(([info]) => info)
         .catch(() => null)   // the board still works without its card
-    : Promise.resolve(null);
+    : Promise.resolve(null));
   // ONE paint, reached from a record or from the network. It must be callable
   // synchronously: `render()` is the popstate handler, and the browser applies
   // the saved offset after that handler returns and before the next frame — so
@@ -1539,11 +1581,10 @@ function feedBoardView(entry, preInfo) {
       el('div', { class: 'row spread wrap' }, el('h1', {}, entry.title)),
       skeleton(6));
     const flight = boardCache.inflight(cacheKey)
-      || boardCache.track(cacheKey, Promise.all([infoReady, fetchPage(null)]));
+      || boardCache.track(cacheKey, Promise.all([infoReady(), fetchPage(null)]));
     flight.then(([info, f]) => {
       if (info?.hidden) {
-        main.replaceChildren(emptyState('This feed is hidden by your moderation settings',
-          'It carries an adult content label and your Bluesky account has adult content turned off. Forage mirrors that setting and adds no switch of its own — change it in your Bluesky settings if you want it back.'));
+        main.replaceChildren(hiddenFeedState());
         return;
       }
       takeMembers(f);
@@ -3892,9 +3933,11 @@ function trendingRail() {
   lens.trending().then((topics) => {
     const rows = topics.map((t) => {
       if (!t.feedUri) return el('div', { class: 'xs muted' }, t.displayName);
-      const slug = `trend-${t.feedUri.split('/').pop()}`;
-      sources.set(slug, { slug, title: t.displayName, kind: 'feed', source: { kind: 'feed', uri: t.feedUri } });
-      return el('div', {}, el('a', { href: `/f/${slug}` }, t.displayName),
+      // Both halves of the feed's identity in the address (Q2, owner 2026-12-22: the
+      // creator's id as given), so it opens again after a reload or in someone
+      // else's browser. It was /f/trend-<id>, which only this page could open.
+      registerSource({ slug: t.rkey, title: t.displayName, kind: 'feed', creator: t.did, source: { kind: 'feed', uri: t.feedUri } });
+      return el('div', {}, el('a', { href: feedPath({ creator: t.did, rkey: t.rkey }) }, t.displayName),
         t.description ? el('div', { class: 'xs muted' }, t.description) : null);
     });
     card.replaceChildren(el('h2', {}, 'Trending'),
