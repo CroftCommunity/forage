@@ -65,6 +65,44 @@ async function theRingMoves() {
   } finally { await e.close(); }
 }
 
+const toasts = (p) => p.evaluate(() => (window.__toasts ??= []));
+const WATCH_TOASTS = `window.__toasts = []; document.addEventListener('DOMContentLoaded', () => {
+  new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) window.__toasts.push(n.textContent); })
+    .observe(document.getElementById('toasts'), { childList: true }); });`;
+const stop = (p) => p.evaluate(() => ({ pill: document.querySelector('.nav [data-ring-pill] [data-scope]:checked').dataset.scope, stored: localStorage.getItem('forage.ringscope') }));
+
+// a change of ring says what it did, and when it could not
+async function itSaysSo() {
+  const s = await open('/f/following', { init: [WATCH_TOASTS] });
+  try {
+    const { page: p } = s;
+    await p.setViewportSize({ width: 390, height: 844 });
+    await p.locator('.navburger').click();
+    await p.waitForFunction(() => document.querySelector('.navburger').getAttribute('aria-expanded') === 'true');
+    await choose(p, 'fol');
+    await becomes(p, FOLLOWED, 'premise: the ring moved');
+    assert.deepEqual(await toasts(p), ['Showing: Follows']);
+    assert.equal(await p.locator('.navburger').getAttribute('aria-expanded'), 'false', 'on a phone the drawer gets out of the way of what changed');
+    // the "feeds ignore my ring" switch uses the same listener, and moves no stop
+    await p.evaluate(async () => { (await import('/js/ring-scope.js')).setExemptsFeeds(false); });
+    await p.waitForTimeout(400);
+    assert.deepEqual(await toasts(p), ['Showing: Follows'], 'a switch that moves no stop announces none');
+  } finally { await s.close(); }
+
+  const f = await open('/f/following', { init: [WATCH_TOASTS], responses: { 'getFollows': { __status: 502, body: { error: 'UpstreamFailure', message: 'the graph is down' } } } });
+  try {
+    const { page: p } = f;
+    await choose(p, 'fol');
+    await p.waitForFunction(() => window.__toasts.length > 0, null, { timeout: 5000 }).catch(() => assert.fail('a ring that could not be read says so'));
+    await p.waitForTimeout(400);
+    const said = await toasts(p);
+    assert.equal(said.length, 1, JSON.stringify(said));
+    assert.match(said[0], /^Could not switch to Follows: .*(502|graph is down)/, 'with the reason');
+    assert.deepEqual(await stop(p), { pill: 'world', stored: 'world' }, 'and the pill goes back to what the board is showing');
+    assert.deepEqual(await ids(p), ALL);
+  } finally { await f.close(); }
+}
+
 // the board is asked for before the session's own answers are in
 async function theAccountArrives() {
   const r = await open('/f/following', { init: [STORED_FOLLOWS] });
@@ -99,6 +137,6 @@ async function theAccountArrives() {
 
 export async function run() {
   const failures = [];
-  for (const part of [theRingMoves, theAccountArrives]) await part().catch((e) => failures.push(e));
+  for (const part of [theRingMoves, itSaysSo, theAccountArrives]) await part().catch((e) => failures.push(e));
   if (failures.length) throw new Error(failures.map((e) => e.message).join('\n---\n'));
 }
