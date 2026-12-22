@@ -218,6 +218,13 @@ To be walked one per message before Pass 1.
    the posts says how many were found and that More looks further. The raw numbers move
    to the developer bar (`js/devbar.js`).
 
+9. **The ring — small fixes here; the redesign is its own plan.** (Owner: "A".) Here:
+   tapping a stop visibly reloads the board and confirms the ring; a board shows which
+   ring is on without opening the drawer; the ring stop "Mutuals" and the feed "Mutuals"
+   stop sharing a name in the same drawer. Seen in the frames, not narrated: in R5 he
+   tapped all three stops on a board that had already failed, and nothing changed. What
+   the ring is for gets its own session, starting from drawn alternatives.
+
 ## Not in this plan
 
 - vid2claude's own changes (a terminal path, slow frame capture, narration dropped after a
