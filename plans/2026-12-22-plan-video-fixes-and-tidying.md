@@ -1,9 +1,10 @@
 # Plan 1: fixes and tidying from the 2026-12-22 recordings
 
 date: 2026-12-22
-**Status:** Pass 2 (independent review) run 2026-12-22 in the authoring session — not a
-fresh context. Two blockers found and fixed in the plan (Phase 13). Findings folded in;
-the phase split in § Phase split and Q7–Q10 await the owner. Open: D1, D2. Next: Pass 3.
+**Status:** Pass 2 complete 2026-12-22 (independent review, run in the authoring session —
+not a fresh context). Two blockers found and fixed in the plan; Q1–Q10 answered by the
+owner. Open: discovery tasks D1 and D2. Next: Pass 3 (quality gates), then execution in a
+new session on Opus.
 repo: `CroftCommunity/forage`
 baseline: `origin/main` @ `a11eae5`
 branch: `claude/video-review`, worktree `CroftC/worktrees/video-review/forage`
@@ -783,7 +784,7 @@ risks; for sizing and execution order this table governs.
 | 2b | 2 | Every sign-in start remembers the page | `lens-views.js`, `e2e/signin`, `AGENTS.md:130-133` |
 | 3a | 3 | Trending links are two-part and resolve cold | `lens.js`, `lens-views.js`, `e2e/bluesky-view` |
 | 3b | 3 | Last board is always reopenable | `last-board.js` + test, `lens-views.js`, `test/lens-intake` |
-| 4a | 4 | The card signs in with no handle | `lens-views.js`, `e2e/signin`, `e2e/guest-surface` |
+| 4a | 4 | The card signs in with no handle; its second button opens the sheet at the handle | `lens-views.js`, `e2e/signin` + `e2e/guest-surface`, `e2e/auth-sheet` |
 | 4b | 4 | Release notes and tap floor for PR A | `CHANGELOG.md`, `e2e/mobile-fit`, `sw.js` |
 | 5 | 5 | More: busy, end, Retry, prominent | `lens-views.js`, `css/app.css`, `e2e/more` (new) |
 | 6a | 6 | The page-size preference exists | `page-size` unit, `js/ui/views.js`, `e2e/more` |
@@ -860,8 +861,14 @@ For the owner, walked one per message before this pass closes:
   Proposed from the engine, prints the full paths in the pull request and in its final
   report, and merges on green. He looks after release; a wrong look is a revert or a
   follow-up. No frame is "approved" in `MOCKS.md`'s sense and none is recorded as such.
-- **Q10 — PHASE-GATED (4).** The card's "Another provider" opens a sheet with its own
-  "Another provider" (`js/ui/lens-views.js:240`) that means something narrower.
+- **Q10 — ANSWERED 2026-12-22 (owner: "A").** The card's **Another provider** opens the
+  host sheet with its other-provider panel already revealed (invite-only rows and the
+  handle field, focus in the field) and the sheet's own "Another provider" button hidden.
+  Opened from anywhere else the sheet is unchanged. Step 4a: `openAuthSheet({ other: true
+  })`; `e2e/auth-sheet.workflow.mjs` gains the case (panel open, button hidden, focus in
+  `[data-host-other-handle]`, focus returns to the card's button on close) and keeps its
+  existing cases for the default opening. Selectors use the `data-` attributes, never the
+  shared words.
 
 Decided by agent:
 - (Pass 2) An old-format index on an account is refused in words and removed only by an
@@ -1005,7 +1012,7 @@ Paste for a fresh session:
   `/Users/cpettet/git/chasemp/CroftC/worktrees/video-review/forage`.
 - **Pass file:** `skills/phase-plan/pass3.md`.
 - **Locked:** the intake's ten decisions; Q1–Q6; four pull requests.
-- **Open:** Q7–Q10 until walked; D1, D2.
+- **Open:** D1, D2. Q1–Q10 are answered.
 - **Commit OK:** plan-file commits on this branch; no code before Pass 3.
 - **Who builds it (owner, 2026-12-22):** "lets set ourselves up to run the implementation
   of the plan w/ opus to save on credits when ready". Planning passes finish in the
