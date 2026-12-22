@@ -53,6 +53,7 @@ import * as rail from '../rail.js';
 import { POST_LIMITS, IMAGE_LIMITS, graphemes, withTag } from '../compose.js';
 import { cardSizeDial } from '../card-size.js';
 import * as pageSize from '../page-size.js';
+import * as boardBuffer from '../board-buffer.js';
 import { settingsView } from './views.js';
 import { tagSubs, subscribeTag, normalizeTag } from '../tagsubs.js';
 // P5: the published half. Where a subscription is STORED is that module's
@@ -870,7 +871,16 @@ let reelStop = null;
 // How many a tap will add, where that can be promised. Hot and Top rank a window of
 // everything the board holds, and a reel over the scope's people pages by waves of
 // people: neither is a number of posts.
-const moreLabel = (rs) => (rs || ['hot', 'top'].includes(boardSort) ? 'More' : `More · ${pageSize.active()}`);
+const countsPosts = (rs) => !rs && !['hot', 'top'].includes(boardSort);
+const moreLabel = (rs) => (countsPosts(rs) ? `More · ${pageSize.active()}` : 'More');
+
+// The posts renderBoard will draw, asked one at a time: the reader's languages, and in
+// Clip or Gram a post of that kind.
+function showsOnBoard() {
+  const prefs = lang.active();
+  const mode = viewMode.active();
+  return (p) => lang.matches(p, prefs) && viewMode.ofKind([p], mode).length > 0;
+}
 
 // What stands under a board: ask for more, wait, hear why not, or learn that this is
 // all of it (owner, 2026-12-22). `data-more-state` is idle, busy, failed or end; a
@@ -895,7 +905,11 @@ function moreControl({ holds, hasMore, fetchMore, label }) {
   const ask = () => {
     if (state !== 'idle' && state !== 'failed') return;
     show('busy');
-    fetchMore().then(settle, (e) => show('failed', e.message));
+    fetchMore().then((got) => {
+      settle();
+      // it looked as far as it will on one tap, and there is further to look
+      if (got?.stoppedShort) button.textContent = `Found ${got.found || 'none'} — look further?`;
+    }, (e) => show('failed', e.message));
   };
   button.addEventListener('click', ask);
   // a redraw (a new sort, a font size) is not an answer: a wait or a failure stands
@@ -1435,6 +1449,7 @@ function feedBoardView(entry, preInfo) {
   if (session) setLastBoard((entry.source.kind === 'feed' && qualifiedId({ creator: entry.creator, rkey: entry.slug })) || entry.slug);
   const allPosts = [];
   let nextCursor = null;
+  let ahead = []; // fetched and not yet shown (js/board-buffer.js)
   // phases 0/2/4: what this board was showing when you left it. Read BEFORE
   // anything is drawn, because a hit paints synchronously and a miss must not
   // have drawn a skeleton it is about to replace.
@@ -1450,14 +1465,29 @@ function feedBoardView(entry, preInfo) {
   const takeMembers = (r) => { if (rs && Number.isInteger(r?.members)) reelMembers = { total: r.members, pool: r.pool ?? r.members, via: r.via, hydrated: r.hydrated }; };
   reelMembers = cached?.members ?? { total: 0, pool: 0 };
   const remember = () => boardCache.write(cacheKey,
-    { posts: allPosts.slice(), cursor: nextCursor, info: lastInfo, at: Date.now(), ...(rs ? { members: reelMembers } : {}) });
+    { posts: allPosts.slice(), ahead, cursor: nextCursor, info: lastInfo, at: Date.now(), ...(rs ? { members: reelMembers } : {}) });
   const card = el('div', { class: 'card' });
   const more = moreControl({
     label: () => moreLabel(rs),
     holds: () => allPosts.length > 0,
-    hasMore: () => !!nextCursor,
-    fetchMore: () => fetchPage(nextCursor)
-      .then((next) => { takeMembers(next); allPosts.push(...next.posts); nextCursor = next.cursor || null; repaint(); remember(); }),
+    hasMore: () => !!nextCursor || ahead.length > 0,
+    fetchMore: async () => {
+      let next;
+      if (countsPosts(rs)) {
+        next = await boardBuffer.fill({ ahead, cursor: nextCursor }, { fetchNext: fetchPage, isShowable: showsOnBoard(), n: pageSize.active() });
+      } else {
+        // no number was promised: whatever is kept, and one page
+        const page = nextCursor ? await fetchPage(nextCursor) : { posts: [], cursor: null };
+        takeMembers(page);
+        next = { posts: [...ahead, ...page.posts], ahead: [], cursor: page.cursor || null };
+      }
+      allPosts.push(...next.posts);
+      ahead = next.ahead;
+      nextCursor = next.cursor;
+      repaint();
+      remember();
+      return next;
+    },
   });
   const repaint = () => {
     renderBoard(card, allPosts, { reelOrigin: rs ? reelOriginLine(rs, reelMembers) : null,
@@ -1538,6 +1568,7 @@ function feedBoardView(entry, preInfo) {
         allPosts.length = 0;
         allPosts.push(...out.posts);
         nextCursor = out.cursor || null;
+        ahead = []; // the walk started again from the top and holds these itself
         repaint();
         remember();
         deepNote.replaceChildren(
@@ -1603,6 +1634,7 @@ function feedBoardView(entry, preInfo) {
     // runs on every store change and each run used to re-fetch.
     allPosts.push(...cached.posts);
     nextCursor = cached.cursor ?? null;
+    ahead = cached.ahead ?? [];
     paint(cached.info);
     // On return to board (owner, 2026-09-02, choosing among three candidate
     // triggers). A cache hit means you have been here before, so this mount is

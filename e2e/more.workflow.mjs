@@ -162,6 +162,48 @@ async function choice() {
   } finally { await s.close(); }
 }
 
+// More adds the number it names, counted in posts the reader can see. Ten of every
+// thirty here are English, and English is all this reader wants.
+async function exactly() {
+  const mixed = (name, cursor) => { const p = page(name, 30, cursor); p.feed.forEach((it, i) => { it.post.record.langs = [i % 3 ? 'ja' : 'en']; }); return p; };
+  const s = await scenario('first-visit', { mode: 'bluesky', initScripts: [`localStorage.setItem('forage.langs', 'en')`], responses: {
+    'cursor=p3': mixed('c', 'p4'), 'cursor=p4': mixed('d', 'p5'), 'cursor=p5': mixed('e', 'p6'), 'cursor=p6': mixed('f', 'p7'), 'cursor=p7': mixed('g'),
+    ...BOARDS.feed.responses(mixed('b', 'p3')), 'getFeed?': mixed('a', 'p2') } });
+  try {
+    const { page: p } = s;
+    await p.goto(`${s.origin}/f/whats-hot`);
+    await inState(p, 'idle');
+    const start = await rows(p);
+    assert.equal(start, 10, 'the first page shows its ten');
+    for (const [tap, want] of [[1, start + 25], [2, start + 50]]) {
+      await p.locator('[data-more-state] button').click();
+      await p.waitForFunction((n) => document.querySelectorAll('.postrow').length > n, want - 25);
+      assert.equal(await rows(p), want, `tap ${tap} adds exactly 25`);
+      await inState(p, 'idle');
+    }
+    assert.match(await p.locator('[data-lang-hidden]').innerText(), /posts hidden by your content languages/, 'and the hidden ones are still counted');
+    await p.locator('[data-more-state] button').click();
+    await inState(p, 'end');
+    assert.equal(await rows(p), 70, 'fewer only where the board ends: seven pages of ten');
+  } finally { await s.close(); }
+}
+
+// A board with next to nothing to show stops looking and asks, rather than spinning.
+async function scarce() {
+  const foreign = page('x', 30, 'p2');
+  foreign.feed.forEach((it, i) => { it.post.record.langs = [i ? 'ja' : 'en']; });
+  const s = await scenario('first-visit', { mode: 'bluesky', initScripts: [`localStorage.setItem('forage.langs', 'en')`], responses: { ...BOARDS.feed.responses(foreign) } });
+  try {
+    const { page: p } = s;
+    await p.goto(`${s.origin}/f/whats-hot`);
+    await inState(p, 'idle');
+    await p.locator('[data-more-state] button').click();
+    await p.waitForFunction(() => /look further/.test(document.querySelector('[data-more-state]').textContent), null, { timeout: 5000 });
+    assert.equal(await p.locator('[data-more-state] button').textContent(), 'Found 4 \u2014 look further?');
+    assert.equal(await asks(p), 4, 'four requests, then it asks');
+  } finally { await s.close(); }
+}
+
 async function shape() {
   const s = await open('feed');
   try {
@@ -183,5 +225,7 @@ export async function run() {
   for (const name of Object.keys(BOARDS)) await control(name);
   await oneOfTwo();
   await choice();
+  await exactly();
+  await scarce();
   await shape();
 }
