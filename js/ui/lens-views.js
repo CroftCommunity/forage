@@ -19,6 +19,7 @@ import * as ringScope from '../ring-scope.js';
 import * as beta from '../beta.js';
 import { extractTarget, directPath, threadPath, isDid } from '../share-target.js';
 import { lastBoard, setLastBoard, landingBoard, boardPath, DIRECTORY } from '../last-board.js';
+import * as signinReturn from '../signin-return.js';
 import * as mixesModel from '../mixes.js';
 import * as mixesPds from '../mixes-pds.js';
 import { deal } from '../mix-deal.js';
@@ -355,8 +356,12 @@ function bootAuth() {
       // which is the whole point of the Phase 0 fix.
       const fromCallback = isOAuthCallback(location.search) || isOAuthCallback(location.hash);
       const s = await m.restore(); // restores a saved session OR completes a callback
-      if (s) await adoptSession(s);
-      else if (fromCallback) {
+      if (s) {
+        // taken before the session is adopted, because adopting it repaints and
+        // the `/` route would otherwise land on — and fetch — the last board
+        if (fromCallback) returnTo = signinReturn.take();
+        await adoptSession(s);
+      } else if (fromCallback) {
         // 4k: the state that used to be SILENT. An authorization came back and
         // produced no session — which is NOT the same as an ordinary
         // signed-out boot, and must not render as one. Every layer behaved as
@@ -1227,7 +1232,17 @@ export function currentBoardId(path) {
 // lives here because it needs the session, and it returns a path rather than
 // performing the navigation because a view that redirects itself is a view
 // that cannot be rendered — which is exactly what the first attempt did.
+//
+// A completed sign-in goes back to the page it was started from, once. Only a
+// boot that arrived as a callback sets `returnTo`: a visit that starts at `/`
+// lands by the rule, whatever an abandoned sign-in left behind.
+let returnTo = null;
 export function landingPath() {
+  if (session && returnTo) {
+    const path = returnTo;
+    returnTo = null;
+    return path;
+  }
   const landing = landingBoard({ signedIn: !!session, stored: lastBoard() });
   if (landing === DIRECTORY) return null;
   return boardPath(landing);

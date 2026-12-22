@@ -1175,6 +1175,7 @@ still `a11eae5`; no open pull request; no claim on forage. Baseline: `npm test` 
 | Step | Commit | What the red run showed | Notes |
 |---|---|---|---|
 | 1 | `lens: a first page names no cursor, and a refused read carries the server's reason` | Unit: `has('cursor')` true for a null; the message ended at `HTTP 400`. Journey: the board's request was `getTimeline?limit=30&cursor=null`. | The journey assertion first passed for the wrong reason: Home's mix asks for the same timeline (`limit=12`, no cursor) before the click, so it now names the board's own `limit=30` request. The `signin` fixture did not need re-keying: the keyed page is the second page, which is what its comment always said. A page-level case was added for the forced failure. |
+| 2a | `sign-in: a completed callback returns to the page it was started from` | Unit: no module. Journey: the callback ended on `/f/whats-hot` (the stored last board), not `/trending`. | Two details the plan did not state. (1) The note is applied only on a page load that arrived as a callback **and** has a session: before that the address still holds the one-time code, and an abandoned add-account must not redirect a later visit to `/` (journey case added). (2) `main.js` asks `landingPath()` instead of calling `take()` itself, so there is one decision. Leaving from `/` stores nothing. |
 
 ## Next pass
 

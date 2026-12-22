@@ -635,6 +635,64 @@ export async function run() {
     await cb.close();
   }
 
+  // --- a completed callback returns you to the page you left ---------------
+  // Owner, 2026-12-22: Sign in from Trending came back to "Unknown feed", the
+  // last board. The last board here is a real one, so landing on it would ask
+  // for its posts: that no such request is made is the proof that the
+  // destination was decided once, before anything was drawn.
+  const returned = await scenario('first-visit', {
+    initScripts: [`(() => {
+      const listeners = new Set();
+      let state = 'unknown';
+      const session = { did: 'did:plc:cbtest', signOut: async () => {},
+        fetchHandler: (p, i) => window.fetch('https://bsky.social' + p, i) };
+      window.__forageFakeSessionManager = {
+        state: () => state,
+        currentSession: () => (state === 'signed-in' ? session : null),
+        onChange: (fn) => { listeners.add(fn); return () => listeners.delete(fn); },
+        async restore() { state = 'signed-in'; for (const fn of listeners) fn(state); return session; },
+        async signIn() {}, async signOut() {},
+        fetch(p, i) { return session.fetchHandler(p, i); },
+      };
+      localStorage.setItem('forage.lastboard', 'whats-hot');
+      if (location.hash.includes('code=')) {
+        sessionStorage.setItem('forage.signinreturn', JSON.stringify({ path: '/trending', at: Date.now() }));
+      }
+    })();`],
+    responses: {
+      'describeRepo': { handle: 'callback.test' },
+      'getPreferences': { preferences: [] },
+      'getProfile': { did: 'did:plc:cbtest', handle: 'callback.test' },
+      'listRecords': { records: [] },
+      'getFollows': { follows: [] },
+      'getFollowers': { followers: [] },
+      'getMutes': { mutes: [] }, 'getBlocks': { blocks: [] }, 'getListMutes': { lists: [] }, 'getListBlocks': { lists: [] },
+      'getTrendingTopics': { topics: [] },
+      'getFeedGenerator?': { view: { uri: WHATS_HOT, displayName: 'Discover', creator: { handle: 'bsky.app' } }, isOnline: true, isValid: true },
+      'getFeed': redated(fixture('wide-getFeed')),
+    },
+  });
+  try {
+    const { page: back } = returned;
+    await back.goto(`${returned.origin}/#state=st-1&iss=https%3A%2F%2Fbsky.social&code=cod-abc`);
+    await back.waitForSelector('.masthead [data-account="1"][aria-label*="."]', { timeout: 10000 });
+    await back.waitForFunction(() => !location.hash.includes('code='));
+    await back.waitForTimeout(300); // the repaints a sign-in sets off must not move the reader either
+    assert.equal(await back.evaluate(() => location.pathname), '/trending', 'back on the page Sign in was pressed on');
+    assert.deepEqual(await back.evaluate(() => window.__shimHits.filter((h) => h.url.includes('getFeed?feed=')).map((h) => h.url)), [],
+      'and the last board was never asked for');
+    assert.equal(await back.evaluate(() => sessionStorage.getItem('forage.signinreturn')), null, 'the note is spent');
+
+    // A note left by a sign-in that was abandoned is not a destination: opening
+    // the site at / is a visit, and a visit lands by the landing rule.
+    await back.evaluate(() => sessionStorage.setItem('forage.signinreturn', JSON.stringify({ path: '/hashtags', at: Date.now() })));
+    await back.goto(`${returned.origin}/`);
+    await back.waitForFunction(() => location.pathname !== '/');
+    assert.equal(await back.evaluate(() => location.pathname), '/f/whats-hot', 'an ordinary visit to / keeps the landing rule');
+  } finally {
+    await returned.close();
+  }
+
   // --- Phase B: a callback that produces nothing must SAY so ---------------
   // The defect this whole plan grew out of was SILENT: sign-in redirected,
   // came back, and reported nothing. client.init() returned undefined,
