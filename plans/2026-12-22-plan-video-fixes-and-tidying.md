@@ -435,7 +435,7 @@ rule, which is acceptable and stated in the changelog entry. A remembered path t
 2. **Verification:** `npm run workflows` (`signin`), `npm test`.
 **Validation:** moderate — on the Samsung, after landing.
 
-### Phase 3: A trending topic's address works after a reload
+### Phase 3: A trending topic's address works after a reload — ✅ SHIPPED (`4b2f061`)
 
 **Goal:** `/f/…` for a trending topic resolves cold; the last board is never an address
 that cannot.
@@ -494,7 +494,7 @@ manager records `{ handle: 'https://bsky.social' }`. RED today (a toast, no call
 2. **Verification:** `npm run workflows`, `npm test`.
 **Validation:** moderate — Current-beside-Proposed capture on the PR; the triad checklist.
 
-### Phase 5: More shows that it heard you, and when it has no more
+### Phase 5: More shows that it heard you, and when it has no more — ✅ SHIPPED (`06df284`)
 
 **Goal:** a tap gives feedback at once; the end of a board says so; the button is centred,
 full-width and prominent.
@@ -518,7 +518,7 @@ or the auto-advance breaks silently. `e2e/view-modes.workflow.mjs:183-188` cover
 2. **Verification:** `npm run workflows` (`more`, `view-modes`, `feed-position`).
 **Validation:** moderate — capture on the PR; on the Samsung after landing.
 
-### Phase 6: How many posts More adds is yours to choose
+### Phase 6: How many posts More adds is yours to choose — ✅ SHIPPED (`06df284`)
 
 **Goal:** a preference on the account page: 10 · 25 · 50, default 25.
 **Changes:**
@@ -540,7 +540,7 @@ or the auto-advance breaks silently. `e2e/view-modes.workflow.mjs:183-188` cover
 2. **Verification:** `npm run workflows` (`more`), `npm test`.
 **Validation:** narrow.
 
-### Phase 7: More adds exactly that many
+### Phase 7: More adds exactly that many — ✅ SHIPPED (`06df284`)
 
 **Goal:** a tap adds the chosen number of showable posts, fewer only at the board's end.
 **What "showable" means, per view (Pass 2):** in rows on the Default or New sort it is a
@@ -574,7 +574,7 @@ the mix its additions as an append, and `test/mix-deal.test.js` gains the case.
 2. **Verification:** `npm run workflows` (`more`, `mixes`, `feed-position`), `npm test`.
 **Validation:** moderate — count rows on forage.fyi after landing.
 
-### Phase 8: The next page is already there; a mix keeps what it loaded
+### Phase 8: The next page is already there; a mix keeps what it loaded — ✅ SHIPPED (`06df284`)
 
 **Goal:** More is instant because the next page was fetched ahead; redrawing a mix does
 not throw away what More loaded.
@@ -608,7 +608,7 @@ board cache's post budget (`js/board-cache.js`) must count buffered posts.
 2. **Verification:** `npm run workflows` (`more`, `feed-position`, `mixes`).
 **Validation:** moderate — the network panel on a phone after landing.
 
-### Phase 9: A ring change reaches the screen
+### Phase 9: A ring change reaches the screen — ✅ SHIPPED (`6dfefd9`)
 
 **Goal:** tapping a stop changes the board, says so, and a board names its ring.
 **Pass 2:** boards also go stale when the ring is applied at sign-in
@@ -637,7 +637,7 @@ toast is shown only when the selected stop changed.
 2. **Verification:** `npm run workflows` (`ring-change`, `ring-universe`, `nav`).
 **Validation:** moderate — as the test account after landing.
 
-### Phase 10: The loaded-posts line leaves the screen
+### Phase 10: The loaded-posts line leaves the screen — ✅ SHIPPED (`6dfefd9`)
 
 **Changes:**
 - [ ] `js/ui/reel.js` + `css/app.css` — no visible count; the numbers stay as
@@ -659,7 +659,7 @@ control. Pinned text to restate: `e2e/view-modes.workflow.mjs:158`, `:226`,
 (`view-modes`), `npm test`.
 **Validation:** narrow.
 
-### Phase 11: The foot of a board is Trending
+### Phase 11: The foot of a board is Trending — ✅ SHIPPED (`6dfefd9`)
 
 **Changes:**
 - [ ] `js/rail.js` + `test/rail.test.js` — the panel list is sign-in and Trending.
@@ -677,7 +677,7 @@ for one snapshot; that snapshot is retired.
 works. 2. `npm run workflows`, `npm test`.
 **Validation:** moderate — phone and wide screen.
 
-### Phase 12: The starter-pack browse page honours your languages
+### Phase 12: The starter-pack browse page honours your languages — ✅ SHIPPED (`6dfefd9`)
 
 **Changes:**
 - [ ] `js/ui/lens-views.js` — the browse list hides a pack whose `lang` is set and not
