@@ -194,3 +194,12 @@ test('oldVersionOf: the version of a file made for an earlier Forage, and null f
   assert.equal(oldVersionOf({ v: 1 }), 1);
   for (const x of [{ v: 2 }, { v: 99 }, { v: 0 }, { v: 1.5 }, { v: '1' }, {}, null, undefined, 'x']) assert.equal(oldVersionOf(x), null, JSON.stringify(x));
 });
+
+test('validateIndex: a malformed edge is named and does not pass, and a bad starter pack row names its table', () => {
+  const f = F(1); const p = P(1);
+  for (const edge of ['x', [p.uri], [p.uri, f.uri, 'extra'], [null, f.uri], [p.uri, 7]]) {
+    const r = validateIndex(index({ feeds: [f], starterPacks: [p], edges: [edge] }));
+    assert.deepEqual(r.errors, ['edges[0]: expected [starterPackUri, feedUri]'], JSON.stringify(edge));
+  }
+  assert.match(validateIndex(index({ starterPacks: [{ ...p, uri: f.uri }] })).errors[0], /^starterPacks\[0\]: uri is not a starter pack at-uri/);
+});
