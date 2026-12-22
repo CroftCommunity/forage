@@ -2,7 +2,7 @@
 
 date: 2026-12-22
 **Status:** EXECUTING since 2026-12-22 (§ Execution Log). All three passes done; D1
-resolved; Q1–Q10 answered. Building PR A (steps 1–4b).
+resolved; Q1–Q10 answered. PR A (steps 1–4b) SHIPPED (`4b2f061`). Building PR B (steps 5–8b).
 repo: `CroftCommunity/forage`
 baseline: `origin/main` @ `a11eae5`
 branch: `claude/video-review`, worktree `CroftC/worktrees/video-review/forage`
@@ -367,7 +367,7 @@ All phases sequential: twelve of them write `js/ui/lens-views.js`.
 **Done when:** D1 is answered (it is); D2 is observed on the Samsung after PR A lands and
 recorded in the Execution Log.
 
-### Phase 1: A first page is asked for without a cursor, and a failure says why — BUILT (step 1)
+### Phase 1: A first page is asked for without a cursor, and a failure says why — ✅ SHIPPED (`4b2f061`)
 
 **Goal:** Following and the Mutuals feed load; a failed fetch shows the server's reason.
 **Changes:**
@@ -395,7 +395,7 @@ cursor, and expect to restate assertions that counted on the old pairing.
 **Validation:** moderate — after landing, open Following and Mutuals on forage.fyi as the
 test account.
 
-### Phase 2: Signing in returns you to the page you left — BUILT (steps 2a, 2b)
+### Phase 2: Signing in returns you to the page you left — ✅ SHIPPED (`4b2f061`)
 
 **Goal:** sign-in from any page comes back to that page.
 **Changes:**
@@ -469,7 +469,7 @@ as one unit).
 2. **Verification:** `npm run workflows` (`bluesky-view`), `npm test`.
 **Validation:** moderate — on forage.fyi after landing, against live trending.
 
-### Phase 4: The sign-in card signs in
+### Phase 4: The sign-in card signs in — ✅ SHIPPED (`4b2f061`)
 
 **Goal:** the card's Bluesky button needs no handle; the handle lives only behind
 "another provider".
@@ -1183,6 +1183,15 @@ still `a11eae5`; no open pull request; no claim on forage. Baseline: `npm test` 
 | 4b | `release: PR A's notes, the card on the narrow-screen gate, the 4a captures` | The card was not on `mobile-fit`'s list, so nothing was red to begin with; the check is proven by breaking the layout in a copy (see the mutation row). | `CACHE` is `forage-v90`. Captures: `plans/mocks/snaps/video-fixes/signin-card*.png`, main `17177df` beside the branch at `6763d96`. |
 | PR A, mutation | `last board: a remembered mix is tested apart from Home; one redundant check goes` | Stryker, first run 104 of 123 caught; after the fixes 103 of 113. | **Real gaps, closed:** the remembered-mix test used `m/home`, which is also the fallback, so it could not fail; the address pattern's ends were untested; an address the URL parser cannot read was untested. The blank check in `landingBoard` had become redundant and is gone. **Left, 10:** 7 in `last-board.js` lines this PR did not write (`lastBoard()`'s own blank check, now also covered by the landing rule; the unsubscribe function); 2 equivalent (an empty `catch` returns `undefined`, read the same as `false` or `null`); the storage key's text, which `docs/DEVICE-LOCAL.md`'s test pins and this run did not include. The repo's Stryker config fails its dry run in the sandbox, as recorded in the 2026-09-14 jumpstart plan, so the runner was the two modules' own test files. **By hand, 4 of 4 caught:** the server's reason dropped from the message; saved feeds not registered; a guest's board stored; the card's buttons stacked. |
 | PR A, gates | (no code change) | First full `npm run workflows`: 1 of 51 failed, `mock-refresh` R10, "was 400, got 0". | **A timing fault in the test, on main before this branch.** Ten copies at a time it failed 15 of 40 here and 7 of 40 on untouched main. The test scrolls to 400 and clicks the *first* row, which is then above the screen, so Playwright scrolls to 0 to reach it; if a frame is drawn before the click, the app rightly records 0. A log at the moment of the click showed 0 in the failing runs, and clicking a row already in view passed 60 of 60. **Not fixed here:** the file is in no step's write-set. The fix is that one click, offered to the owner. |
+| PR A, landed | #99, merged as `4b2f061`, 2026-12-22 1:19 PM (UTC-6) | CI green on all five checks. | **Live on forage.fyi, `forage-v90`, all passed.** Signed out: a topic's two-part address survives a reload; no last board kept; the card asks for no handle; *Another provider* opens at the handle. Signed in as the standing test account: the card goes to bsky.social; sign-in came back to `/trending`; Following drew 29 rows from `?limit=30`; `/` returned to `/f/following`. **Seen, not fixed, in no step:** a cold load of `/f/following` says "Unknown feed" for under half a second while the session is restored. Older than this PR (Following used to be registered later still). **Waiting on the owner (D2):** sign in from Trending on the Samsung, in the browser and from the home-screen icon. |
+| 5 | `more: a tap is answered at once, the end is said, and a failure stays with Retry` | Journey (`more`, new): no control with a state. | Found on the way: when a source of a mix fails on More, `lens.mix` drops its cursor, so the new end message would have said "everything" about posts it failed to fetch. **Decided by agent, to override:** the source keeps its place and the next tap asks it again; when no source answers, that is a failed page. The busy button is `aria-disabled`, not `disabled`, so a keyboard reader's focus stays on it. |
+| 6a | `page size: how many posts More adds is a setting, 25 unless chosen` | Unit: module not found. Journey: no row on the account page. | The row is named "Posts per page" (agent's words, to override). This commit also carries step 5's captures, `more-*.png`, main `4b2f061` beside the branch at `1235090`. |
+| 6b | `more: the control says how many a tap adds, where that can be promised` | Journey: "More", not "More · 25". | A people reel has no number either: it pages by waves of people. `feed-position` finds the button by the exact word "More" and skips quietly when it is not there, so that check is blind until 8b, whose write-set holds the file. |
+| 7a | `more: a feed board adds exactly the number it names` | Unit: module not found. Journey: a tap added 10 rows, not 25. | A post is judged when it is handed over, not when it arrives, so what is kept answers to the filter in force when it is used. Hidden posts travel with their neighbours, so "N posts hidden by your content languages" stays true. If only hidden posts are left, that tap is the last one. |
+| 7b | `more: a mix adds exactly the number too, below what is already there` | Journey: a tap added fewer than 25 (38 on the board, not 48), not 25. The unit case proves its own premise first: dealing the whole set again does move shown rows. | Each refill is dealt by itself and follows. **Decided by agent, to override:** a source that fails sits out the rest of that tap, so one broken source does not throw away what the others sent; the info line keeps naming a source until it answers. `js/mix-deal.js`'s header still says a re-deal keeps the prefix, which is only true while no source has run dry; the file is outside this write-set. |
+| 8a | `mix: what More loaded outlives a redraw, and not the ring it was fetched under` | Unit: all six (no ring, no `dropWhere`, kept posts not counted). Journey: 23 rows after a change of view, not 48. | The stamp is the lens's posture object, which is replaced when the ring moves **and** when the account's mutes and blocks arrive; a stamp of the ring's name alone would have let a mix keep a page fetched before the mutes. Following a link to a mix still asks again, as before. **Found, on `main` today, for step 9:** a signed-in cold load of a feed board shows posts by accounts the reader has muted. The page is fetched before the mutes arrive, kept, and never re-shaped (probe: muted account's post on screen, mutes read once, feed read once, on main and here). Step 9's cache drop at sign-in must also fire when `loadPosture` lands. |
+| 8b | `more: the next page is fetched before it is asked for` | Journey: no request before the tap (0, not 1). `feed-position` P5 found no button once it looked for the control's state instead of its old words: its board had no second page, so the check had been skipping. It has one now. | The fetch belongs to the board's key, not to the view, so a redraw joins it. The older `more` cases, which are about waiting and failing, are read as a reader saving data: with a page already there a wait cannot be seen. A failure nobody asked for is not reported. A walk back in time replaces the cursor, and a page fetched for the old one is dropped. `CACHE` v91. |
+| B, mutation | `tests: …, found by mutation` (two commits) | — | Stryker on `page-size.js`, `board-buffer.js` and, though the plan does not name it, `board-cache.js` (8b rests on how it clears a finished fetch): 130 of 167 caught at first. Real gaps, now tested: kept posts with no further page would have asked for page one again; a last page with something still to show was flushed early; eviction order; a flight that never cleared. After: 161 of 167. The rest are a private-mode branch that returns the same default, and fallbacks for an entry with no source or slug, which no caller passes. One more, two feeds sharing a record, was closed after that run. Six hand mutations of the paging in `lens-views.js`: four caught; one gap closed (a late page kept after a walk back in time); one equivalent (a page kept under a ring the reader left is never read). |
 
 ## Next pass
 

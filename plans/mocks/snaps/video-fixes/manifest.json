@@ -72,6 +72,150 @@
       "height": 900,
       "baseline": "forage@6763d96",
       "population": "lens:mock-board, signed out"
+    },
+    {
+      "file": "more-rest.phone.current.png",
+      "route": "more-rest",
+      "viewport": "phone",
+      "width": 390,
+      "height": 844,
+      "baseline": "forage@4b2f061",
+      "population": "lens:mock-board, signed out, a second page added"
+    },
+    {
+      "file": "more-busy.phone.current.png",
+      "route": "more-busy",
+      "viewport": "phone",
+      "width": 390,
+      "height": 844,
+      "baseline": "forage@4b2f061",
+      "population": "lens:mock-board, signed out, a second page added"
+    },
+    {
+      "file": "more-failed.phone.current.png",
+      "route": "more-failed",
+      "viewport": "phone",
+      "width": 390,
+      "height": 844,
+      "baseline": "forage@4b2f061",
+      "population": "lens:mock-board, signed out, a second page added"
+    },
+    {
+      "file": "more-end.phone.current.png",
+      "route": "more-end",
+      "viewport": "phone",
+      "width": 390,
+      "height": 844,
+      "baseline": "forage@4b2f061",
+      "population": "lens:mock-board, signed out, a second page added"
+    },
+    {
+      "file": "more-rest.desktop.current.png",
+      "route": "more-rest",
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 900,
+      "baseline": "forage@4b2f061",
+      "population": "lens:mock-board, signed out, a second page added"
+    },
+    {
+      "file": "more-busy.desktop.current.png",
+      "route": "more-busy",
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 900,
+      "baseline": "forage@4b2f061",
+      "population": "lens:mock-board, signed out, a second page added"
+    },
+    {
+      "file": "more-failed.desktop.current.png",
+      "route": "more-failed",
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 900,
+      "baseline": "forage@4b2f061",
+      "population": "lens:mock-board, signed out, a second page added"
+    },
+    {
+      "file": "more-end.desktop.current.png",
+      "route": "more-end",
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 900,
+      "baseline": "forage@4b2f061",
+      "population": "lens:mock-board, signed out, a second page added"
+    },
+    {
+      "file": "more-rest.phone.proposed.png",
+      "route": "more-rest",
+      "viewport": "phone",
+      "width": 390,
+      "height": 844,
+      "baseline": "forage@1235090",
+      "population": "lens:mock-board, signed out, a second page added"
+    },
+    {
+      "file": "more-busy.phone.proposed.png",
+      "route": "more-busy",
+      "viewport": "phone",
+      "width": 390,
+      "height": 844,
+      "baseline": "forage@1235090",
+      "population": "lens:mock-board, signed out, a second page added"
+    },
+    {
+      "file": "more-failed.phone.proposed.png",
+      "route": "more-failed",
+      "viewport": "phone",
+      "width": 390,
+      "height": 844,
+      "baseline": "forage@1235090",
+      "population": "lens:mock-board, signed out, a second page added"
+    },
+    {
+      "file": "more-end.phone.proposed.png",
+      "route": "more-end",
+      "viewport": "phone",
+      "width": 390,
+      "height": 844,
+      "baseline": "forage@1235090",
+      "population": "lens:mock-board, signed out, a second page added"
+    },
+    {
+      "file": "more-rest.desktop.proposed.png",
+      "route": "more-rest",
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 900,
+      "baseline": "forage@1235090",
+      "population": "lens:mock-board, signed out, a second page added"
+    },
+    {
+      "file": "more-busy.desktop.proposed.png",
+      "route": "more-busy",
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 900,
+      "baseline": "forage@1235090",
+      "population": "lens:mock-board, signed out, a second page added"
+    },
+    {
+      "file": "more-failed.desktop.proposed.png",
+      "route": "more-failed",
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 900,
+      "baseline": "forage@1235090",
+      "population": "lens:mock-board, signed out, a second page added"
+    },
+    {
+      "file": "more-end.desktop.proposed.png",
+      "route": "more-end",
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 900,
+      "baseline": "forage@1235090",
+      "population": "lens:mock-board, signed out, a second page added"
     }
   ]
 }

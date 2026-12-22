@@ -91,6 +91,20 @@ test('property: for random queues the deal is a permutation of the union, in-sou
   }
 });
 
+// Re-dealing the whole set after a refill keeps the prefix only while no queue has run
+// dry: a dry queue's turns were taken by the others, and new posts for it land there,
+// above what the reader is looking at. So a refill is dealt by itself and follows.
+test('a refill is dealt on its own and follows: the rows already shown keep their places', () => {
+  const short = queue('a', 1, 1), long = queue('b', 6, 1);
+  const shown = deal([short, long]);
+  const refill = [queue('a', 3, 1), queue('b', 2, 1)];
+  const again = deal([{ ...short, posts: [...short.posts, ...refill[0].posts] }, { ...long, posts: [...long.posts, ...refill[1].posts] }]);
+  assert.notDeepEqual(again.slice(0, shown.length).map((x) => x.id), shown.map((x) => x.id), 'the premise: dealing it all again moves them');
+  const board = [...shown, ...deal(refill)];
+  assert.deepEqual(board.slice(0, shown.length), shown);
+  assert.deepEqual(board.slice(shown.length).map(srcOf), ['a', 'a', 'b', 'b', 'a'], 'and the additions are a deal of their own');
+});
+
 // ---- the weight under the sorts ----
 
 const now = 1_700_000_000;

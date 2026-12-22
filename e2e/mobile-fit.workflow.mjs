@@ -165,6 +165,8 @@ export async function run() {
 
     await b.page.goto(`${b.origin}/settings`);
     await b.page.waitForSelector('text=Skin');
+    // assertBoth measures every button on the page; this says the new row is among them
+    assert.equal(await b.page.locator('#pref-pagesize button:visible').count(), 3, `three page sizes @${width}`);
     await assertBoth(b.page, `/settings @${width}`);
   }
   // Pinning is not a phone-only property — the laptop width too.

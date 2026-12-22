@@ -7,7 +7,7 @@
 // Bump CACHE whenever you want to force a clean re-cache on the very next load
 // (asset URLs are hashless, so the name is the version).
 
-const CACHE = 'forage-v90';
+const CACHE = 'forage-v91';
 const SHELL = [
   // pds-walker (vendored ESM tree; plan 2026-09-08-plan-beta-pds-walker) — the rings-from-the-
   // data-servers beta; every runtime file listed, per test/shell.test.js.
@@ -38,7 +38,7 @@ const SHELL = [
   '/skins/surf.css', '/skins/surf-dark.css', '/skins/nebula.css', '/skins/nebula-dark.css',
   '/skins/bluesky.css', '/skins/bluesky-dark.css',
   '/vendor/atproto-oauth-client-browser.js', '/js/auth/session.js', '/js/auth/hosts.js', '/js/skins.js',
-  '/js/version.js', '/js/mode.js', '/js/board-cache.js', '/js/scroll-memory.js', '/js/hero.js', '/js/card-size.js', '/js/pictures.js', '/js/gif.js', '/js/gif-autoplay.js', '/js/alt-text.js', '/js/thread-shape.js', '/js/rail.js', '/js/provider-mark.js', '/js/drafts.js', '/js/ui/stage.js', '/js/lang.js', '/js/compose.js', '/js/ui/mode-view.js', '/css/tokens.css', '/css/app.css',
+  '/js/version.js', '/js/mode.js', '/js/board-cache.js', '/js/board-buffer.js', '/js/scroll-memory.js', '/js/hero.js', '/js/card-size.js', '/js/page-size.js', '/js/pictures.js', '/js/gif.js', '/js/gif-autoplay.js', '/js/alt-text.js', '/js/thread-shape.js', '/js/rail.js', '/js/provider-mark.js', '/js/drafts.js', '/js/ui/stage.js', '/js/lang.js', '/js/compose.js', '/js/ui/mode-view.js', '/css/tokens.css', '/css/app.css',
   '/js/main.js', '/js/router.js', '/js/store.js', '/js/storage.js', '/js/schema.js',
   '/js/reducers.js', '/js/selectors.js', '/js/personas.js', '/js/actions.js', '/js/util.js',
   '/js/board-density.js', '/js/last-board.js', '/js/signin-return.js', '/js/share-target.js', '/js/rings.js', '/js/ring-scope.js', '/js/view-mode.js', '/js/ui/reel.js', '/js/reel-plan.js', '/js/media-posters.js', '/js/clip-autoplay.js', '/js/beta.js', '/js/mixes.js', '/js/mixes-pds.js', '/js/mix-deal.js', '/js/tagsubs.js', '/js/tagsubs-pds.js', '/js/lexicon.js', '/js/lexicons.js', '/js/tag-stats.js', '/js/trending-tags.js', '/js/hashtag-prefs.js', '/js/prng.js', '/js/devbar.js', '/js/engines/rank.js',

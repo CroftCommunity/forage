@@ -22,7 +22,6 @@ import { lastBoard, setLastBoard, landingBoard, boardPath, DIRECTORY } from '../
 import * as signinReturn from '../signin-return.js';
 import * as mixesModel from '../mixes.js';
 import * as mixesPds from '../mixes-pds.js';
-import { deal } from '../mix-deal.js';
 import { createLens, LENS_PERMS, facetSegments, trimCardLink, slugifyFeedName, sortWindow, affordanceFor,
   feedCardModel, threadNodeStyle, feedPath, parseFeedRoute, sessionGateMessage, canDelete, sourceLabel,
   sortFeeds, filterFeeds, platforms, liveFeeds, absentStops } from '../substrates/lens.js';
@@ -52,6 +51,8 @@ import * as indexPds from '../index-pds.js';
 import * as rail from '../rail.js';
 import { POST_LIMITS, IMAGE_LIMITS, graphemes, withTag } from '../compose.js';
 import { cardSizeDial } from '../card-size.js';
+import * as pageSize from '../page-size.js';
+import * as boardBuffer from '../board-buffer.js';
 import { settingsView } from './views.js';
 import { tagSubs, subscribeTag, normalizeTag } from '../tagsubs.js';
 // P5: the published half. Where a subscription is STORED is that module's
@@ -866,6 +867,116 @@ function boardToolbar(onChange, { timeframes = TIMEFRAMES, refresh = null } = {}
 // The live reel's observer, so a repaint can disconnect it (view modes).
 let reelStop = null;
 
+// How many a tap will add, where that can be promised. Hot and Top rank a window of
+// everything the board holds, and a reel over the scope's people pages by waves of
+// people: neither is a number of posts.
+const countsPosts = (rs) => !rs && !['hot', 'top'].includes(boardSort);
+const moreLabel = (rs) => (countsPosts(rs) ? `More · ${pageSize.active()}` : 'More');
+
+// The posts renderBoard will draw, asked one at a time: the reader's languages, and in
+// Clip or Gram a post of that kind.
+function showsOnBoard() {
+  const prefs = lang.active();
+  const mode = viewMode.active();
+  return (p) => lang.matches(p, prefs) && viewMode.ofKind([p], mode).length > 0;
+}
+
+// More's memory (plan 2026-12-22, Phase 8), shared by the feed board and the mix.
+//
+// A redraw throws a view away and builds another from the cache record, so nothing More
+// depends on may live in the view: what is kept, where the next page starts, and any
+// fetch on its way belong to the BOARD. A tap and the page fetched ahead are each one
+// flight under the board's key; a view built while one is in the air waits for it and
+// then reads the record it left.
+//
+//   adopt(rec)   put the record's posts, kept posts and cursor into the view
+//   fetchTap()   one tap: load, and write the board that results to the record
+//   lookAhead()  { ahead, cursor, … } one page further on, or null when none is wanted
+function pagedBoard({ key, ring, inForce, adopt, fetchTap, lookAhead, more, repaint }) {
+  const tapKey = `${key}:tap`;
+  const aheadKey = `${key}:ahead`;
+  const flying = (k) => boardCache.inflight(k, { ring });
+  const reread = () => {
+    const rec = boardCache.read(key, { ring });
+    if (rec) adopt(rec);
+  };
+  // Never on a redraw: only a page that has just been shown asks for the one after it.
+  const schedule = () => {
+    if (navigator.connection?.saveData === true || flying(aheadKey)) return;
+    const from = boardCache.read(key, { ring });
+    const going = from && lookAhead(from);
+    if (!going) return;
+    const flight = boardCache.track(aheadKey, going.then((next) => {
+      // what it was fetched to follow may have been replaced since (a walk back in time)
+      const rec = boardCache.read(key, { ring });
+      if (rec && rec.cursor === from.cursor) boardCache.write(key, { ...rec, ...next }, { ring: inForce() });
+    }), { ring });
+    // Nobody asked for this page, so nobody is told it failed: the tap that wants it
+    // asks again, and says so if that fails too.
+    flight.then(() => { reread(); more.sync(); }, () => {});
+  };
+  const tap = async () => {
+    const flight = flying(tapKey) || boardCache.track(tapKey, (async () => {
+      await flying(aheadKey);
+      reread();
+      return fetchTap();
+    })(), { ring });
+    const got = await flight;
+    reread();
+    repaint();
+    schedule();
+    return got;
+  };
+  // a view built in the middle of either
+  const join = () => {
+    if (flying(tapKey)) more.ask();
+    else flying(aheadKey)?.then(() => { reread(); more.sync(); }, () => {});
+  };
+  return { tap, schedule, join };
+}
+
+// One tap's worth, fetched before the tap: null when that much is already kept, when
+// there is no further page, or when a tap here is not a number of posts.
+function aheadOf(rs, { ahead = [], cursor }, fill) {
+  const n = pageSize.active();
+  if (!cursor || !countsPosts(rs) || ahead.filter(showsOnBoard()).length >= n) return null;
+  return fill({ ahead, cursor }, n).then((next) => ({ ahead: [...next.posts, ...next.ahead], cursor: next.cursor }));
+}
+
+// What stands under a board: ask for more, wait, hear why not, or learn that this is
+// all of it (owner, 2026-12-22). `data-more-state` is idle, busy, failed or end; a
+// board that has nothing yet has no control. The button is one element from idle to
+// busy, so the focus a keyboard reader left on it is still there; aria-disabled and
+// the guard in ask() refuse the second tap, where `disabled` would drop that focus.
+function moreControl({ holds, hasMore, fetchMore, label }) {
+  const node = el('div', { class: 'more' });
+  const button = el('button', { type: 'button', class: 'btn primary' });
+  let state = null;
+  const show = (next, reason = '') => {
+    state = next;
+    if (next === null) { delete node.dataset.moreState; node.replaceChildren(); return; }
+    node.dataset.moreState = next;
+    if (next === 'end') { node.replaceChildren(el('p', { class: 'muted', role: 'status' }, 'That\u2019s everything')); return; }
+    button.textContent = { idle: label(), busy: 'Loading\u2026', failed: 'Retry' }[next];
+    if (next === 'busy') button.setAttribute('aria-disabled', 'true'); else button.removeAttribute('aria-disabled');
+    if (next === 'failed') node.replaceChildren(el('p', { class: 'more-why', role: 'alert' }, `Could not load more. ${reason}`), button);
+    else if (node.lastChild !== button || node.childNodes.length > 1) node.replaceChildren(button);
+  };
+  const settle = () => show(!holds() ? null : hasMore() ? 'idle' : 'end');
+  const ask = () => {
+    if (state !== 'idle' && state !== 'failed') return;
+    show('busy');
+    fetchMore().then((got) => {
+      settle();
+      // it looked as far as it will on one tap, and there is further to look
+      if (got?.stoppedShort) button.textContent = `Found ${got.found || 'none'} — look further?`;
+    }, (e) => show('failed', e.message));
+  };
+  button.addEventListener('click', ask);
+  // a redraw (a new sort, a font size) is not an answer: a wait or a failure stands
+  return { node, ask, sync: () => { if (state !== 'busy' && state !== 'failed') settle(); } };
+}
+
 // One board renderer: applies the window sort and the view mode.
 function renderBoard(card, posts, { wholeCorpus = false, reelOrigin = null, onNearEnd = null } = {}) {
   const view = boardView();
@@ -1399,6 +1510,7 @@ function feedBoardView(entry, preInfo) {
   if (session) setLastBoard((entry.source.kind === 'feed' && qualifiedId({ creator: entry.creator, rkey: entry.slug })) || entry.slug);
   const allPosts = [];
   let nextCursor = null;
+  let ahead = []; // fetched and not yet shown (js/board-buffer.js)
   // phases 0/2/4: what this board was showing when you left it. Read BEFORE
   // anything is drawn, because a hit paints synchronously and a miss must not
   // have drawn a skeleton it is about to replace.
@@ -1414,27 +1526,40 @@ function feedBoardView(entry, preInfo) {
   const takeMembers = (r) => { if (rs && Number.isInteger(r?.members)) reelMembers = { total: r.members, pool: r.pool ?? r.members, via: r.via, hydrated: r.hydrated }; };
   reelMembers = cached?.members ?? { total: 0, pool: 0 };
   const remember = () => boardCache.write(cacheKey,
-    { posts: allPosts.slice(), cursor: nextCursor, info: lastInfo, at: Date.now(), ...(rs ? { members: reelMembers } : {}) });
+    { posts: allPosts.slice(), ahead, cursor: nextCursor, info: lastInfo, at: Date.now(), ...(rs ? { members: reelMembers } : {}) });
   const card = el('div', { class: 'card' });
-  const moreHost = el('div', {});
-  let fetchingMore = false;
+  const more = moreControl({
+    label: () => moreLabel(rs),
+    holds: () => allPosts.length > 0,
+    hasMore: () => !!nextCursor || ahead.length > 0,
+    fetchMore: () => paged.tap(),
+  });
+  const paged = pagedBoard({
+    key: cacheKey, inForce: () => undefined, more, repaint: () => repaint(),
+    adopt: (rec) => { allPosts.splice(0, Infinity, ...rec.posts); ahead = rec.ahead ?? []; nextCursor = rec.cursor ?? null; reelMembers = rec.members ?? reelMembers; },
+    lookAhead: (rec) => aheadOf(rs, rec, (from, n) => boardBuffer.fill(from, { fetchNext: fetchPage, isShowable: showsOnBoard(), n })),
+    fetchTap: async () => {
+      let next;
+      if (countsPosts(rs)) {
+        next = await boardBuffer.fill({ ahead, cursor: nextCursor }, { fetchNext: fetchPage, isShowable: showsOnBoard(), n: pageSize.active() });
+      } else {
+        // no number was promised: whatever is kept, and one page
+        const page = nextCursor ? await fetchPage(nextCursor) : { posts: [], cursor: null };
+        takeMembers(page);
+        next = { posts: [...ahead, ...page.posts], ahead: [], cursor: page.cursor || null };
+      }
+      allPosts.push(...next.posts);
+      ahead = next.ahead;
+      nextCursor = next.cursor;
+      remember();
+      return next;
+    },
+  });
   const repaint = () => {
     renderBoard(card, allPosts, { reelOrigin: rs ? reelOriginLine(rs, reelMembers) : null,
       // backpressure: reaching the last frame is the ask for the next wave
-      onNearEnd: () => moreHost.querySelector('button')?.click() });
-    moreHost.replaceChildren();
-    if (nextCursor) {
-      const more = el('button', { class: 'btn sm', style: 'margin:8px' }, 'More');
-      more.addEventListener('click', () => {
-        if (fetchingMore) return;
-        fetchingMore = true;
-        fetchPage(nextCursor)
-          .then((next) => { takeMembers(next); allPosts.push(...next.posts); nextCursor = next.cursor || null; repaint(); remember(); })
-          .catch((e) => toast('More failed: ' + e.message, 'err'))
-          .finally(() => { fetchingMore = false; });
-      });
-      moreHost.append(more);
-    }
+      onNearEnd: () => more.ask() });
+    more.sync();
   };
   const headerHost = el('div', {});
   // feed-position Phase 5: what changed while you were gone. The check reads
@@ -1509,6 +1634,7 @@ function feedBoardView(entry, preInfo) {
         allPosts.length = 0;
         allPosts.push(...out.posts);
         nextCursor = out.cursor || null;
+        ahead = []; // the walk started again from the top and holds these itself
         repaint();
         remember();
         deepNote.replaceChildren(
@@ -1555,7 +1681,7 @@ function feedBoardView(entry, preInfo) {
       boardToolbar(() => { repaint(); deepen(); }, { timeframes: WALK_TIMEFRAMES, refresh }),
       allPosts.length ? card : emptyState('Nothing here', 'This source returned no posts.'),
       deepNote,
-      moreHost);
+      more.node);
     repaint();
     // the pill follows the reader only once the bar is on the page to watch
     const stop = refresh.watch();
@@ -1574,7 +1700,9 @@ function feedBoardView(entry, preInfo) {
     // runs on every store change and each run used to re-fetch.
     allPosts.push(...cached.posts);
     nextCursor = cached.cursor ?? null;
+    ahead = cached.ahead ?? [];
     paint(cached.info);
+    paged.join();
     // On return to board (owner, 2026-09-02, choosing among three candidate
     // triggers). A cache hit means you have been here before, so this mount is
     // either Back out of a post or a walk back to a board you were reading —
@@ -1601,6 +1729,7 @@ function feedBoardView(entry, preInfo) {
       nextCursor = f.cursor || null;
       paint(info);
       remember();
+      paged.schedule();
     }).catch((e) => main.replaceChildren(emptyState('Lens fetch failed', e.message)));
   }
   // the board's identity travels with the view, so main.js can ask scroll memory
@@ -1670,56 +1799,99 @@ export function lensMixView(params) {
   const rs = reelScopeFor('mix');
   let reelMembers = { total: 0, pool: 0 };
   const cacheKey = rs ? `mix:${slug}:reel:${rs.mode}:${rs.scope}` : `mix:${slug}`;
-  const cached = boardCache.read(cacheKey);
-  // per-source queues, so More can refill one and the deal re-runs over all
-  const queues = new Map();
+  // The lens makes a new posture when the ring moves and when the account's mutes and
+  // blocks arrive, and shapes every post with it — so it is what a page was fetched
+  // under. A mix is never exempt from the ring (E159).
+  const ring = lens.posture();
+  // a redraw or a Back shows what was loaded; following a link to the mix asks again
+  const cached = ['pop', 'rerender'].includes(navKind()) ? boardCache.read(cacheKey, { ring }) : null;
+  // where each source left off; a people reel keeps its one cursor here as { reel }
   let cursors = {};
   let failures = [];
   let rows = [];
+  let rowsReady = Promise.resolve();
   let allPosts = [];
+  let ahead = []; // fetched and not yet shown (js/board-buffer.js)
   const remember = () => boardCache.write(cacheKey, {
-    posts: allPosts.slice(), cursor: cursors, at: Date.now(),
-    info: { queues: [...queues.values()], failures, rowCount: rows.length, members: reelMembers },
-  });
-  const absorb = (r) => {
-    if (rs) { // a wave, not a deal of sources: append, keep the one cursor
-      allPosts = [...allPosts, ...r.posts];
-      cursors = r.cursor ? { reel: r.cursor } : {};
-      failures = r.failures.map((f) => ({ id: f.did, title: f.did, error: f.error }));
-      reelMembers = { total: r.members, pool: r.pool ?? r.members, via: r.via, hydrated: r.hydrated };
-      return;
-    }
-    for (const src of r.sources) {
-      const q = queues.get(src.id) || { id: src.id, weight: src.weight, posts: [] };
-      q.posts = [...q.posts, ...src.posts];
-      queues.set(src.id, q);
-    }
-    cursors = r.cursors;
-    failures = r.failures;
-    allPosts = deal([...queues.values()]);
+    posts: allPosts.slice(), ahead, cursor: cursors, at: Date.now(),
+    info: { failures, rowCount: rows.length, members: reelMembers }, ring,
+  }, { ring: lens.posture() });
+  const takeWave = (r) => { // a wave, not a deal of sources: append, keep the one cursor
+    allPosts = [...allPosts, ...r.posts];
+    cursors = r.cursor ? { reel: r.cursor } : {};
+    failures = r.failures.map((f) => ({ id: f.did, title: f.did, error: f.error }));
+    reelMembers = { total: r.members, pool: r.pool ?? r.members, via: r.via, hydrated: r.hydrated };
+  };
+  const nextWave = () => reelPage(rs, { cursor: cursors.reel || null, title: meta.name });
+  const orNull = (map) => (Object.keys(map).length ? map : null);
+  // One tap's reading of the sources. Each refill is dealt by itself and follows what is
+  // on the board: dealing the whole set again gives a source that had run dry its turns
+  // back, above the reader. A source that does not answer keeps its place and sits out
+  // the rest of this tap: without its cursor it would read as one that had run out, and
+  // the board would say "everything". When none answers at all, there is no page.
+  const pager = () => {
+    const held = new Set([...allPosts, ...ahead].map((p) => p.id));
+    const waiting = {};
+    let silent = failures;
+    let first = true;
+    return {
+      waiting, silent: () => silent,
+      fetchNext: async (at) => {
+        const page = await lens.mix(rows, { slug, name: meta.name, cursors: at || {} });
+        if (first && page.sources.length && page.sources.every((src) => !src.ok)) {
+          throw new Error(page.failures.map((f) => `${f.title}: ${f.error}`).join(' \u00b7 '));
+        }
+        first = false;
+        const asked = new Set(page.sources.map((src) => src.id));
+        silent = [...silent.filter((f) => !asked.has(f.id)), ...page.failures];
+        for (const f of page.failures) if (at?.[f.id]) waiting[f.id] = at[f.id];
+        const posts = page.posts.filter((p) => !held.has(p.id));
+        for (const p of posts) held.add(p.id);
+        return { posts, cursor: orNull(page.cursors) };
+      },
+    };
   };
   const card = el('div', { class: 'card' });
-  const moreHost = el('div', {});
   const infoHost = el('div', {});
-  const fetchNext = () => (rs ? reelPage(rs, { cursor: cursors.reel || null, title: meta.name }) : lens.mix(rows, { slug, name: meta.name, cursors }));
-  let fetchingMore = false;
+  const more = moreControl({
+    label: () => moreLabel(rs),
+    holds: () => allPosts.length > 0,
+    hasMore: () => Object.keys(cursors).length > 0 || ahead.length > 0,
+    fetchMore: () => paged.tap(),
+  });
+  const paged = pagedBoard({
+    key: cacheKey, ring, inForce: () => lens.posture(), more, repaint: () => repaint(),
+    adopt: (rec) => {
+      allPosts = rec.posts; ahead = rec.ahead ?? []; cursors = rec.cursor ?? {};
+      failures = rec.info?.failures ?? failures; reelMembers = rec.info?.members ?? reelMembers;
+    },
+    lookAhead: (rec) => {
+      const from = pager();
+      return aheadOf(rs, { ahead: rec.ahead, cursor: orNull(rec.cursor) }, (at, n) => rowsReady
+        .then(() => boardBuffer.fill(at, { fetchNext: from.fetchNext, isShowable: showsOnBoard(), n })))
+        ?.then((next) => ({ ...next, cursor: { ...next.cursor, ...from.waiting }, info: { ...rec.info, failures: from.silent() } }));
+    },
+    fetchTap: async () => {
+      await rowsReady;
+      if (rs) { takeWave(await nextWave()); remember(); return null; }
+      const from = pager();
+      const counted = countsPosts(rs);
+      const next = await boardBuffer.fill({ ahead, cursor: orNull(cursors) }, counted
+        ? { fetchNext: from.fetchNext, isShowable: showsOnBoard(), n: pageSize.active() }
+        : { fetchNext: from.fetchNext, isShowable: () => true, n: Infinity, maxFetches: 1 }); // no number was promised: one page
+      allPosts = [...allPosts, ...next.posts];
+      ahead = next.ahead;
+      cursors = { ...next.cursor, ...from.waiting };
+      failures = from.silent();
+      remember();
+      return counted ? next : null;
+    },
+  });
   const repaint = () => {
     renderBoard(card, allPosts, { reelOrigin: rs ? reelOriginLine(rs, reelMembers) : null,
-      onNearEnd: () => moreHost.querySelector('button')?.click() });
+      onNearEnd: () => more.ask() });
     infoHost.replaceChildren(rs ? '' : mixInfoLine({ sourceCount: rows.length, failures, sort: boardSort }));
-    moreHost.replaceChildren();
-    if (Object.keys(cursors).length) {
-      const more = el('button', { class: 'btn sm', style: 'margin:8px' }, 'More');
-      more.addEventListener('click', () => {
-        if (fetchingMore) return;
-        fetchingMore = true;
-        fetchNext()
-          .then((next) => { absorb(next); repaint(); remember(); })
-          .catch((e) => toast('More failed: ' + e.message, 'err'))
-          .finally(() => { fetchingMore = false; });
-      });
-      moreHost.append(more);
-    }
+    more.sync();
   };
   const paint = () => {
     main.replaceChildren(
@@ -1728,30 +1900,42 @@ export function lensMixView(params) {
       boardToolbar(() => repaint()),
       infoHost,
       allPosts.length ? card : emptyState('Nothing came back', 'Every source in this mix answered with nothing, or did not answer.'),
-      moreHost);
+      more.node);
     repaint();
   };
-  const load = () => Promise.all([readerSubscriptions(), ensurePublishedMixes()]).then(([subs]) => {
-    rows = mixesPds.effectiveEnabledRows(session?.did, slug, subs);
-    if (!rows.length) {
+  // one first page however many redraws land while it is on its way: each joins it
+  const firstPage = () => boardCache.inflight(cacheKey, { ring })
+    || boardCache.track(cacheKey, Promise.all([readerSubscriptions(), ensurePublishedMixes()]).then(async ([subs]) => {
+      const enabled = mixesPds.effectiveEnabledRows(session?.did, slug, subs);
+      if (!enabled.length) return { enabled, page: null };
+      return { enabled, page: await (rs ? nextWave() : lens.mix(enabled, { slug, name: meta.name })) };
+    }), { ring });
+  const load = () => firstPage().then(({ enabled, page }) => {
+    rows = enabled;
+    if (!page) {
       main.replaceChildren(emptyState('Nothing is in this mix yet',
         meta.home ? 'Every subscription in Home is switched off. Turn some back on and this board fills.'
           : 'A new mix starts empty — pick the feeds and hashtags that belong in it.',
         el('a', { class: 'btn primary', href: `/mixes/${encodeURIComponent(slug)}` }, 'Open Mixes')));
       return;
     }
-    return fetchNext().then((r) => { absorb(r); paint(); remember(); });
+    if (rs) takeWave(page);
+    else { allPosts = page.posts; cursors = page.cursors; failures = page.failures; }
+    paint();
+    remember();
+    paged.schedule();
   }).catch((e) => main.replaceChildren(emptyState('Could not build this mix', e.message)));
-  if (cached && navKind() === 'pop') {
-    for (const q of cached.info?.queues || []) queues.set(q.id, q);
+  if (cached) {
     cursors = cached.cursor || {};
+    ahead = cached.ahead || [];
     failures = cached.info?.failures || [];
-    rows = { length: cached.info?.rowCount || queues.size };
+    rows = { length: cached.info?.rowCount || 0 };
     reelMembers = cached.info?.members || { total: 0, pool: 0 };
     allPosts = cached.posts;
     paint();
-    // the rows are needed for More; resolve them quietly
-    readerSubscriptions().then((subs) => { rows = mixesPds.effectiveEnabledRows(session?.did, slug, subs); });
+    paged.join();
+    // the rows are needed for More, which waits for them; resolve them quietly
+    rowsReady = readerSubscriptions().then((subs) => { rows = mixesPds.effectiveEnabledRows(session?.did, slug, subs); });
   } else {
     main.append(el('div', { class: 'row spread wrap' }, el('h1', {}, meta.name)), skeleton(6));
     load();
