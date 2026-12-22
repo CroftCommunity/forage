@@ -287,8 +287,8 @@ Anything not listed here is unverified.
 
 ## Delivery shape
 
-- **Four pull requests**, merged in order A → B → C → D, each with a merge commit, merging
-  per Q8. (Pass 1 wrote "merged once green" from an instruction held only in this
+- **Four pull requests**, merged in order A → B → C → D, each with a merge commit, each
+  merged once its checks are green, without asking (Q8, owner, 2026-12-22). (Pass 1 wrote "merged once green" from an instruction held only in this
   session's memory; the committed rule is "ask before merging" — `AGENTS.md:283`,
   `CroftC/.claude/COORDINATION.md:552`. CI does gate a pull request:
   `.github/workflows/ci.yml:9`.) Each is rebased on `origin/main` first.
@@ -845,7 +845,14 @@ For the owner, walked one per message before this pass closes:
 
 - **Q7 — ANSWERED 2026-12-22 (owner: "A").** The split in § Phase split is approved and
   governs sizing and execution order.
-- **Q8 — BLOCKING (delivery).** When each pull request is merged: on green, or on his word.
+- **Q8 — ANSWERED 2026-12-22 (owner: "B").** All four pull requests are merged once their
+  checks are green, PR D included, without asking each time. The owner chose this over
+  "the rename waits for his word", knowing PR D breaks shared links and old-format
+  indexes on merge. Still stop and bring it to him when a check fails for a real reason
+  or the plan's own conditions are not met (PR D's Wednesday-to-Monday window; a failed
+  post-merge check on forage.fyi). The committed rule (`AGENTS.md:283`,
+  `COORDINATION.md:552`) still says "ask before merging"; updating it was offered, not
+  asked for, and is not part of this plan.
 - **Q9 — PHASE-GATED (4, 5, 9, 11).** Whether he approves the captures before each merge.
 - **Q10 — PHASE-GATED (4).** The card's "Another provider" opens a sheet with its own
   "Another provider" (`js/ui/lens-views.js:240`) that means something narrower.
