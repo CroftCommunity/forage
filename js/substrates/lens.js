@@ -2295,17 +2295,17 @@ export function createLens({ session = null, transport = fetch, hiddenUris = new
 
     // feed-index Phase 3: a SHARED jumpstart link cold — handle → did →
     // starter pack, the same arc as resolveFeed (3v); both calls unauth-200.
-    async resolveJumpstart({ handle, rkey }) {
+    async resolveStarterPack({ handle, rkey }) {
       const did = String(handle || '').startsWith('did:')
         ? handle
         : (await get('com.atproto.identity.resolveHandle', { handle })).did;
       if (!did) throw new Error(`lens: could not resolve @${handle} to an account`);
-      return this.jumpstart(`at://${did}/app.bsky.graph.starterpack/${rkey}`);
+      return this.starterPack(`at://${did}/app.bsky.graph.starterpack/${rkey}`);
     },
 
     // feed-index Phase 3: index jumpstart rows shaped for the view — posture
     // applied to the file's label hints; the AppView's labels re-apply on open.
-    indexJumpstarts(rows, index) {
+    indexStarterPacks(rows, index) {
       return rows.map((r) => {
         const disp = feedDisposition({ labels: (r.labels || []).map((val) => ({ val })) }, posture);
         return { ...r, feedCount: index ? index.feedsInPack(r.uri).length : 0,
@@ -2387,7 +2387,7 @@ export function createLens({ session = null, transport = fetch, hiddenUris = new
     // feed-index Phase 3: one jumpstart (the network's "starter pack"), from
     // getStarterPack — unauth-200 (probed 2026-09-04). Its labels go through
     // the same disposition as a feed's; a hidden one comes back as { hidden }.
-    async jumpstart(uri) {
+    async starterPack(uri) {
       const data = await get('app.bsky.graph.getStarterPack', { starterPack: uri });
       const sp = data.starterPack || {};
       const disp = feedDisposition(sp, posture);
@@ -2400,7 +2400,7 @@ export function createLens({ session = null, transport = fetch, hiddenUris = new
         creatorName: sp.creator?.displayName || null, creatorAvatar: sp.creator?.avatar || null,
         joinedAllTime: sp.joinedAllTimeCount ?? 0, joinedWeek: sp.joinedWeekCount ?? 0,
         members: sp.list?.listItemCount ?? 0, listUri: sp.list?.uri || null,
-        feeds: (sp.feeds || []).map((f) => shapeDiscoverFeed(f, 'jumpstart')).filter((f) => !f.hidden),
+        feeds: (sp.feeds || []).map((f) => shapeDiscoverFeed(f, 'starterpack')).filter((f) => !f.hidden),
         sample: (sp.listItemsSample || []).map((it) => ({
           did: it.subject?.did || null, handle: it.subject?.handle || '', displayName: it.subject?.displayName || null,
           avatar: it.subject?.avatar || null })),

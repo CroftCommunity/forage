@@ -11,7 +11,7 @@
 // live = true: never in push CI; the runner SKIP-reports it. Credentials come
 // from CroftC/.env and are never printed. Writes go to the STANDING TEST
 // ACCOUNT and no other DID, against the jumpstart made for exactly this (O1,
-// `scripts/make-test-jumpstart.mjs`; registered in CroftC/.claude/TESTBED.md).
+// `scripts/make-test-starter-pack.mjs`; registered in CroftC/.claude/TESTBED.md).
 // Every follow it writes is undone in the same run, the read-back of the undo
 // is the last assertion, and anyone the account already followed on the list
 // is followed again at the end. Claim `testbed--forage-test-account` first.
@@ -81,7 +81,7 @@ export async function run() {
     return (await r.json()).records;
   };
 
-  const j = await lens.jumpstart(PACK);
+  const j = await lens.starterPack(PACK);
   assert.equal(j.creatorDid, TEST_DID, 'the live-proof jumpstart is the test account\'s own');
   assert.ok(j.cid && j.listUri, 'the jumpstart carries a cid (for `via`) and a list');
   const before = await lens.listMembers(j.listUri);

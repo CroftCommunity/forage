@@ -735,7 +735,7 @@ import { INDEX_BYTES_MAX } from '../js/feed-index-record.js';
 const INDEX_BLOB = { $type: 'blob', ref: { $link: 'bafkreickuvtsju23dhiawuufk2e5pk3kqsyhvxfzqasdjxagnuwbj4ua6i' }, mimeType: 'application/json', size: 60 };
 const INDEX_RECORD = { $type: 'fyi.forage.feedindex', kind: 'file', file: INDEX_BLOB, mode: 'add', name: 'mine',
   createdAt: '2026-09-21T00:00:00.000Z', updatedAt: '2026-09-21T00:00:00.000Z' };
-const SMALL_INDEX = '{"v":1,"feeds":[],"jumpstarts":[],"edges":[],"providers":[]}';
+const SMALL_INDEX = '{"v":2,"feeds":[],"starterPacks":[],"edges":[],"providers":[]}';
 const textResponse = (text, { status = 200, headers = {} } = {}) => ({
   ok: status >= 200 && status < 300, status, headers: { get: (h) => headers[h.toLowerCase()] ?? null },
   text: async () => text, json: async () => JSON.parse(text),
@@ -804,7 +804,7 @@ test('uploadIndex sends the JSON bytes as application/json and returns the PDS\'
 
 test('uploadIndex refuses a file over the ceiling BEFORE spending the upload, naming both numbers', async () => {
   const { session, calls } = indexSession();
-  const big = '{"v":1,"feeds":[],"jumpstarts":[],"edges":[],"providers":[],"pad":"' + 'x'.repeat(INDEX_BYTES_MAX) + '"}';
+  const big = '{"v":2,"feeds":[],"starterPacks":[],"edges":[],"providers":[],"pad":"' + 'x'.repeat(INDEX_BYTES_MAX) + '"}';
   await assert.rejects(() => createLens({ session }).uploadIndex(big), (e) => new RegExp(`${INDEX_BYTES_MAX}`).test(e.message) && /bytes/.test(e.message));
   assert.equal(calls.length, 0);
   await assert.rejects(() => createLens({}).uploadIndex(SMALL_INDEX), /sign in/i);
@@ -862,7 +862,7 @@ test('fetchIndexUrl is bounded by the ceiling — by content-length before readi
 // stream that ENDS under the ceiling, the ceiling itself allowed, every failure
 // answered in its own words, and the RecordNotFound test kept narrow.
 const exactly = (n) => {
-  const head = '{"v":1,"feeds":[],"jumpstarts":[],"edges":[],"providers":[],"pad":"';
+  const head = '{"v":2,"feeds":[],"starterPacks":[],"edges":[],"providers":[],"pad":"';
   return head + 'x'.repeat(n - head.length - 2) + '"}';
 };
 const streamOf = (chunks) => async () => ({ ok: true, status: 200, headers: { get: () => null },
@@ -877,10 +877,10 @@ test('the ceiling is a ceiling, not a floor: exactly INDEX_BYTES_MAX bytes is al
   const text = exactly(INDEX_BYTES_MAX);
   assert.equal(new TextEncoder().encode(text).length, INDEX_BYTES_MAX);
   const declared = async () => textResponse(text, { headers: { 'content-length': String(INDEX_BYTES_MAX) } });
-  assert.equal((await createLens({ transport: declared }).fetchIndexUrl('https://x.example/i.json')).v, 1, 'declared length at the ceiling');
-  assert.equal((await createLens({ transport: streamOf([text.slice(0, 1000), text.slice(1000)]) }).fetchIndexUrl('https://x.example/i.json')).v, 1, 'streamed to the ceiling');
+  assert.equal((await createLens({ transport: declared }).fetchIndexUrl('https://x.example/i.json')).v, 2, 'declared length at the ceiling');
+  assert.equal((await createLens({ transport: streamOf([text.slice(0, 1000), text.slice(1000)]) }).fetchIndexUrl('https://x.example/i.json')).v, 2, 'streamed to the ceiling');
   const bare = indexSession({ blobText: text });
-  assert.equal((await createLens({ session: bare.session }).fetchIndexBlob('bafkreiabc')).v, 1, 'a text body at the ceiling');
+  assert.equal((await createLens({ session: bare.session }).fetchIndexBlob('bafkreiabc')).v, 2, 'a text body at the ceiling');
   const up = indexSession();
   await createLens({ session: up.session }).uploadIndex(text);
   assert.equal(up.calls.filter((c) => c.path.includes('uploadBlob')).length, 1, 'an upload at the ceiling is spent');

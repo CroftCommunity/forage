@@ -3238,14 +3238,14 @@ function indexStatusWords() {
 // network calls a starter pack (owner, 2026-09-04; docs/NAMING.md). Said once
 // per page, in the blurb, so a reader who knows the network's word is not lost.
 const JUMPSTART_GLOSS = 'A jumpstart is what the network calls a starter pack: one person\'s list of accounts worth following, plus up to three feeds, put together to get someone started.';
-const jumpstartPath = (row) => `/sp/${encodeURIComponent(row.creator)}/${encodeURIComponent(row.uri.split('/').pop())}`;
+const starterPackPath = (row) => `/sp/${encodeURIComponent(row.creator)}/${encodeURIComponent(row.uri.split('/').pop())}`;
 const bandWord = ['under 10', '10+', '100+', '1,000+', '10,000+'];
 
 // feed-index Phase 3: /starter-packs — the index's jumpstarts, searched and
 // sorted from memory. No live counts on the list (a jumpstart's joins arrive
 // when it is opened); the BAND is the order, and the row says so. Popular,
 // never "trending": 52 packs in 145k had any weekly joins (D6).
-export function lensJumpstartsView() {
+export function lensStarterPacksView() {
   const results = el('div', { class: 'stack' }, skeleton(4));
   const countLine = el('div', { class: 'xs muted', style: 'margin:6px 0' });
   const controls = el('div', { class: 'row wrap', style: 'gap:6px;margin-top:8px', 'data-jumpstart-controls': '1' });
@@ -3258,7 +3258,7 @@ export function lensJumpstartsView() {
   const card = (j) => el('div', { class: 'card', 'data-jumpstart': j.uri },
     el('div', { class: 'row spread wrap', style: 'gap:8px;align-items:center' },
       el('div', { style: 'min-width:0' },
-        el('a', { href: jumpstartPath(j) }, j.name),
+        el('a', { href: starterPackPath(j) }, j.name),
         el('div', { class: 'xs muted' },
           `by @${j.creator} · ${j.members} member${j.members === 1 ? '' : 's'} · ${bandWord[j.band] || '?'} joined`,
           j.feedCount ? ` · names ${j.feedCount} feed${j.feedCount === 1 ? '' : 's'}` : '',
@@ -3274,7 +3274,7 @@ export function lensJumpstartsView() {
     name: (a, b) => a.name.localeCompare(b.name),
   };
   const paint = () => {
-    const base = query ? lens.indexJumpstarts(indexStore.search(query).starterPacks, indexStore) : corpus;
+    const base = query ? lens.indexStarterPacks(indexStore.search(query).starterPacks, indexStore) : corpus;
     const asked = [...base].filter((j) => !creator || j.creator === creator);
     // a pack that declares a language honours the reader's; one that declares none is shown
     const prefs = lang.active();
@@ -3301,7 +3301,7 @@ export function lensJumpstartsView() {
     controls.replaceChildren(sortSel, creatorSel);
   };
   indexStore.ready().then(() => {
-    corpus = lens.indexJumpstarts(indexStore.jumpstarts(), indexStore);
+    corpus = lens.indexStarterPacks(indexStore.starterPacks(), indexStore);
     buildControls();
     paint();
   });
@@ -3321,19 +3321,19 @@ export function lensJumpstartsView() {
 // (live, then the index's edges as names when the record lists none), a
 // sample of its members, and its joins. No "follow all" here (D-follow: its
 // own plan); the link out goes to the network's page, where that button is.
-export function lensJumpstartView(params) {
+export function lensStarterPackView(params) {
   const handle = decodeURIComponent(params.handle);
   const rkey = decodeURIComponent(params.rkey);
   const host = el('div', {}, skeleton(5));
   const side = el('div', { class: 'side' }, ...lensRail());
-  Promise.all([indexStore.ready(), lens.resolveJumpstart({ handle, rkey })])
+  Promise.all([indexStore.ready(), lens.resolveStarterPack({ handle, rkey })])
     .then(([, j]) => {
       if (j.hidden) {
         host.replaceChildren(emptyState('This jumpstart is hidden', 'Your moderation settings hide it, so Forage does not show it.',
           el('a', { class: 'btn', href: '/starter-packs' }, 'Browse jumpstarts')));
         return;
       }
-      const inIndex = indexStore.jumpstart(j.uri);
+      const inIndex = indexStore.starterPack(j.uri);
       const feedRows = j.feeds.length ? j.feeds
         : lens.indexRows(indexStore.feedsInPack(j.uri).map((u) => indexStore.feed(u)).filter(Boolean), indexStore);
       const feedCard = (f) => el('div', { class: 'card', 'data-jumpstart-feed': f.uri },
@@ -3350,7 +3350,7 @@ export function lensJumpstartView(params) {
       // the index carries no members, so this is one getList read, after the
       // head has painted, and a failed read says so rather than hiding the button.
       const followAll = session
-        ? el('a', { class: 'btn primary', href: jumpstartHref(handle, rkey, '/follow'), 'data-jumpstart-follow-all': '1' }, 'Follow everyone in it')
+        ? el('a', { class: 'btn primary', href: starterPackHref(handle, rkey, '/follow'), 'data-jumpstart-follow-all': '1' }, 'Follow everyone in it')
         : el('button', { type: 'button', class: 'btn primary', 'data-jumpstart-follow-all': '1' }, 'Follow everyone in it');
       if (!session) followAll.addEventListener('click', () => openAuthSheet());
       const actions = el('div', { class: 'row wrap', style: 'gap:8px;margin-top:10px;align-items:center' }, followAll);
@@ -3359,7 +3359,7 @@ export function lensJumpstartView(params) {
           const { counts } = planUnfollows(members);
           actions.setAttribute('data-jumpstart-members-live', String(counts.unfollow));
           if (counts.unfollow > 0) {
-            actions.append(el('a', { class: 'btn', href: jumpstartHref(handle, rkey, '/unfollow'), 'data-jumpstart-unfollow-all': '1' },
+            actions.append(el('a', { class: 'btn', href: starterPackHref(handle, rkey, '/unfollow'), 'data-jumpstart-unfollow-all': '1' },
               'Unfollow everyone in it'), el('span', { class: 'xs muted' }, `You follow ${plural(counts.unfollow, 'person', 'people')} on it.`));
           }
         }).catch((e) => {
@@ -3402,7 +3402,7 @@ export function lensJumpstartView(params) {
 // call. A failed chunk stops the run and the page says how far it got, with
 // "Try the rest" re-reading the list so what landed is skipped (D7) — nothing
 // is remembered here. A guest reads the same page; the button is the door.
-function jumpstartHref(handle, rkey, tail = '') {
+function starterPackHref(handle, rkey, tail = '') {
   return `/sp/${encodeURIComponent(handle)}/${encodeURIComponent(rkey)}${tail}`;
 }
 
@@ -3477,18 +3477,18 @@ function followPlanSentence(direction, c, total) {
     + (total - n ? ` ${total - n} on the list you do not follow.` : '');
 }
 
-function jumpstartFollowPage(params, direction) {
+function starterPackFollowPage(params, direction) {
   const handle = decodeURIComponent(params.handle);
   const rkey = decodeURIComponent(params.rkey);
   const host = el('div', { 'data-follow-all-page': direction }, skeleton(5));
   const side = el('div', { class: 'side' }, ...lensRail());
   const back = () => el('div', { class: 'row', style: 'gap:8px;align-items:center;margin-bottom:4px' },
-    el('a', { class: 'small', href: jumpstartHref(handle, rkey), 'data-back-to-jumpstart': '1' }, '← Back to the jumpstart'));
+    el('a', { class: 'small', href: starterPackHref(handle, rkey), 'data-back-to-jumpstart': '1' }, '← Back to the jumpstart'));
   const verb = direction === 'follow' ? 'Follow' : 'Unfollow';
   const past = direction === 'follow' ? 'Followed' : 'Unfollowed';
 
   const render = async () => {
-    const j = await lens.resolveJumpstart({ handle, rkey });
+    const j = await lens.resolveStarterPack({ handle, rkey });
     if (j.hidden) {
       host.replaceChildren(back(), emptyState('This jumpstart is hidden',
         'Your moderation settings hide it, so Forage will not follow or unfollow anyone in it.',
@@ -3497,7 +3497,7 @@ function jumpstartFollowPage(params, direction) {
     }
     if (!j.listUri) {
       host.replaceChildren(back(), emptyState('This jumpstart names no list', 'There is nobody here to follow or unfollow.',
-        el('a', { class: 'btn', href: jumpstartHref(handle, rkey) }, 'Back to the jumpstart')));
+        el('a', { class: 'btn', href: starterPackHref(handle, rkey) }, 'Back to the jumpstart')));
       return;
     }
     const members = await lens.listMembers(j.listUri);
@@ -3579,8 +3579,8 @@ function jumpstartFollowPage(params, direction) {
   return { main: host, side };
 }
 
-export const lensJumpstartFollowView = (params) => jumpstartFollowPage(params, 'follow');
-export const lensJumpstartUnfollowView = (params) => jumpstartFollowPage(params, 'unfollow');
+export const lensStarterPackFollowView = (params) => starterPackFollowPage(params, 'follow');
+export const lensStarterPackUnfollowView = (params) => starterPackFollowPage(params, 'unfollow');
 
 // feed-index Phase 2b (D-own, owner 2026-09-08: "user manageable in case they
 // want to dump ours and upload their own … equitable … LTS … independence from

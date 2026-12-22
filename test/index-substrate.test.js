@@ -109,9 +109,9 @@ test('createIndexStore: one load, then synchronous reads — search, edges both 
   assert.deepEqual(store.packsWithFeed(F(2).uri), []);
   assert.equal(store.feed(F(1).uri).name, 'Feed 1');
   assert.equal(store.feed('at://nope'), null);
-  assert.equal(store.jumpstart(P(1).uri).members, 12);
+  assert.equal(store.starterPack(P(1).uri).members, 12);
   assert.equal(store.feeds().length, 2);
-  assert.equal(store.jumpstarts().length, 1);
+  assert.equal(store.starterPacks().length, 1);
 });
 
 test('createIndexStore: ready() is idempotent and reload() takes a new own-index without a page load', async () => {

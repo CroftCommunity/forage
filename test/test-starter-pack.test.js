@@ -1,12 +1,12 @@
 // The live-proof jumpstart (plan 2026-09-14-plan-jumpstart-follow-all, O1): a starter
 // pack made only of our own test accounts, so a live Follow all follows nobody real.
 // The pure half builds the three record kinds a jumpstart is; the runner
-// (scripts/make-test-jumpstart.mjs) signs in and writes them. Required fields
+// (scripts/make-test-starter-pack.mjs) signs in and writes them. Required fields
 // and the purpose value are the official lexicons' (app.bsky.graph.list,
 // listitem, starterpack, defs#listPurpose — fetched from upstream main 2026-09-14).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { listRecord, itemRecords, packRecord, NAME } from '../scripts/test-jumpstart.mjs';
+import { listRecord, itemRecords, packRecord, NAME } from '../scripts/test-starter-pack.mjs';
 
 const NOW = '2026-09-14T22:00:00.000Z';
 const LIST = 'at://did:plc:curator/app.bsky.graph.list/3list';

@@ -1,13 +1,13 @@
 // Create the live-proof jumpstart once, from the standing test account — the runner
-// for scripts/test-jumpstart.mjs (see its header). Idempotent: an existing pack of the
+// for scripts/test-starter-pack.mjs (see its header). Idempotent: an existing pack of the
 // same NAME in the account is printed and nothing is written.
 //
 //   CURATOR_HANDLE=… CURATOR_PASSWORD=… MEMBER_HANDLES=a.bsky.social,b.example \
-//     node scripts/make-test-jumpstart.mjs
+//     node scripts/make-test-starter-pack.mjs
 //
 // Claim testbed--forage-test-account first (CroftC/.claude/TESTBED.md). Credentials
 // come from the environment only; nothing here reads a file or prints a secret.
-import { listRecord, itemRecords, packRecord, NAME, LIST_COLLECTION, ITEM_COLLECTION, PACK_COLLECTION } from './test-jumpstart.mjs';
+import { listRecord, itemRecords, packRecord, NAME, LIST_COLLECTION, ITEM_COLLECTION, PACK_COLLECTION } from './test-starter-pack.mjs';
 
 const ENTRYWAY = 'https://bsky.social';
 const PUBLIC = 'https://public.api.bsky.app';

@@ -5,7 +5,7 @@
 // the official lexicons fetched from upstream main 2026-09-14: app.bsky.graph.list
 // (required name, purpose, createdAt), app.bsky.graph.listitem (subject, list,
 // createdAt), app.bsky.graph.starterpack (name, list, createdAt; feeds optional, ≤ 3).
-// The runner that signs in and writes them is scripts/make-test-jumpstart.mjs.
+// The runner that signs in and writes them is scripts/make-test-starter-pack.mjs.
 
 export const NAME = 'Croft test accounts';
 export const DESCRIPTION = 'The Croft workspace’s own test accounts, for proving Follow all in Forage. Nobody real is in here.';

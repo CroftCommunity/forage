@@ -18,8 +18,8 @@
 //        self-lens self-lens-count self-lens-alone
 //        thread-lens-ring deep-lens-prefs-ring
 //        mix-board mix-tune mix-board-current mix-tune-current
-//        feeds-index jumpstarts-lens jumpstart-lens
-//        jumpstart-follow jumpstart-follow-done jumpstart-unfollow jumpstart-follow-guest
+//        feeds-index starter-packs-lens starter-pack-lens
+//        starter-pack-follow starter-pack-follow-done starter-pack-unfollow starter-pack-follow-guest
 //        view-clip view-gram view-nav view-clip-fol view-clip-veil view-clip-pds)
 //   node scripts/mock-snaps.mjs --as current --serve ../../forage
 //       # the same script and fixtures, rendering ANOTHER checkout (main): the
@@ -650,7 +650,7 @@ for (const [name, vp] of Object.entries(VIEWPORTS)) {
 // long name, a warn label, and a member sample. On a Current capture (main)
 // /starter-packs and /sp do not exist — the frame is the route's honest absence.
 for (const [name, vp] of Object.entries(VIEWPORTS)) {
-  const FEED_INDEX_ROUTES = ['feeds-index', 'jumpstarts-lens', 'jumpstart-lens'];
+  const FEED_INDEX_ROUTES = ['feeds-index', 'starter-packs-lens', 'starter-pack-lens'];
   if (!FEED_INDEX_ROUTES.some(wanted)) continue;
   const POP = 'at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.generator/whats-hot';
   const PACK = 'at://did:plc:mockpack/app.bsky.graph.starterpack/3kmock';
@@ -684,15 +684,15 @@ for (const [name, vp] of Object.entries(VIEWPORTS)) {
         { uri: 'at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.generator/video', displayName: 'Video', likeCount: 7044, creator: { handle: 'bsky.app' } }],
       listItemsSample: Array.from({ length: 12 }, (_, i) => ({ subject: { did: `did:plc:m${i}`, handle: `member-${i}.bsky.social`, displayName: i % 3 ? `Member ${i}` : null, avatar: null } })) } },
   };
-  const PATHS = { 'feeds-index': '/feeds', 'jumpstarts-lens': '/starter-packs', 'jumpstart-lens': '/sp/a-rather-long-curator-handle.bsky.social/3kmock' };
+  const PATHS = { 'feeds-index': '/feeds', 'starter-packs-lens': '/starter-packs', 'starter-pack-lens': '/sp/a-rather-long-curator-handle.bsky.social/3kmock' };
   // Exact waits, so a frame is never the skeleton (`.card.skeleton`) or an
   // error state by accident. A Current capture (main) has no jumpstart
   // routes: the not-found view (`.empty`) is the frame we want there.
   const WAIT = AS === 'current'
     // (main has carried the jumpstart routes since 2026-09-09, so a Current capture
     // now waits for the page OR its absence — whichever the served tree has)
-    ? { 'feeds-index': '[data-discover-feed]', 'jumpstarts-lens': '#main .empty, [data-jumpstart]', 'jumpstart-lens': '#main .empty, [data-jumpstart-head]' }
-    : { 'feeds-index': '[data-provenance="index"]', 'jumpstarts-lens': '[data-jumpstart]', 'jumpstart-lens': '[data-jumpstart-head]' };
+    ? { 'feeds-index': '[data-discover-feed]', 'starter-packs-lens': '#main .empty, [data-jumpstart]', 'starter-pack-lens': '#main .empty, [data-jumpstart-head]' }
+    : { 'feeds-index': '[data-provenance="index"]', 'starter-packs-lens': '[data-jumpstart]', 'starter-pack-lens': '[data-jumpstart-head]' };
   for (const route of FEED_INDEX_ROUTES) {
     if (!wanted(route)) continue;
     const fx = await scenario('first-visit', { root: SERVE, mode: 'bluesky', initScripts: [...SKIN_INIT, FAKE_SIGNED_IN], responses: FI, realIndex: true });
@@ -725,7 +725,7 @@ for (const [name, vp] of Object.entries(VIEWPORTS)) {
 // confirm routes is their honest absence on main (`.empty`); for /sp/ it is
 // the head card as it is, captured by the feed-index block above.
 for (const [name, vp] of Object.entries(VIEWPORTS)) {
-  const FOLLOW_ROUTES = ['jumpstart-follow', 'jumpstart-follow-done', 'jumpstart-unfollow', 'jumpstart-follow-guest'];
+  const FOLLOW_ROUTES = ['starter-pack-follow', 'starter-pack-follow-done', 'starter-pack-unfollow', 'starter-pack-follow-guest'];
   if (!FOLLOW_ROUTES.some(wanted)) continue;
   const STRESS = [
     ...FOLLOW_MEMBERS.slice(0, 6),
@@ -733,19 +733,19 @@ for (const [name, vp] of Object.entries(VIEWPORTS)) {
       displayName: i % 9 === 0 ? `A display name that runs long enough to wrap on a phone ${i} 🌱🍄` : (i % 4 ? `Member ${i}` : null) })),
   ];
   const J = '/sp/curator.test/3sp';
-  const PATHS = { 'jumpstart-follow': `${J}/follow`, 'jumpstart-follow-done': `${J}/follow`, 'jumpstart-unfollow': `${J}/unfollow`, 'jumpstart-follow-guest': `${J}/follow` };
+  const PATHS = { 'starter-pack-follow': `${J}/follow`, 'starter-pack-follow-done': `${J}/follow`, 'starter-pack-unfollow': `${J}/unfollow`, 'starter-pack-follow-guest': `${J}/follow` };
   const WAIT = AS === 'current'
     ? Object.fromEntries(FOLLOW_ROUTES.map((r) => [r, '#main .empty']))
-    : { 'jumpstart-follow': '[data-follow-all-commit]', 'jumpstart-follow-done': '[data-follow-all-result]', 'jumpstart-unfollow': '[data-follow-all-commit]', 'jumpstart-follow-guest': '[data-follow-all-door]' };
+    : { 'starter-pack-follow': '[data-follow-all-commit]', 'starter-pack-follow-done': '[data-follow-all-result]', 'starter-pack-unfollow': '[data-follow-all-commit]', 'starter-pack-follow-guest': '[data-follow-all-door]' };
   for (const route of FOLLOW_ROUTES) {
     if (!wanted(route)) continue;
-    const guest = route === 'jumpstart-follow-guest';
+    const guest = route === 'starter-pack-follow-guest';
     const fx = await scenario('first-visit', { root: SERVE, mode: 'bluesky',
       initScripts: [...SKIN_INIT, ...(guest ? [] : [FAKE_SIGNED_IN]), FOLLOW_REPO(followSeed(), STRESS)], responses: FOLLOW_R });
     await fx.page.setViewportSize({ width: vp.width, height: vp.height });
     await fx.page.goto(`${fx.origin}${PATHS[route]}`);
     try {
-      if (route === 'jumpstart-follow-done' && AS !== 'current') {
+      if (route === 'starter-pack-follow-done' && AS !== 'current') {
         await fx.page.waitForSelector('[data-follow-all-commit]', { timeout: 15000 });
         await fx.page.click('[data-follow-all-commit]');
       }

@@ -105,7 +105,7 @@ const statusText = (page) => page.evaluate(() => document.querySelector('[data-i
 const errText = (page) => page.evaluate(() => document.querySelector('[data-feedindex-errors]')?.textContent || '');
 const sectionText = (page) => page.evaluate(() => document.querySelector('[data-feedindex-section]')?.textContent || '');
 const reopen = (page) => page.evaluate(() => { const d = document.querySelector('[data-advanced]'); if (d) d.open = true; });
-async function mineOnJumpstarts(page, origin) {
+async function mineOnStarterPacks(page, origin) {
   await page.goto(`${origin}/starter-packs`);
   await page.waitForSelector('[data-jumpstart], #main .empty', { timeout: 15000 });
   return page.locator('[data-jumpstart] [data-provenance="mine"]').count();
@@ -146,7 +146,7 @@ export async function run() {
       assert.equal(await page.locator('[data-feedindex-refresh]').count(), 1, 'a kept index can be refreshed');
 
       // a new visit on THIS browser: the copy that went up is the cache, so the record is re-read and nothing is refetched
-      assert.equal(await mineOnJumpstarts(page, origin), 3, 'her three jumpstarts, marked as hers');
+      assert.equal(await mineOnStarterPacks(page, origin), 3, 'her three jumpstarts, marked as hers');
       hits = await hitsOf(page);
       assert.equal(hits.at(-1).op, 'get', 'the record re-read');
       assert.equal(hits.filter((h) => h.op === 'blob').length, 0, 'the file just published is not fetched again (D5)');
@@ -169,7 +169,7 @@ export async function run() {
       assert.match(await statusText(page), /Yours: pasted — kept on your atmo provider account as the file/);
       // her PHONE: no cache — the record is read, the blob fetched, and browse starts from hers
       await page.evaluate(() => localStorage.removeItem('forage.feedindex.pds'));
-      assert.equal(await mineOnJumpstarts(page, origin), 3, 'on a new browser, hers');
+      assert.equal(await mineOnStarterPacks(page, origin), 3, 'on a new browser, hers');
       hits = await hitsOf(page);
       assert.deepEqual(hits.slice(-2).map((h) => h.op), ['get', 'blob'], 'read the record, fetched the file it names');
       assert.equal(hits.at(-1).cid, hits.filter((h) => h.op === 'upload').length === 2 ? 'bafkreiup' + (hits.findIndex((h) => h.op === 'upload' && h.text === JSON.stringify(PASTED)) + 1) : 'bafkreiup2', 'the blob the record names now — the pasted one');
@@ -246,7 +246,7 @@ export async function run() {
       await page.selectOption('[data-feedindex-mode]', 'off');
       await page.waitForFunction(() => /index is off/.test(document.querySelector('[data-index-status]')?.textContent || ''));
       await reopen(page);
-      assert.equal(await mineOnJumpstarts(page, origin), 0, 'off is off');
+      assert.equal(await mineOnStarterPacks(page, origin), 0, 'off is off');
       // the section never says null or undefined
       await openAdvanced(page, origin);
       assert.doesNotMatch(await sectionText(page), /\b(null|undefined)\b/);
@@ -273,7 +273,7 @@ export async function run() {
       assert.equal(await page.locator('[data-feedindex-mode]').inputValue(), 'add');
       let hits = await hitsOf(page);
       assert.deepEqual(hits.filter((h) => h.op === 'put' || h.op === 'delete'), [], 'nothing was written over a failed fetch');
-      assert.equal(await mineOnJumpstarts(page, origin), 0, 'Forage\'s index for this load');
+      assert.equal(await mineOnStarterPacks(page, origin), 0, 'Forage\'s index for this load');
       // the tap floor and no sideways scroll, on the phone
       await openAdvanced(page, origin);
       const short = await page.$$eval('[data-feedindex-section] select, [data-feedindex-section] button, [data-feedindex-section] input',
@@ -296,7 +296,7 @@ export async function run() {
       await reopen(page);
       hits = await hitsOf(page);
       assert.equal(hits.at(-1).op, 'blob');
-      assert.equal(await mineOnJumpstarts(page, origin), 3);
+      assert.equal(await mineOnStarterPacks(page, origin), 3);
       assert.deepEqual(await s.shimMisses(), []);
     } finally { await s.close(); }
   }
