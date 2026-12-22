@@ -655,9 +655,9 @@ For the owner, walked one per message before this pass closes:
 
 - **Q1 — ANSWERED 2026-12-22 (owner: "A").** The starter-pack panel is removed
   everywhere, wide screens included. Phase 11 proceeds as written.
-- **Q2 — PHASE-GATED (3).** A trending topic's address would show its creator as an id
-  (`/f/@did:plc:…/<id>`), not a name. Accept, or spend a request per topic for a name?
-  Proposed: accept.
+- **Q2 — ANSWERED 2026-12-22 (owner: "A").** A trending topic's address carries the
+  creator's id as given (`/f/@did:plc:…/<id>`). Resolving a readable name is a possible
+  follow-up, not this plan.
 - **Q3 — PHASE-GATED (9).** The drawer's two "Mutuals". Proposed: the feed row carries
   its maker ("Mutuals · bsky.app"); the ring's word stays.
 - **Q4 — PHASE-GATED (4).** The sign-in card's words once the handle field is gone.
