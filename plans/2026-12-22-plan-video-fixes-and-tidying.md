@@ -2,7 +2,7 @@
 
 date: 2026-12-22
 **Status:** EXECUTING since 2026-12-22 (§ Execution Log). All three passes done; D1
-resolved; Q1–Q10 answered. Building PR A (steps 1–4b).
+resolved; Q1–Q10 answered. PR A (steps 1–4b) SHIPPED (`4b2f061`). Building PR B (steps 5–8b).
 repo: `CroftCommunity/forage`
 baseline: `origin/main` @ `a11eae5`
 branch: `claude/video-review`, worktree `CroftC/worktrees/video-review/forage`
@@ -367,7 +367,7 @@ All phases sequential: twelve of them write `js/ui/lens-views.js`.
 **Done when:** D1 is answered (it is); D2 is observed on the Samsung after PR A lands and
 recorded in the Execution Log.
 
-### Phase 1: A first page is asked for without a cursor, and a failure says why — BUILT (step 1)
+### Phase 1: A first page is asked for without a cursor, and a failure says why — ✅ SHIPPED (`4b2f061`)
 
 **Goal:** Following and the Mutuals feed load; a failed fetch shows the server's reason.
 **Changes:**
@@ -395,7 +395,7 @@ cursor, and expect to restate assertions that counted on the old pairing.
 **Validation:** moderate — after landing, open Following and Mutuals on forage.fyi as the
 test account.
 
-### Phase 2: Signing in returns you to the page you left — BUILT (steps 2a, 2b)
+### Phase 2: Signing in returns you to the page you left — ✅ SHIPPED (`4b2f061`)
 
 **Goal:** sign-in from any page comes back to that page.
 **Changes:**
@@ -469,7 +469,7 @@ as one unit).
 2. **Verification:** `npm run workflows` (`bluesky-view`), `npm test`.
 **Validation:** moderate — on forage.fyi after landing, against live trending.
 
-### Phase 4: The sign-in card signs in
+### Phase 4: The sign-in card signs in — ✅ SHIPPED (`4b2f061`)
 
 **Goal:** the card's Bluesky button needs no handle; the handle lives only behind
 "another provider".
@@ -1183,6 +1183,7 @@ still `a11eae5`; no open pull request; no claim on forage. Baseline: `npm test` 
 | 4b | `release: PR A's notes, the card on the narrow-screen gate, the 4a captures` | The card was not on `mobile-fit`'s list, so nothing was red to begin with; the check is proven by breaking the layout in a copy (see the mutation row). | `CACHE` is `forage-v90`. Captures: `plans/mocks/snaps/video-fixes/signin-card*.png`, main `17177df` beside the branch at `6763d96`. |
 | PR A, mutation | `last board: a remembered mix is tested apart from Home; one redundant check goes` | Stryker, first run 104 of 123 caught; after the fixes 103 of 113. | **Real gaps, closed:** the remembered-mix test used `m/home`, which is also the fallback, so it could not fail; the address pattern's ends were untested; an address the URL parser cannot read was untested. The blank check in `landingBoard` had become redundant and is gone. **Left, 10:** 7 in `last-board.js` lines this PR did not write (`lastBoard()`'s own blank check, now also covered by the landing rule; the unsubscribe function); 2 equivalent (an empty `catch` returns `undefined`, read the same as `false` or `null`); the storage key's text, which `docs/DEVICE-LOCAL.md`'s test pins and this run did not include. The repo's Stryker config fails its dry run in the sandbox, as recorded in the 2026-09-14 jumpstart plan, so the runner was the two modules' own test files. **By hand, 4 of 4 caught:** the server's reason dropped from the message; saved feeds not registered; a guest's board stored; the card's buttons stacked. |
 | PR A, gates | (no code change) | First full `npm run workflows`: 1 of 51 failed, `mock-refresh` R10, "was 400, got 0". | **A timing fault in the test, on main before this branch.** Ten copies at a time it failed 15 of 40 here and 7 of 40 on untouched main. The test scrolls to 400 and clicks the *first* row, which is then above the screen, so Playwright scrolls to 0 to reach it; if a frame is drawn before the click, the app rightly records 0. A log at the moment of the click showed 0 in the failing runs, and clicking a row already in view passed 60 of 60. **Not fixed here:** the file is in no step's write-set. The fix is that one click, offered to the owner. |
+| PR A, landed | #99, merged as `4b2f061`, 2026-12-22 1:19 PM (UTC-6) | CI green on all five checks. | **Live on forage.fyi, `forage-v90`, all passed.** Signed out: a topic's two-part address survives a reload; no last board kept; the card asks for no handle; *Another provider* opens at the handle. Signed in as the standing test account: the card goes to bsky.social; sign-in came back to `/trending`; Following drew 29 rows from `?limit=30`; `/` returned to `/f/following`. **Seen, not fixed, in no step:** a cold load of `/f/following` says "Unknown feed" for under half a second while the session is restored. Older than this PR (Following used to be registered later still). **Waiting on the owner (D2):** sign in from Trending on the Samsung, in the browser and from the home-screen icon. |
 
 ## Next pass
 
