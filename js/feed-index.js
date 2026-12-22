@@ -17,7 +17,16 @@
 //
 // Nothing here touches the network or the DOM.
 
-export const INDEX_VERSION = 1;
+// 2 (2026-12): the starter pack table is `starterPacks`; version 1 had it under
+// the word Forage used before. No reader for 1 is kept — a file is regenerated.
+export const INDEX_VERSION = 2;
+
+// The version of a file made for an EARLIER Forage, or null. Its owner did
+// nothing wrong, so callers name the version rather than call it malformed.
+export function oldVersionOf(obj) {
+  const v = obj?.v;
+  return Number.isInteger(v) && v > 0 && v < INDEX_VERSION ? v : null;
+}
 
 // A band is a decimal magnitude of the all-time count at harvest time. Five
 // of them, so a first paint has an order before the live counts arrive and
@@ -41,7 +50,7 @@ const GENERATOR = /^at:\/\/did:[a-z]+:[A-Za-z0-9._:%-]+\/app\.bsky\.feed\.genera
 const STARTERPACK = /^at:\/\/did:[a-z]+:[A-Za-z0-9._:%-]+\/app\.bsky\.graph\.starterpack\/[^/\s]+$/;
 
 export function emptyIndex() {
-  return { v: INDEX_VERSION, feeds: [], jumpstarts: [], edges: [], providers: [] };
+  return { v: INDEX_VERSION, feeds: [], starterPacks: [], edges: [], providers: [] };
 }
 
 // ---- the validator ----
@@ -95,20 +104,23 @@ function tableErrors(rows, table, opts) {
 export function validateIndex(obj) {
   const errors = [];
   if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return { ok: false, errors: ['not an index: expected an object'] };
+  // the version first and ALONE: a missing table in an old file is not its fault to explain
+  const old = oldVersionOf(obj);
+  if (old !== null) return { ok: false, errors: [`version ${old}: Forage reads version ${INDEX_VERSION} — regenerate the file`] };
   if (obj.v !== INDEX_VERSION) errors.push(`version: expected ${INDEX_VERSION}, got ${JSON.stringify(obj.v)}`);
-  for (const t of ['feeds', 'jumpstarts', 'edges', 'providers']) {
+  for (const t of ['feeds', 'starterPacks', 'edges', 'providers']) {
     if (!Array.isArray(obj[t])) errors.push(`${t}: missing or not a list`);
   }
   if (errors.length) return { ok: false, errors };
 
   errors.push(...tableErrors(obj.feeds, 'feeds', { uriRe: GENERATOR, kindWord: 'feed generator', extra: feedExtra }));
-  errors.push(...tableErrors(obj.jumpstarts, 'jumpstarts', { uriRe: STARTERPACK, kindWord: 'starter pack', extra: packExtra }));
+  errors.push(...tableErrors(obj.starterPacks, 'starterPacks', { uriRe: STARTERPACK, kindWord: 'starter pack', extra: packExtra }));
 
   const feedUris = new Set(obj.feeds.map((f) => f?.uri));
-  const packUris = new Set(obj.jumpstarts.map((p) => p?.uri));
+  const packUris = new Set(obj.starterPacks.map((p) => p?.uri));
   obj.edges.forEach((e, i) => {
-    if (!Array.isArray(e) || e.length !== 2 || !isStr(e[0]) || !isStr(e[1])) { errors.push(`edges[${i}]: expected [jumpstartUri, feedUri]`); return; }
-    if (!packUris.has(e[0])) errors.push(`edges[${i}]: jumpstart ${e[0]} is not in the index`);
+    if (!Array.isArray(e) || e.length !== 2 || !isStr(e[0]) || !isStr(e[1])) { errors.push(`edges[${i}]: expected [starterPackUri, feedUri]`); return; }
+    if (!packUris.has(e[0])) errors.push(`edges[${i}]: starter pack ${e[0]} is not in the index`);
     if (!feedUris.has(e[1])) errors.push(`edges[${i}]: feed ${e[1]} is not in the index`);
   });
 
@@ -148,7 +160,7 @@ export function mergeIndexes(base, mine) {
   return {
     v: INDEX_VERSION,
     feeds: mergeRows(base.feeds, mine.feeds),
-    jumpstarts: mergeRows(base.jumpstarts, mine.jumpstarts),
+    starterPacks: mergeRows(base.starterPacks, mine.starterPacks),
     edges: [...edges.values()].sort((a, b) => (a[0] + a[1] < b[0] + b[1] ? -1 : 1)),
     providers: [...providers.values()].sort(byHandle),
   };
@@ -163,9 +175,9 @@ const byRank = (a, b) => (b.band - a.band) || (a.name.toLowerCase() < b.name.toL
 
 export function searchIndex(index, q) {
   const needle = String(q || '').trim().toLowerCase();
-  if (!needle) return { feeds: [], jumpstarts: [] };
+  if (!needle) return { feeds: [], starterPacks: [] };
   const pick = (rows) => rows.filter((r) => hay(r).includes(needle)).sort(byRank);
-  return { feeds: pick(index.feeds), jumpstarts: pick(index.jumpstarts) };
+  return { feeds: pick(index.feeds), starterPacks: pick(index.starterPacks) };
 }
 
 // ---- edges, both ways, from one list ----

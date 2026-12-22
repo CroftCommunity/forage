@@ -11,8 +11,8 @@ const F = (n, extra = {}) => ({ uri: `at://did:plc:${n}/app.bsky.feed.generator/
   desc: '', creator: `c${n}.test`, platform: 'skyfeed.me', band: 2, tags: [], ...extra });
 const P = (n, extra = {}) => ({ uri: `at://did:plc:${n}/app.bsky.graph.starterpack/p${n}`, name: `Pack ${n}`,
   desc: '', creator: `c${n}.test`, members: 12, band: 1, tags: [], ...extra });
-const ours = { v: INDEX_VERSION, feeds: [F(1), F(2)], jumpstarts: [P(1)], edges: [[P(1).uri, F(1).uri]], providers: [] };
-const meta = { generatedAt: '2026-09-08T05:23:00Z', counts: { feeds: 2, jumpstarts: 1 } };
+const ours = { v: INDEX_VERSION, feeds: [F(1), F(2)], starterPacks: [P(1)], edges: [[P(1).uri, F(1).uri]], providers: [] };
+const meta = { generatedAt: '2026-09-08T05:23:00Z', counts: { feeds: 2, starterPacks: 1 } };
 
 // a same-origin fetch: paths → bodies; anything else 404
 const fetchOf = (files) => async (url) => {
@@ -146,7 +146,7 @@ test('createIndexStore: holds() says whether an own-index is the one already in 
 // always available as long as they keep upgrading, but once selected away from it
 // never retakes the default" (owner, 2026-09-14).
 test('loadIndex: a regenerate of Forage\'s index (a newer generatedAt, more rows) leaves the reader\'s choice in force', async () => {
-  const mine = { v: INDEX_VERSION, feeds: [F(9)], jumpstarts: [], edges: [], providers: [] };
+  const mine = { v: INDEX_VERSION, feeds: [F(9)], starterPacks: [], edges: [], providers: [] };
   const before = fetchOf({ '/data/feed-index.json': ours, '/data/feed-index-meta.json': meta });
   const regenerated = fetchOf({ '/data/feed-index.json': { ...ours, feeds: [F(1), F(2), F(3)] },
     '/data/feed-index-meta.json': { ...meta, generatedAt: '2026-09-21T05:23:00Z' } });

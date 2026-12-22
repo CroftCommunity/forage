@@ -3274,7 +3274,7 @@ export function lensJumpstartsView() {
     name: (a, b) => a.name.localeCompare(b.name),
   };
   const paint = () => {
-    const base = query ? lens.indexJumpstarts(indexStore.search(query).jumpstarts, indexStore) : corpus;
+    const base = query ? lens.indexJumpstarts(indexStore.search(query).starterPacks, indexStore) : corpus;
     const asked = [...base].filter((j) => !creator || j.creator === creator);
     // a pack that declares a language honours the reader's; one that declares none is shown
     const prefs = lang.active();
@@ -3602,17 +3602,19 @@ function discoveryIndexSection() {
   const acct = did ? indexPds.cachedAccount(did) : null;
   const rec = acct?.record || null;
   const own = indexPrefs.own();
+  const oldOwn = indexPrefs.oldOwn();
   const eff = indexPds.effective(did);
   const kept = rec ? (rec.kind === 'file' ? 'account-file' : 'account-link') : 'browser';
   const st = indexStore.status();
   const status = el('div', { class: 'xs muted', 'data-index-status': st.status, 'data-index-kept': rec ? kept : (own ? 'browser' : 'none'), style: 'margin-bottom:6px' });
   const day = (iso) => (iso ? String(iso).slice(0, 10) : '');
+  const sentence = (words) => `${words.charAt(0).toUpperCase()}${words.slice(1)}.`;
   const say = () => {
     const s = indexStore.status();
     const shipped = s.generatedAt ? `Forage's index was built ${day(s.generatedAt)}` : 'Forage\'s index';
-    const now = { forage: `${shipped} — ${s.counts.feeds} feeds, ${s.counts.jumpstarts} jumpstarts. In use.`,
+    const now = { forage: `${shipped} — ${s.counts.feeds} feeds, ${s.counts.starterPacks} jumpstarts. In use.`,
       merged: `${shipped}; yours is laid over it (${s.counts.feeds} feeds in all).`,
-      mine: `Yours alone is in use (${s.counts.feeds} feeds, ${s.counts.jumpstarts} jumpstarts).`,
+      mine: `Yours alone is in use (${s.counts.feeds} feeds, ${s.counts.starterPacks} jumpstarts).`,
       off: 'The index is off: browse shows the live popular list alone.',
       missing: 'Forage\'s index did not load; browse shows the live list alone.',
       invalid: `Forage's index was refused (${s.errors[0] || 'malformed'}); browse shows the live list alone.`,
@@ -3622,9 +3624,10 @@ function discoveryIndexSection() {
       ? (rec.kind === 'file'
         ? `Yours: ${rec.name || 'your file'} — kept on your atmo provider account as the file${fetched}.`
         : `Yours: ${rec.name ? `${rec.name} — ` : ''}the link ${rec.url}, kept on your atmo provider account${fetched}.`)
-      : own ? `Your file: ${own.name || 'unnamed'}, ${own.index.feeds.length} feeds, ${own.index.jumpstarts.length} jumpstarts — on this browser only.`
-        : 'No file of yours is stored.';
-    const fallback = eff.fallback ? ` ${eff.fallback.charAt(0).toUpperCase()}${eff.fallback.slice(1)}.` : '';
+      : own ? `Your file: ${own.name || 'unnamed'}, ${own.index.feeds.length} feeds, ${own.index.starterPacks.length} jumpstarts — on this browser only.`
+        : oldOwn ? sentence(indexPds.oldWords(oldOwn.version))
+          : 'No file of yours is stored.';
+    const fallback = eff.fallback ? ` ${sentence(eff.fallback)}` : '';
     status.textContent = `${now} ${yours}${fallback}`;
     status.dataset.indexStatus = s.status;
   };
@@ -3639,7 +3642,7 @@ function discoveryIndexSection() {
   // 44px control on a phone. (Radios were tried first; a closed <details>
   // does not hide a display:flex label, and Chrome kept them at 13px under
   // the tap floor — mobile-fit.workflow.mjs caught it.)
-  const modeValue = indexPrefs.mode() === 'off' ? 'off' : rec ? rec.mode : indexPrefs.mode();
+  const modeValue = indexPrefs.mode() === 'off' ? 'off' : rec ? rec.mode : oldOwn ? 'forage' : indexPrefs.mode();
   const MODES = [['forage', 'Forage\'s index — the file that ships with the app'],
     ['add', 'Add mine — my file laid over Forage\'s; mine wins where they name the same thing'],
     ['replace', 'Replace with mine — my file alone'],
@@ -3727,13 +3730,25 @@ function discoveryIndexSection() {
     if (rec && did) {
       busy(true);
       try { await indexPds.publishFile(lens, did); } catch (e) { errBox.textContent = e.message; indexPrefs.clearOwn(); busy(false); return; }
-      toast(`Stored ${name || 'your index'}: ${r.index.feeds.length} feeds, ${r.index.jumpstarts.length} jumpstarts — kept on your atmo provider account as the file.`, 'ok');
+      toast(`Stored ${name || 'your index'}: ${r.index.feeds.length} feeds, ${r.index.starterPacks.length} jumpstarts — kept on your atmo provider account as the file.`, 'ok');
     } else {
-      toast(`Stored ${name || 'your index'}: ${r.index.feeds.length} feeds, ${r.index.jumpstarts.length} jumpstarts. Added over Forage's.`, 'ok');
+      toast(`Stored ${name || 'your index'}: ${r.index.feeds.length} feeds, ${r.index.starterPacks.length} jumpstarts. Added over Forage's.`, 'ok');
     }
     settle();
   };
-  const paste = el('textarea', { rows: 3, placeholder: 'Paste an index file here (JSON, "v": 1)…', 'data-feedindex-paste': '1',
+  // An index saved before the format changed cannot come back to this browser,
+  // so the dials refuse it and leave the record alone. Taking it off the
+  // account is its own press, in its own words (plan 2026-12-22, step 13a).
+  const removeOld = rec && acct.oldVersion !== null
+    ? el('button', { type: 'button', class: 'btn sm', 'data-feedindex-remove-old': '1' }, 'Remove the old-format index from my account') : null;
+  if (removeOld) {
+    removeOld.addEventListener('click', async () => {
+      errBox.textContent = '';
+      removeOld.disabled = true;
+      try { await indexPds.removeOld(lens, did); await settle(); } catch (e) { errBox.textContent = e.message; removeOld.disabled = false; }
+    });
+  }
+  const paste = el('textarea', { rows: 3, placeholder: 'Paste an index file here (JSON, "v": 2)…', 'data-feedindex-paste': '1',
     style: 'width:100%;font-family:monospace;font-size:12px' });
   const pasteBtn = el('button', { type: 'button', class: 'btn sm', 'data-feedindex-store': '1' }, 'Store pasted file');
   pasteBtn.addEventListener('click', () => { if (paste.value.trim()) takeText(paste.value, 'pasted'); });
@@ -3743,7 +3758,7 @@ function discoveryIndexSection() {
     if (!f) return;
     takeText(await f.text(), f.name);
   });
-  const clear = el('button', { type: 'button', class: 'btn sm', 'data-feedindex-clear': '1', disabled: !own || undefined }, 'Forget my file');
+  const clear = el('button', { type: 'button', class: 'btn sm', 'data-feedindex-clear': '1', disabled: !(own || oldOwn) || undefined }, 'Forget my file');
   clear.addEventListener('click', () => { indexPrefs.clearOwn(); settle(); });
   return [
     el('div', { 'data-feedindex-section': '1' },
@@ -3754,6 +3769,7 @@ function discoveryIndexSection() {
         'Kept on your atmo provider account, your file follows you to every browser you sign in on — as the file itself, or as a link Forage fetches when you ask. ' +
         'The format is documented in docs/FEED-INDEX.md, and a file that does not fit it is refused with the reason.'),
       status,
+      removeOld ? el('div', { style: 'margin-bottom:6px' }, removeOld) : '',
       el('label', { style: 'display:flex;flex-direction:column;align-items:flex-start;gap:4px', for: 'feedindex-mode' },
         el('span', { class: 'xs' }, 'Which index'), modeSel),
       whereSel

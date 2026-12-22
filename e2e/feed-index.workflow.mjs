@@ -124,7 +124,7 @@ export async function run() {
   // ---- 3. the index malformed ------------------------------------------------
   {
     const s = await scenario('first-visit', { responses: { ...responses,
-      '/data/feed-index.json': { v: 1, feeds: [{ uri: 'nope', name: '', creator: '', band: 7, tags: [] }], jumpstarts: [], edges: [], providers: [] } } });
+      '/data/feed-index.json': { v: 2, feeds: [{ uri: 'nope', name: '', creator: '', band: 7, tags: [] }], starterPacks: [], edges: [], providers: [] } } });
     try {
       await open(s);
       await s.page.locator('[data-discover-feed]').first().waitFor();

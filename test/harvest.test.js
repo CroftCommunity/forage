@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { INDEX_VERSION, validateIndex } from '../js/feed-index.js';
 import {
   slimFeed, slimPack, rescueByScript, capPerCreator, packEdges, buildIndex, guard, serialize,
-  FLOORS,
+  FLOORS, queryLists,
 } from '../scripts/lib/harvest.mjs';
 
 // the AppView's generatorView / starterPackView, trimmed to what the harvest reads
@@ -89,7 +89,7 @@ test('buildIndex: applies the floors, the rescue, the cap, keeps browse and sugg
   assert.deepEqual(ix.feeds.map((f) => f.uri).sort(),
     [gen(1).uri, gen(3).uri, gen(4).uri, gen(9).uri].sort(),
     'floor keeps 1; rescue keeps the Japanese 3; keepFeeds forces 4; the pack-referenced 9 is hydrated in');
-  assert.deepEqual(ix.jumpstarts.map((p) => p.uri), [pack(1).uri], 'joins floor');
+  assert.deepEqual(ix.starterPacks.map((p) => p.uri), [pack(1).uri], 'joins floor');
   assert.deepEqual(ix.edges, [[pack(1).uri, gen(1).uri], [pack(1).uri, gen(9).uri]]);
   assert.equal(ix.providers.length, 1);
   assert.equal(ix.feeds.find((f) => f.uri === gen(3).uri).lang, 'ja', 'the rescue tags the language it found');
@@ -100,14 +100,14 @@ test('FLOORS are the plan’s: 100 likes, 10 joins, 25 per script above 5, 25 pe
 });
 
 test('guard: refuses a harvest materially smaller than the committed one, or below the absolute floors', () => {
-  const prev = { feeds: 1400, jumpstarts: 1300 };
-  assert.deepEqual(guard(prev, { feeds: 1350, jumpstarts: 1250 }), { ok: true });
-  const r = guard(prev, { feeds: 900, jumpstarts: 1250 });
+  const prev = { feeds: 1400, starterPacks: 1300 };
+  assert.deepEqual(guard(prev, { feeds: 1350, starterPacks: 1250 }), { ok: true });
+  const r = guard(prev, { feeds: 900, starterPacks: 1250 });
   assert.equal(r.ok, false);
   assert.match(r.reason, /feeds 900 < 80% of 1400/);
-  assert.equal(guard(prev, { feeds: 1350, jumpstarts: 200 }).ok, false);
-  assert.equal(guard(null, { feeds: 499, jumpstarts: 400 }).ok, false, 'no previous file: the absolute floor still holds');
-  assert.equal(guard(null, { feeds: 500, jumpstarts: 300 }).ok, true);
+  assert.equal(guard(prev, { feeds: 1350, starterPacks: 200 }).ok, false);
+  assert.equal(guard(null, { feeds: 499, starterPacks: 400 }).ok, false, 'no previous file: the absolute floor still holds');
+  assert.equal(guard(null, { feeds: 500, starterPacks: 300 }).ok, true);
 });
 
 test('serialize: byte-identical for the same index, one row per line, no timestamp inside', () => {
@@ -118,4 +118,13 @@ test('serialize: byte-identical for the same index, one row per line, no timesta
   assert.ok(!/generatedAt|"ts"/.test(a));
   assert.ok(a.indexOf(gen(1).uri) < a.indexOf(gen(2).uri), 'sorted by uri in the bytes, not just in memory');
   assert.ok(a.endsWith('\n'));
+});
+
+// Step 13a (plan 2026-12-22 video fixes): the queries key was read with `|| []`,
+// so a half-renamed key would have dropped every themed pack query in silence.
+test('queryLists: both lists are required — a file under the old key is an error, never an empty list', () => {
+  assert.deepEqual(queryLists({ feeds: ['a'], starterPacks: ['b'] }), { feedQueries: ['a'], packQueries: ['b'] });
+  assert.throws(() => queryLists({ feeds: ['a'], jumpstarts: ['b'] }), /starterPacks/);
+  assert.throws(() => queryLists({ starterPacks: ['b'] }), /feeds/);
+  assert.throws(() => queryLists({ feeds: ['a'], starterPacks: [] }), /starterPacks/);
 });

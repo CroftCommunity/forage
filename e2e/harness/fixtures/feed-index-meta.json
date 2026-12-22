@@ -1,6 +1,6 @@
 {
   "generatedAt": "2026-09-09T00:00:00.000Z",
-  "counts": { "feeds": 11, "jumpstarts": 5, "edges": 5, "providers": 2 },
+  "counts": { "feeds": 11, "starterPacks": 5, "edges": 5, "providers": 2 },
   "requests": 1,
   "retries": 0,
   "seconds": 0,

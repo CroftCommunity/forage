@@ -19,12 +19,12 @@ const LINK = 'https://gardeners.example/index.json';
 const CLOSED = 'https://closed.example/index.json';
 
 // her index: two feeds and three jumpstarts, uris sorted (the validator's rule)
-export const MINE = { v: 1,
+export const MINE = { v: 2,
   feeds: [
     { uri: 'at://did:plc:g1/app.bsky.feed.generator/pnw-gardens', name: 'PNW Gardens', desc: 'gardening in the wet', creator: 'g1.test', platform: null, band: 2, tags: ['topic:gardening'] },
     { uri: 'at://did:plc:g2/app.bsky.feed.generator/seed-swap', name: 'Seed Swap', desc: '', creator: 'g2.test', platform: 'skyfeed.me', band: 1, tags: [] },
   ],
-  jumpstarts: [
+  starterPacks: [
     { uri: 'at://did:plc:g1/app.bsky.graph.starterpack/3gard', name: 'Gardeners of the PNW', desc: 'the people', creator: 'g1.test', members: 44, band: 1, tags: [] },
     { uri: 'at://did:plc:g2/app.bsky.graph.starterpack/3seed', name: 'Seed savers', desc: '', creator: 'g2.test', members: 12, band: 0, tags: [] },
     { uri: 'at://did:plc:g3/app.bsky.graph.starterpack/3tool', name: 'Tool libraries', desc: '', creator: 'g3.test', members: 9, band: 0, tags: [] },
@@ -299,6 +299,56 @@ export async function run() {
       assert.equal(await mineOnJumpstarts(page, origin), 3);
       assert.deepEqual(await s.shimMisses(), []);
     } finally { await s.close(); }
+  }
+
+  // ---- 2b. an index saved in version 1 (step 13a, plan 2026-12-22): named, never lost by accident, removed when asked ----
+  {
+    const REC = { $type: 'fyi.forage.feedindex', kind: 'file', mode: 'add', name: 'Gardeners',
+      file: { $type: 'blob', ref: { $link: 'bafkreiold' }, mimeType: 'application/json', size: 60 },
+      createdAt: '2026-09-20T00:00:00.000Z', updatedAt: '2026-09-20T00:00:00.000Z' };
+    const { starterPacks, ...rest } = MINE;
+    const OLD = { ...rest, v: 1, jumpstarts: starterPacks };
+    const s = await scenario('first-visit', { mode: 'bluesky',
+      initScripts: [FAKE_SIGNED_IN, LIVE_INDEX({ record: REC, blobs: { bafkreiold: JSON.stringify(OLD) } })], responses: OWN_R });
+    try {
+      const { page, origin } = s;
+      await page.setViewportSize({ width: 390, height: 844 });
+      await openAdvanced(page, origin);
+      await page.waitForFunction(() => /version 1/.test(document.querySelector('[data-index-status]')?.textContent || ''), null, { timeout: 15000 });
+      const text = await statusText(page);
+      assert.match(text, /Your index is version 1 — regenerate it/);
+      assert.doesNotMatch(text, /could not be fetched/);
+      await reopen(page);
+      // back to Forage's by the dial: refused in words, nothing deleted
+      await page.selectOption('[data-feedindex-mode]', 'forage');
+      await page.waitForFunction(() => /version 1/.test(document.querySelector('[data-feedindex-errors]')?.textContent || ''), null, { timeout: 15000 });
+      assert.deepEqual((await hitsOf(page)).filter((h) => h.op === 'delete'), [], 'the record is still on her account');
+      assert.ok((await repoOf(page)).record);
+      // the one press that does remove it
+      const remove = page.locator('[data-feedindex-remove-old]');
+      assert.equal(await remove.innerText(), 'Remove the old-format index from my account');
+      assert.ok((await remove.boundingBox()).height >= 44, 'the tap floor');
+      await remove.click();
+      await page.waitForFunction(() => document.querySelector('[data-index-status]')?.dataset.indexKept === 'none', null, { timeout: 15000 });
+      assert.equal((await hitsOf(page)).filter((h) => h.op === 'delete').length, 1);
+      assert.equal((await repoOf(page)).record, null);
+      assert.equal(await page.locator('[data-feedindex-remove-old]').count(), 0);
+      assert.doesNotMatch(await statusText(page), /version 1/);
+      assert.deepEqual(await s.shimMisses(), []);
+    } finally { await s.close(); }
+
+    // the same file kept on this browser: named once, and Forget my file works
+    const DEVICE_OLD = `try { if (localStorage.getItem('forage.feedindex') === null) localStorage.setItem('forage.feedindex', ${JSON.stringify(JSON.stringify({ mode: 'replace', own: { index: OLD, name: 'old.json', generatedAt: '2026-09-20T00:00:00.000Z' } }))}); } catch {}`;
+    const g = await scenario('first-visit', { mode: 'bluesky', initScripts: [DEVICE_OLD], responses: OWN_R });
+    try {
+      await openAdvanced(g.page, g.origin);
+      await g.page.waitForFunction(() => document.querySelector('[data-index-status]')?.dataset.indexStatus === 'forage', null, { timeout: 15000 });
+      assert.equal((await statusText(g.page)).match(/version 1/g)?.length, 1, await statusText(g.page));
+      assert.equal(await g.page.locator('[data-feedindex-mode]').inputValue(), 'forage', 'the dial says what is in use');
+      await g.page.click('[data-feedindex-clear]');
+      await g.page.waitForFunction(() => /No file of yours is stored/.test(document.querySelector('[data-index-status]')?.textContent || ''), null, { timeout: 15000 });
+      assert.deepEqual(await g.shimMisses(), []);
+    } finally { await g.close(); }
   }
 
   // ---- 3. a guest: the device half as before, and the sentence instead of the dial ----
