@@ -312,8 +312,9 @@ Anything not listed here is unverified.
   old format and old data together, because they share the commit.
 - **Mocks:** none drawn (intake decision 10). Phases 4, 5, 9 and 11 change how something
   looks. `CroftC/.claude/MOCKS.md` P1 and rule 6: what the owner approves is a capture of
-  the engine, Current beside Proposed, handed over as a full path on disk. Whether those
-  captures are approved before each merge is Q9.
+  the engine, Current beside Proposed, handed over as a full path on disk. The captures
+  are taken and handed over that way, for the record; no approval is sought before a
+  merge (Q9, owner, 2026-12-22).
 - **Tap floor and narrow screens:** `e2e/mobile-fit.workflow.mjs` gains the new controls —
   More and Retry (Phase 5), the 10 · 25 · 50 row (Phase 6), the ring name in the control
   row (Phase 9) — at 44px and at 320px wide; the ring plan records a 320px break found
@@ -853,7 +854,12 @@ For the owner, walked one per message before this pass closes:
   post-merge check on forage.fyi). The committed rule (`AGENTS.md:283`,
   `COORDINATION.md:552`) still says "ask before merging"; updating it was offered, not
   asked for, and is not part of this plan.
-- **Q9 — PHASE-GATED (4, 5, 9, 11).** Whether he approves the captures before each merge.
+- **Q9 — ANSWERED 2026-12-22 (owner: "A").** No approval step. For the sign-in card, the
+  More control, the ring's name on a board with the drawer's "Mutuals · bsky.app", and
+  the rail without its starter-pack panel, the building session captures Current beside
+  Proposed from the engine, prints the full paths in the pull request and in its final
+  report, and merges on green. He looks after release; a wrong look is a revert or a
+  follow-up. No frame is "approved" in `MOCKS.md`'s sense and none is recorded as such.
 - **Q10 — PHASE-GATED (4).** The card's "Another provider" opens a sheet with its own
   "Another provider" (`js/ui/lens-views.js:240`) that means something narrower.
 
