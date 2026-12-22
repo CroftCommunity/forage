@@ -1,0 +1,104 @@
+// What decides which posts a board may show — the reader's ring, and the mutes and
+// blocks on their account — reaches the board already on screen (plan 2026-12-22,
+// Phase 9). A page is filtered as it is fetched, so a board kept from before the change
+// goes on showing what the change was meant to remove.
+import assert from 'node:assert/strict';
+import { scenario } from './harness/scenario.mjs';
+import { RESPONSES as MIX, FAKE_SIGNED_IN } from './harness/mock-mix.mjs';
+
+const FRIEND = { did: 'did:plc:friend', handle: 'friend.test' };
+const STRANGER = { did: 'did:plc:stranger', handle: 'stranger.test' };
+const WHEN = '2026-08-26T10:00:00Z';
+const item = (author, n) => ({ post: {
+  uri: `at://${author.did}/app.bsky.feed.post/${n}`, cid: `cid${n}`, author,
+  record: { text: `post ${n}`, createdAt: WHEN }, indexedAt: WHEN, likeCount: 1, replyCount: 0, repostCount: 0 } });
+const BOARD = { feed: [item(FRIEND, 'f1'), item(STRANGER, 's1'), item(FRIEND, 'f2'), item(STRANGER, 's2')] };
+const FOLLOWS = { follows: [FRIEND] };
+const FEED = '/f/whats-hot';
+// a returning reader: this device has seen the account before
+const KNOWN_HERE = `localStorage.setItem('forage.accounts', JSON.stringify([{ did: 'did:plc:me', handle: 'me.test' }]));`;
+const STORED_FOLLOWS = `localStorage.setItem('forage.ringscope', 'fol');`;
+
+const open = async (path, { init = [], responses = {} } = {}) => {
+  const s = await scenario('first-visit', {
+    mode: 'bluesky', root: process.env.ROOT, initScripts: [FAKE_SIGNED_IN, ...init],
+    responses: { ...MIX, 'getTimeline': BOARD, 'getFeed': BOARD, 'getFollows': FOLLOWS, ...responses } });
+  await s.page.setViewportSize({ width: 1280, height: 900 });
+  await s.page.goto(`${s.origin}${path}`);
+  await s.page.waitForSelector('.postrow');
+  await s.page.waitForTimeout(500); // the account's settings and the stored ring have landed
+  return s;
+};
+// a row's own post is the one its replies button opens; an earlier link may be its parent
+const ids = (p) => p.evaluate(() => [...document.querySelectorAll('.postrow a.replies')]
+  .map((a) => new URL(a.href).searchParams.get('uri').split('/').pop()).sort());
+const asked = (p, method) => p.evaluate((m) => window.__shimHits
+  .filter((h) => new URL(h.url, location.href).pathname.endsWith(m)).length, method);
+const choose = (p, stop) => p.locator(`.nav [data-ring-pill] [data-scope="${stop}"]`).evaluate((i) => i.click());
+const becomes = async (p, want, why) => {
+  for (let i = 0; i < 30 && String(await ids(p)) !== String(want); i += 1) await p.waitForTimeout(100);
+  assert.deepEqual(await ids(p), want, why);
+};
+
+const ALL = ['f1', 'f2', 's1', 's2'];
+const FOLLOWED = ['f1', 'f2'];
+
+async function theRingMoves() {
+  const s = await open('/f/following');
+  try {
+    assert.deepEqual(await ids(s.page), ALL, 'premise: World shows everyone');
+    await choose(s.page, 'fol');
+    await becomes(s.page, FOLLOWED, 'Follows: the board on screen is the people I follow');
+    await choose(s.page, 'world');
+    await becomes(s.page, ALL, 'and World brings the others back');
+  } finally { await s.close(); }
+
+  // a feed opened by name arrives whole at any ring, so there is nothing to ask again
+  const e = await open(FEED);
+  try {
+    const before = await asked(e.page, 'getFeed');
+    await choose(e.page, 'fol');
+    await e.page.waitForFunction(() => localStorage.getItem('forage.ringscope') === 'fol');
+    await e.page.waitForTimeout(600);
+    assert.deepEqual(await ids(e.page), ALL);
+    assert.equal(await asked(e.page, 'getFeed'), before, 'a board the ring does not touch is not fetched again');
+  } finally { await e.close(); }
+}
+
+// the board is asked for before the session's own answers are in
+async function theAccountArrives() {
+  const r = await open('/f/following', { init: [STORED_FOLLOWS] });
+  try {
+    await becomes(r.page, FOLLOWED, 'the stored ring reaches a board opened before it was applied');
+  } finally { await r.close(); }
+
+  const watch = `new MutationObserver(() => { if (document.body?.innerText.includes('post s1')) window.__sawMuted = true; })
+    .observe(document, { childList: true, subtree: true });`;
+  const m = await open(FEED, { init: [watch, KNOWN_HERE], responses: { 'getMutes': { mutes: [STRANGER] } } });
+  try {
+    await becomes(m.page, FOLLOWED, 'an account I muted is not on a board opened cold');
+    assert.equal(await m.page.evaluate(() => window.__sawMuted ?? false), false, 'and was not there for a moment either');
+    assert.equal(await asked(m.page, 'getFeed'), 1, 'the board waited for the account, so it was asked for once');
+  } finally { await m.close(); }
+
+  const down = await open(FEED, { responses: { 'getMutes': { __status: 502, body: { error: 'UpstreamFailure' } } } });
+  try {
+    assert.deepEqual(await ids(down.page), ALL, 'settings that will not load do not hold the board');
+  } finally { await down.close(); }
+
+  const plain = await open(FEED);
+  try {
+    assert.equal(await asked(plain.page, 'getFeed'), 1, 'an account with nothing to hide costs no second request');
+  } finally { await plain.close(); }
+
+  const mix = await open('/m/home');
+  try {
+    assert.equal(await asked(mix.page, 'getTimeline'), 1, 'nor does it on a mix');
+  } finally { await mix.close(); }
+}
+
+export async function run() {
+  const failures = [];
+  for (const part of [theRingMoves, theAccountArrives]) await part().catch((e) => failures.push(e));
+  if (failures.length) throw new Error(failures.map((e) => e.message).join('\n---\n'));
+}

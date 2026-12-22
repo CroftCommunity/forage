@@ -352,12 +352,18 @@ export async function ensureAuthBoot() { return bootAuth(); }
 // Unlike the ring cache we never drop a rejected promise — the body catches
 // everything itself, so failure is already a settled 'unavailable' state, and
 // re-running boot on every repaint after a metadata failure would hammer it.
+// The account's mutes, blocks and label settings are on their way. A page is filtered as
+// it is fetched, so a board waits for them: asked for sooner it would show what the
+// reader muted, and then be asked for again. Whoever sets this redraws once it clears. A
+// device that knows no account has nobody to wait for, so a guest's board starts at once.
+// Set from the start: the first board is drawn just before the boot is asked for.
+let accountSettling = roster.list().length > 0;
 function bootAuth() {
   if (bootPromise) return bootPromise;
   bootPromise = (async () => {
     try {
       const m = await initSession();
-      if (!m) { manager = 'unavailable'; rerender(); return; }
+      if (!m) { manager = 'unavailable'; accountSettling = false; rerender(); return; }
       manager = m;
       m.onChange(() => rerender());
       // Whether this boot ARRIVED as an OAuth callback, read before anything
@@ -382,6 +388,7 @@ function bootAuth() {
       manager = 'unavailable';
       toast(e.message, 'err'); // vendor drift / metadata failures speak, never blank
     }
+    accountSettling = false;
     rerender();
   })();
   return bootPromise;
@@ -395,6 +402,7 @@ async function adoptSession(s) {
     const r = await fetch(`https://bsky.social/xrpc/com.atproto.repo.describeRepo?repo=${encodeURIComponent(s.did)}`);
     if (r.ok) handle = (await r.json()).handle ?? s.did;
   } catch { /* keep the did */ }
+  accountSettling = true;
   session = { did: s.did, handle, fetchHandler: (p, i) => manager.fetch(p, i) };
   // Following has no creator to put in an address, so the page must know it by
   // name — now, not when the saved feeds land: `/` may be about to return there.
@@ -441,6 +449,8 @@ async function adoptSession(s) {
     await lens.loadPosture();
   } catch (e) {
     toast('Moderation settings could not load — the lens is running unfiltered: ' + e.message, 'err');
+  } finally {
+    accountSettling = false;
   }
 }
 
@@ -879,6 +889,25 @@ function showsOnBoard() {
   const prefs = lang.active();
   const mode = viewMode.active();
   return (p) => lang.matches(p, prefs) && viewMode.ofKind([p], mode).length > 0;
+}
+
+// What decided which posts a page of this kind of board could hold: the account's mutes,
+// blocks and label settings, and the ring, unless the ring leaves this kind alone. A
+// board's record carries it (js/board-cache.js), so a page filtered under other answers
+// is fetched again. Compared by what it SAYS: signing in replaces the posture several
+// times over, and an account with nothing to hide must not pay a request for each. For
+// the same reason the guest's label floor is left out: a page fetched under it can hold
+// too little, never something the reader asked not to see.
+const stamps = new WeakMap(); // a posture is never edited, and a ring can be thousands of accounts
+function filteredBy(kind) {
+  const p = lens.posture();
+  // a people reel is MADE of the ring's members and carries the scope in its key
+  const exempt = kind === 'reel' || (p.ring?.exemptKinds.has(kind) ?? false);
+  const known = stamps.get(p) ?? {};
+  stamps.set(p, known);
+  known[exempt] ??= JSON.stringify([p.mutedWords, [...p.labelPrefs], p.adultEnabled,
+    [...p.mutedDids], [...p.blockedDids], exempt || !p.ring?.members ? null : [...p.ring.members]]);
+  return known[exempt];
 }
 
 // More's memory (plan 2026-12-22, Phase 8), shared by the feed board and the mix.
@@ -1425,7 +1454,11 @@ export function lensFeedView(params) {
   // (While the address is being resolved it is not known yet, even if the Trending
   // panel beside it has just registered the same feed: the answer is on its way.)
   const known = resolving.has(id) ? null : sources.get(id);
-  if (known) return feedBoardView(known, justResolved.get(id));
+  if (known) {
+    const info = justResolved.get(id);
+    if (!accountSettling) justResolved.delete(id); // a board still waiting has not used it
+    return feedBoardView(known, info);
+  }
 
   const host = el('div', {}, skeleton(6));
   const side = el('div', { class: 'side' }, ...lensRail());
@@ -1459,7 +1492,6 @@ function resolveOnce(id, { handle, rkey }) {
     sources.set(id, entry);
     justResolved.set(id, info);
     rerender();
-    justResolved.delete(id);
   }, () => resolving.delete(id));
   return flight;
 }
@@ -1517,7 +1549,9 @@ function feedBoardView(entry, preInfo) {
   // a reel over the scope's people is a different board from the feed's rows,
   // so it remembers itself under its own key (and forgets with the scope)
   const cacheKey = rs ? `${boardCache.keyOf(entry)}:reel:${rs.mode}:${rs.scope}` : boardCache.keyOf(entry);
-  const cached = boardCache.read(cacheKey);
+  const kind = rs ? 'reel' : entry.source.kind;
+  const ring = filteredBy(kind);
+  const cached = boardCache.read(cacheKey, { ring });
   let lastInfo = cached?.info ?? null;
   const fetchPage = (cursor) => (rs ? reelPage(rs, { cursor, title: entry.title }) : lens.feed(entry.source, { title: entry.title, cursor }));
   // read off the RESULT (and kept in the record), never set in a fetch's .then:
@@ -1526,7 +1560,7 @@ function feedBoardView(entry, preInfo) {
   const takeMembers = (r) => { if (rs && Number.isInteger(r?.members)) reelMembers = { total: r.members, pool: r.pool ?? r.members, via: r.via, hydrated: r.hydrated }; };
   reelMembers = cached?.members ?? { total: 0, pool: 0 };
   const remember = () => boardCache.write(cacheKey,
-    { posts: allPosts.slice(), ahead, cursor: nextCursor, info: lastInfo, at: Date.now(), ...(rs ? { members: reelMembers } : {}) });
+    { posts: allPosts.slice(), ahead, cursor: nextCursor, info: lastInfo, at: Date.now(), ring, ...(rs ? { members: reelMembers } : {}) }, { ring: filteredBy(kind) });
   const card = el('div', { class: 'card' });
   const more = moreControl({
     label: () => moreLabel(rs),
@@ -1535,7 +1569,7 @@ function feedBoardView(entry, preInfo) {
     fetchMore: () => paged.tap(),
   });
   const paged = pagedBoard({
-    key: cacheKey, inForce: () => undefined, more, repaint: () => repaint(),
+    key: cacheKey, ring, inForce: () => filteredBy(kind), more, repaint: () => repaint(),
     adopt: (rec) => { allPosts.splice(0, Infinity, ...rec.posts); ahead = rec.ahead ?? []; nextCursor = rec.cursor ?? null; reelMembers = rec.members ?? reelMembers; },
     lookAhead: (rec) => aheadOf(rs, rec, (from, n) => boardBuffer.fill(from, { fetchNext: fetchPage, isShowable: showsOnBoard(), n })),
     fetchTap: async () => {
@@ -1717,20 +1751,22 @@ function feedBoardView(entry, preInfo) {
     main.append(
       el('div', { class: 'row spread wrap' }, el('h1', {}, entry.title)),
       skeleton(6));
-    const flight = boardCache.inflight(cacheKey)
-      || boardCache.track(cacheKey, Promise.all([infoReady(), fetchPage(null)]));
-    flight.then(([info, f]) => {
-      if (info?.hidden) {
-        main.replaceChildren(hiddenFeedState());
-        return;
-      }
-      takeMembers(f);
-      allPosts.push(...f.posts);
-      nextCursor = f.cursor || null;
-      paint(info);
-      remember();
-      paged.schedule();
-    }).catch((e) => main.replaceChildren(emptyState('Lens fetch failed', e.message)));
+    if (!accountSettling) {
+      const flight = boardCache.inflight(cacheKey, { ring })
+        || boardCache.track(cacheKey, Promise.all([infoReady(), fetchPage(null)]), { ring });
+      flight.then(([info, f]) => {
+        if (info?.hidden) {
+          main.replaceChildren(hiddenFeedState());
+          return;
+        }
+        takeMembers(f);
+        allPosts.push(...f.posts);
+        nextCursor = f.cursor || null;
+        paint(info);
+        remember();
+        paged.schedule();
+      }).catch((e) => main.replaceChildren(emptyState('Lens fetch failed', e.message)));
+    }
   }
   // the board's identity travels with the view, so main.js can ask scroll memory
   // where this board was without needing to know what a board is
@@ -1799,10 +1835,8 @@ export function lensMixView(params) {
   const rs = reelScopeFor('mix');
   let reelMembers = { total: 0, pool: 0 };
   const cacheKey = rs ? `mix:${slug}:reel:${rs.mode}:${rs.scope}` : `mix:${slug}`;
-  // The lens makes a new posture when the ring moves and when the account's mutes and
-  // blocks arrive, and shapes every post with it — so it is what a page was fetched
-  // under. A mix is never exempt from the ring (E159).
-  const ring = lens.posture();
+  const kind = rs ? 'reel' : 'mix'; // a mix is never exempt from the ring (E159)
+  const ring = filteredBy(kind);
   // a redraw or a Back shows what was loaded; following a link to the mix asks again
   const cached = ['pop', 'rerender'].includes(navKind()) ? boardCache.read(cacheKey, { ring }) : null;
   // where each source left off; a people reel keeps its one cursor here as { reel }
@@ -1815,7 +1849,7 @@ export function lensMixView(params) {
   const remember = () => boardCache.write(cacheKey, {
     posts: allPosts.slice(), ahead, cursor: cursors, at: Date.now(),
     info: { failures, rowCount: rows.length, members: reelMembers }, ring,
-  }, { ring: lens.posture() });
+  }, { ring: filteredBy(kind) });
   const takeWave = (r) => { // a wave, not a deal of sources: append, keep the one cursor
     allPosts = [...allPosts, ...r.posts];
     cursors = r.cursor ? { reel: r.cursor } : {};
@@ -1860,7 +1894,7 @@ export function lensMixView(params) {
     fetchMore: () => paged.tap(),
   });
   const paged = pagedBoard({
-    key: cacheKey, ring, inForce: () => lens.posture(), more, repaint: () => repaint(),
+    key: cacheKey, ring, inForce: () => filteredBy(kind), more, repaint: () => repaint(),
     adopt: (rec) => {
       allPosts = rec.posts; ahead = rec.ahead ?? []; cursors = rec.cursor ?? {};
       failures = rec.info?.failures ?? failures; reelMembers = rec.info?.members ?? reelMembers;
@@ -1938,7 +1972,7 @@ export function lensMixView(params) {
     rowsReady = readerSubscriptions().then((subs) => { rows = mixesPds.effectiveEnabledRows(session?.did, slug, subs); });
   } else {
     main.append(el('div', { class: 'row spread wrap' }, el('h1', {}, meta.name)), skeleton(6));
-    load();
+    if (!accountSettling) load();
   }
   return { main, side: el('div', { class: 'side' }, ...lensRail()), boardKey: cacheKey };
 }

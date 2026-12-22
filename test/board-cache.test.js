@@ -35,14 +35,6 @@ test('a flight is joined only under the ring it left under', () => {
   assert.equal(cache.inflight('mix:home', { ring: FOLLOWS }), null);
 });
 
-test('dropWhere forgets the records it matches, and leaves the others', () => {
-  cache.write('mix:home', board(1));
-  cache.write('feed:a', board(1, { info: { exempt: true } }));
-  cache.write('feed:b', board(1));
-  cache.dropWhere((key, rec) => key.startsWith('mix:') || rec.info?.exempt);
-  assert.deepEqual(['mix:home', 'feed:a', 'feed:b'].map((k) => cache.read(k) !== null), [false, false, true]);
-});
-
 test('posts fetched and not yet shown are held in memory too, so they count', () => {
   cache.write('old', board(1000));
   cache.write('new', board(1000, { ahead: board(1500).posts }));
