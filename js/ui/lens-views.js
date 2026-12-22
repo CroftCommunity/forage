@@ -11,7 +11,7 @@ import { openMenu } from './menu.js';
 import { postRow, commentNode, vote, focusComment, skeleton, emptyState, toast, reportSheet, whoNode, byline, providerMark as providerMarkNode } from './components.js';
 import * as providerMark from '../provider-mark.js';
 import * as drafts from '../drafts.js';
-import { go, navKind, rerenderNow, replacePath, dispatch } from '../router.js';
+import { go, navKind, rerenderNow, replacePath, dispatch, currentPath } from '../router.js';
 import { appFor } from '../auth/hosts.js';
 import { navTree } from './nav.js';
 import { SCOPES, scopeFor } from '../rings.js';
@@ -148,16 +148,20 @@ export async function startDirectSignIn() {
   return beginSignIn(hostById('bsky').entryway);
 }
 
-// The single door every sign-in goes through: the masthead's direct path, each
-// row of the host sheet, and the any-server handle field. `options` is
+// The single door every sign-in goes through: the masthead's direct path, the
+// sidebar card, each row of the host sheet, and the any-server handle field. It
+// is also where the page being left is written down, so no way of starting a
+// sign-in can forget to (js/signin-return.js). `options` is
 // FORWARDED, never synthesised — an options-less sign-in must not invent a
 // prompt, which is why this branches instead of passing `options` through as
 // undefined and trusting every layer below to keep treating that as absent.
 async function beginSignIn(handle, options) {
+  const from = currentPath(); // where the press happened, whatever the boot wait below allows
   await ensureAuthBoot();
   if (!manager || manager === 'unavailable') {
     return toast('Sign-in is origin-bound — works on forage.fyi and localhost.', 'err');
   }
+  signinReturn.remember(from);
   try { await (options ? manager.signIn(handle, options) : manager.signIn(handle)); }
   catch (e) { toast('Sign-in failed: ' + e.message, 'err'); }
 }
@@ -1152,10 +1156,10 @@ function sessionCard() {
   }
   const id = el('input', { type: 'text', id: 'signin-handle', placeholder: 'you.bsky.social' });
   const btn = el('button', { class: 'btn primary sm' }, 'Sign in with Bluesky');
-  const go = async () => {
+  const go = () => {
     const handle = id.value.trim().replace(/^@+/, '');
     if (!handle) return toast('Enter your handle — for example you.bsky.social.', 'err');
-    try { await manager.signIn(handle); } catch (e) { toast('Sign-in failed: ' + e.message, 'err'); }
+    return beginSignIn(handle);
   };
   btn.addEventListener('click', go);
   id.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });

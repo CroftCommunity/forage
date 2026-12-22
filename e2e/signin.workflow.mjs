@@ -693,6 +693,76 @@ export async function run() {
     await returned.close();
   }
 
+  // --- every way of starting a sign-in writes down the page first ---------
+  // The manager here records what the note said AT THE MOMENT it was called and
+  // then goes nowhere: once the real one runs, the page is gone.
+  const starting = (signedIn) => scenario('first-visit', {
+    initScripts: [`(() => {
+      const session = { did: 'did:plc:starter', signOut: async () => {},
+        fetchHandler: (p, i) => window.fetch('https://bsky.social' + p, i) };
+      const now = ${signedIn} ? session : null;
+      window.__started = [];
+      window.__forageFakeSessionManager = {
+        state: () => (now ? 'signed-in' : 'signed-out'),
+        currentSession: () => now,
+        onChange: () => () => {},
+        async restore() { return now; },
+        async signIn(handle, options) {
+          const note = JSON.parse(sessionStorage.getItem('forage.signinreturn') || 'null');
+          window.__started.push({ handle, options: options || null, path: note && note.path });
+        },
+        async signOut() {},
+        fetch(p, i) { return session.fetchHandler(p, i); },
+      };
+    })();`],
+    responses: {
+      'describeRepo': { handle: 'starter.test' },
+      'getPreferences': { preferences: [] },
+      'getProfile': { did: 'did:plc:starter', handle: 'starter.test' },
+      'listRecords': { records: [] },
+      'getFollows': { follows: [] },
+      'getFollowers': { followers: [] },
+      'getMutes': { mutes: [] }, 'getBlocks': { blocks: [] }, 'getListMutes': { lists: [] }, 'getListBlocks': { lists: [] },
+      'getTrendingTopics': { topics: [] },
+      'getPostThread': fixture('wide-getPostThread'),
+      'getQuotes': { posts: [] },
+      'getAuthorFeed': { feed: [] },
+    },
+  });
+  const startedFrom = async (page, press) => {
+    await page.evaluate(() => { window.__started = []; sessionStorage.removeItem('forage.signinreturn'); });
+    await press();
+    await page.waitForFunction(() => window.__started.length === 1);
+    return page.evaluate(() => window.__started[0].path);
+  };
+  const guest = await starting(false);
+  try {
+    const threadUri = encodeURIComponent(fixture('wide-getPostThread').thread.post.uri);
+    for (const path of ['/trending', `/p?uri=${threadUri}`, '/u/starter.test']) {
+      await guest.page.goto(`${guest.origin}${path}`);
+      const door = guest.page.locator('.masthead [data-signin]');
+      await door.waitFor();
+      assert.equal(await startedFrom(guest.page, () => door.click()), path, `the masthead button on ${path}`);
+      const card = guest.page.locator('[data-signin-card]');
+      await card.waitFor();
+      assert.equal(await startedFrom(guest.page, async () => {
+        await card.locator('input').fill('starter.test');
+        await card.locator('button.primary').click();
+      }), path, `the card's button on ${path}`);
+    }
+  } finally {
+    await guest.close();
+  }
+  const member = await starting(true);
+  try {
+    await member.page.goto(`${member.origin}/me`);
+    const add = member.page.locator('button:has-text("+ Add another account")');
+    await add.waitFor();
+    assert.equal(await startedFrom(member.page, () => add.click()), '/me', 'adding an account from /me');
+  } finally {
+    await member.close();
+  }
+
   // --- Phase B: a callback that produces nothing must SAY so ---------------
   // The defect this whole plan grew out of was SILENT: sign-in redirected,
   // came back, and reported nothing. client.init() returned undefined,
