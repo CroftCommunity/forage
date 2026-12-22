@@ -112,7 +112,9 @@ export async function run() {
       'the sheet is not in the document until something opens it');
 
     // ---- a real click opens it -------------------------------------------
-    await s.page.click('[data-open-auth-sheet]');
+    // From the hero, which opens the sheet at its front. The card's second
+    // button opens it at the handle and has its own case below (Q10).
+    await s.page.click('[data-hero-cta]');
     await s.page.waitForSelector('dialog[data-auth-sheet][open]');
     assert.equal(await open(s.page), true, 'the trigger opens the sheet');
 
@@ -210,8 +212,7 @@ export async function run() {
     mode: 'bluesky', initScripts: [RECORDING], responses: RESPONSES });
   try {
     await t.page.goto(`${t.origin}/`);
-    await t.page.waitForSelector('[data-open-auth-sheet]');
-    await t.page.click('[data-open-auth-sheet]');
+    await t.page.click('[data-hero-cta]');
     await t.page.waitForSelector('dialog[data-auth-sheet][open]');
     await t.page.click(`[data-host-row="${OPEN[0].id}"] [data-host-signin]`);
     assert.deepEqual(await t.page.evaluate(() => window.__signInCalls),
@@ -224,8 +225,7 @@ export async function run() {
     mode: 'bluesky', initScripts: [RECORDING], responses: RESPONSES });
   try {
     await u.page.goto(`${u.origin}/`);
-    await u.page.waitForSelector('[data-open-auth-sheet]');
-    await u.page.click('[data-open-auth-sheet]');
+    await u.page.click('[data-hero-cta]');
     await u.page.waitForSelector('dialog[data-auth-sheet][open]');
     await u.page.click('[data-host-other]');
     // The button that revealed the field must go away. `hidden` is an attribute
@@ -246,13 +246,41 @@ export async function run() {
       const d = document.querySelector('dialog[data-auth-sheet]');
       d.close();
       await new Promise((r) => requestAnimationFrame(r));
-      return document.activeElement?.matches('[data-open-auth-sheet]') ?? false;
+      return document.activeElement?.matches('[data-hero-cta]') ?? false;
     });
     assert.ok(backTo,
       'closing returns focus to the trigger — otherwise a keyboard visitor is dropped at the top of the document');
     assert.deepEqual(await u.shimMisses(), [],
       'the sheet reaches no host outside the fenced list');
   } finally { await u.close(); }
+
+  // ---- from the card: straight to the handle ---------------------------
+  // Owner, 2026-12-22 (Q10): the card's second button already said "another
+  // provider", so the sheet opens on that panel rather than asking again.
+  const c = await scenario('first-visit', {
+    mode: 'bluesky', initScripts: [RECORDING], responses: RESPONSES });
+  try {
+    await c.page.goto(`${c.origin}/trending`);
+    await c.page.click('[data-signin-card] [data-open-auth-sheet]');
+    await c.page.waitForSelector('dialog[data-auth-sheet][open]');
+    const at = await c.page.evaluate(() => ({
+      panel: !!document.querySelector('.sheet-other').getClientRects().length,
+      button: !!document.querySelector('[data-host-other]').getClientRects().length,
+      focused: document.activeElement?.matches('[data-host-other-handle]') ?? false,
+    }));
+    assert.deepEqual(at, { panel: true, button: false, focused: true },
+      'the other-provider panel is open, its button gone, and the handle field has the focus');
+    assert.deepEqual((await rows(c.page, '.sheet-other')).map((r) => [r.id, r.visible]), INVITE.map((h) => [h.id, true]),
+      'the invite-only hosts are on it, on screen');
+    await c.page.keyboard.type('@someone.zio.blue');
+    await c.page.keyboard.press('Enter');
+    assert.deepEqual(await c.page.evaluate(() => window.__signInCalls),
+      [{ handle: 'someone.zio.blue', options: null }], 'type and press Enter: nothing else to find');
+    await c.page.keyboard.press('Escape');
+    await c.page.waitForFunction(() => !document.querySelector('dialog[data-auth-sheet][open]'));
+    assert.ok(await c.page.evaluate(() => document.activeElement?.matches('[data-signin-card] [data-open-auth-sheet]') ?? false),
+      'closing gives the focus back to the card');
+  } finally { await c.close(); }
 
   // ---- signed in, it does not exist ------------------------------------
   const inn = await scenario('first-visit', {

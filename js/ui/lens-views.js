@@ -140,7 +140,7 @@ const rerender = () => rerenderNow();
 // sign-in it is about to restore).
 // 3i (owner: "launch oauth directly"): the masthead control starts the
 // authorize redirect via the ENTRYWAY — bsky.social collects the handle; no
-// local form. The sidebar card keeps the handle-first path.
+// local form. The sidebar card's Bluesky button is this same call.
 export async function startDirectSignIn() {
   // 4k: through the REGISTRY, not a hardcoded string. The masthead keeps the
   // one-tap Bluesky path on purpose (owner, 2026-08-27) — the plural path is
@@ -243,7 +243,8 @@ function authSheet() {
   const panel = el('div', { class: 'sheet-other', hidden: true },
     el('div', { class: 'sheet-list' }, ...otherHosts().map(hostRow)), form);
   const other = el('button', { type: 'button', class: 'btn sm sheet-more', 'data-host-other': '1' }, 'Another provider');
-  other.addEventListener('click', () => { other.hidden = true; panel.hidden = false; handle.focus(); });
+  const showOther = () => { other.hidden = true; panel.hidden = false; handle.focus(); };
+  other.addEventListener('click', showOther);
 
   dialog.append(
     el('div', { class: 'row spread' },
@@ -257,7 +258,7 @@ function authSheet() {
     el('p', { class: 'xs muted' },
       `Forage has no accounts of its own. You sign in with an account from an atmo provider — ${ATMO_GLOSS.charAt(0).toLowerCase()}${ATMO_GLOSS.slice(1)}. Bluesky is one of many, and each sets its own rules.`),
     list, other, panel);
-  return dialog;
+  return { dialog, showOther };
 }
 
 // ---- the emblem hero (plan 2026-08-26-3, Phase D) ------------------------
@@ -300,14 +301,17 @@ function heroCard() {
   return card;
 }
 
-export function openAuthSheet() {
+// `other` opens it at the other-provider panel, for a reader whose press already
+// said that (the sign-in card's second button; owner, 2026-12-22).
+export function openAuthSheet({ other = false } = {}) {
   // Never rendered signed in. Checked here as well as at the trigger, because
   // the trigger is markup and this is the door.
   if (session) return;
-  const dialog = authSheet();
+  const { dialog, showOther } = authSheet();
   dialog.addEventListener('close', () => dialog.remove());
   document.body.append(dialog);
   dialog.showModal();
+  if (other) showOther(); // after showModal, which puts the focus on the first control
 }
 
 // Phase-1 live-proof finding: a click during the session-restore window used to
@@ -1163,15 +1167,13 @@ function sessionCard() {
     return el('div', { class: 'card' }, el('div', { class: 'small' }, 'Finishing sign-in…'),
       el('div', { class: 'xs muted' }, 'Completing the Bluesky authorization redirect.'));
   }
-  const id = el('input', { type: 'text', id: 'signin-handle', placeholder: 'you.bsky.social' });
-  const btn = el('button', { class: 'btn primary sm' }, 'Sign in with Bluesky');
-  const go = () => {
-    const handle = id.value.trim().replace(/^@+/, '');
-    if (!handle) return toast('Enter your handle — for example you.bsky.social.', 'err');
-    return beginSignIn(handle);
-  };
-  btn.addEventListener('click', go);
-  id.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+  // Owner, 2026-12-22: the masthead's button asked for nothing and this one
+  // refused until a handle was typed. A provider start is server-first
+  // (croft-pwa/docs/DESIGN.md, flow rule 5): Bluesky's own page asks who you
+  // are, and a handle is only ever needed for a provider that is not on a list —
+  // which is the second button's sheet, opened at that field.
+  const btn = el('button', { type: 'button', class: 'btn primary sm' }, 'Sign in with Bluesky');
+  btn.addEventListener('click', () => startDirectSignIn());
   // 4l (owner, 2026-08-27): the sheet's entry point lives HERE rather than on
   // the masthead. The masthead keeps the one-tap Bluesky path settled back in
   // 3i ("launch OAuth DIRECTLY"), and reversing that six phases later needed a
@@ -1179,13 +1181,13 @@ function sessionCard() {
   // so a visitor whose server is not Bluesky stops depending on a hero that
   // exists on one page and can be dismissed forever.
   const more = el('button', { type: 'button', class: 'btn sm sheet-open', 'data-open-auth-sheet': '1' },
-    'Use another provider →');
-  more.addEventListener('click', () => openAuthSheet());
+    'Another provider');
+  more.addEventListener('click', () => openAuthSheet({ other: true }));
+  // The words are the owner's, verbatim (2026-12-22).
   return el('div', { class: 'card', 'data-signin-card': '1' },
-    el('h2', {}, 'Sign in with Bluesky'),
+    el('h2', {}, 'Sign in'),
     el('div', { class: 'xs muted', style: 'margin-bottom:6px' },
-      'The official OAuth flow — you authorize on your own server; no credentials touch Forage. Unlocks your saved feeds as Feeds, Following, and search.'),
-    el('div', { class: 'field-row' }, el('label', {}, 'Handle'), id),
+      "You sign in on your atmo provider's own page — your password never touches Forage. Unlocks your saved feeds, Following, and search."),
     el('div', { class: 'row wrap', style: 'gap:6px' }, btn, more));
 }
 

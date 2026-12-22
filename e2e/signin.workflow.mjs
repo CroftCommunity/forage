@@ -213,8 +213,8 @@ export async function run() {
   assert.equal(await page.locator('text=Show anyway').count(), 0, 'no reveal control exists');
   await page.goto(`${s.origin}/`);
 
-  // card path: handle → button → (redirect-in-miniature) → signed-in identity
-  await page.locator('input[placeholder="you.bsky.social"]').fill('wtest.bsky.social');
+  // card path: button → (redirect-in-miniature) → signed-in identity. Nothing to
+  // type first (owner, 2026-12-22): Bluesky's own page asks who you are.
   await page.locator('button:has-text("Sign in with Bluesky")').click();
   await page.waitForSelector('.masthead [data-account="1"][aria-label*="."]', { timeout: 10000 });
 
@@ -755,8 +755,9 @@ export async function run() {
     await page.evaluate(() => { window.__started = []; sessionStorage.removeItem('forage.signinreturn'); });
     await press();
     await page.waitForFunction(() => window.__started.length === 1);
-    return page.evaluate(() => window.__started[0].path);
+    return page.evaluate(() => window.__started[0]);
   };
+  const ENTRYWAY = { handle: 'https://bsky.social', options: null };
   const guest = await starting(false);
   try {
     const threadUri = encodeURIComponent(fixture('wide-getPostThread').thread.post.uri);
@@ -773,13 +774,12 @@ export async function run() {
       await guest.page.goto(`${guest.origin}${path}`);
       const door = guest.page.locator('.masthead [data-signin]');
       await door.waitFor();
-      assert.equal(await startedFrom(guest.page, () => door.click()), path, `the masthead button on ${path}`);
+      assert.deepEqual(await startedFrom(guest.page, () => door.click()), { ...ENTRYWAY, path }, `the masthead button on ${path}`);
       const card = guest.page.locator('[data-signin-card]');
       await card.waitFor();
-      assert.equal(await startedFrom(guest.page, async () => {
-        await card.locator('input').fill('starter.test');
-        await card.locator('button.primary').click();
-      }), path, `the card's button on ${path}`);
+      assert.equal(await card.locator('input').count(), 0, 'the card asks for nothing');
+      assert.deepEqual(await startedFrom(guest.page, () => card.locator('button.primary').click()), { ...ENTRYWAY, path },
+        `the card's button on ${path} does what the masthead's does`);
     }
   } finally {
     await guest.close();
@@ -789,7 +789,7 @@ export async function run() {
     await member.page.goto(`${member.origin}/me`);
     const add = member.page.locator('button:has-text("+ Add another account")');
     await add.waitFor();
-    assert.equal(await startedFrom(member.page, () => add.click()), '/me', 'adding an account from /me');
+    assert.equal((await startedFrom(member.page, () => add.click())).path, '/me', 'adding an account from /me');
   } finally {
     await member.close();
   }
