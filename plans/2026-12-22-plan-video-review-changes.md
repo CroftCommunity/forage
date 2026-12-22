@@ -202,6 +202,17 @@ To be walked one per message before Pass 1.
    eight every time). Noted for later, not this plan: show starter packs at the foot only
    to an account that follows almost nobody.
 
+7. **More — a fixed count chosen on the account page (10 · 25 · 50, default 25), and it
+   works ahead.** (Owner: "A nd fine but it should be prefetching and working ahead I
+   think".) A tap always adds that many, or fewer only when the board has run out; the
+   button is centred, full-width, labelled with the count, shows loading at once, and
+   says when there is no more. First load stays a separate number for now. Working ahead,
+   bounds set by the session and his to override: one page ahead, fetched after each page
+   is shown; not at all when the reader's device asks to save data. With a type filter on,
+   the count means matching posts; the search for them is bounded and shows progress. The
+   uneven-amounts explanation (up to 30 per source across 15 sources, then filtered) is
+   a reading of `js/substrates/lens.js`, **not yet traced** — Phase A traces it.
+
 ## Not in this plan
 
 - vid2claude's own changes (a terminal path, slow frame capture, narration dropped after a
