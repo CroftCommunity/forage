@@ -866,7 +866,6 @@ function boardToolbar(onChange, { timeframes = TIMEFRAMES, refresh = null } = {}
 // The live reel's observer, so a repaint can disconnect it (view modes).
 let reelStop = null;
 
-// One board renderer: applies the window sort and the view mode.
 // What stands under a board: ask for more, wait, hear why not, or learn that this is
 // all of it (owner, 2026-12-22). `data-more-state` is idle, busy, failed or end; a
 // board that has nothing yet has no control. The button is one element from idle to
@@ -897,6 +896,7 @@ function moreControl({ holds, hasMore, fetchMore }) {
   return { node, ask, sync: () => { if (state !== 'busy' && state !== 'failed') settle(); } };
 }
 
+// One board renderer: applies the window sort and the view mode.
 function renderBoard(card, posts, { wholeCorpus = false, reelOrigin = null, onNearEnd = null } = {}) {
   const view = boardView();
   // 3u: the language filter runs BEFORE the window sort, so "Top" ranks what

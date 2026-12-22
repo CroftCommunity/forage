@@ -15,6 +15,7 @@ import { postRow, commentNode, vote, guestGate, focusComment, emptyState, gate, 
 import { densityDial, isCompact } from '../board-density.js';
 import * as cardSize from '../card-size.js';
 import * as pictures from '../pictures.js';
+import * as pageSize from '../page-size.js';
 import * as gifAutoplay from '../gif-autoplay.js';
 import * as clipAutoplay from '../clip-autoplay.js';
 import * as viewMode from '../view-mode.js';
@@ -686,6 +687,8 @@ export function settingsView() {
   // decision 5: pictures shown at once — the grid's ceiling; more is a carousel
   const picNotches = notchGroup({ id: 'pref-pictures', name: 'Pictures shown at once', values: pictures.NOTCHES, active: pictures.active(),
     onPick: (n) => pictures.set(n) });
+  const pageNotches = notchGroup({ id: 'pref-pagesize', name: 'Posts per page', values: pageSize.CHOICES, active: pageSize.active(),
+    onPick: (n) => pageSize.set(n) });
   // a radiogroup is not labelable, so each label names its group by id, not `for`
   const notchRow = (id, label, group, hint) => el('div', { class: 'field-row' }, el('label', { id: `${id}-label` }, label),
     el('span', {}, group, el('span', { class: 'xs muted', style: 'margin-left:8px' }, hint)));
@@ -771,6 +774,7 @@ export function settingsView() {
   const themeCard = el('div', { class: 'card' },
     fieldRow('Skin', skinSel),
     notchRow('pref-cardsize', 'Card size', sizeNotches, 'how much room a post takes — 1 is small, 4 is the full picture'),
+    notchRow('pref-pagesize', 'Posts per page', pageNotches, 'how many posts More adds at the foot of a board'),
     notchRow('pref-pictures', 'Pictures shown at once', picNotches, 'up to this many side by side; more become a carousel'),
     el('div', { class: 'field-row' }, el('label', { for: 'pref-rail' }, 'Side panel'),
       el('span', {}, railBox, el('span', { class: 'xs muted', style: 'margin-left:8px' }, 'the right-hand column; off, the posts take the middle'))),

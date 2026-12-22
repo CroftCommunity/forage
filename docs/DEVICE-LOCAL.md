@@ -46,6 +46,7 @@ default.
 | `forage.mixes` | localStorage | the device half of the reader's mixes | `record` | `fyi.forage.mix` — publishing MOVES a mix out of the device (mixes-pds.js); the two halves are disjoint by design |
 | `forage.mixes.pds` | localStorage | the last read of the account's mix records | `cache` | display only; the repo is the set (plan mixes-on-the-pds) |
 | `forage.mode` | localStorage | what the app IS on this domain — memory or bluesky | `device` | the population axis is a property of the deployment and the device, not of the account |
+| `forage.pagesize` | localStorage | how many posts More adds: 10, 25 or 50 | `undecided` | a reading preference; E160 (the preferences-record batch) |
 | `forage.pds-walker` | IndexedDB | rev-gated snapshots of the reader's follow graph read from the data servers (the beta) | `cache` | a warm start for the next walk; the graph itself lives in the accounts' repos |
 | `forage.pictures` | localStorage | how many pictures a post shows before folding into a carousel | `undecided` | a reading preference; E160 (the preferences-record batch) |
 | `forage.providermark` | localStorage | the atmo-provider mark beside handles, on or off | `undecided` | a reading preference; E160 (the preferences-record batch) |

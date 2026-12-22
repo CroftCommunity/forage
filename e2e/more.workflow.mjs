@@ -128,6 +128,22 @@ async function oneOfTwo() {
   } finally { await s.close(); }
 }
 
+// How many More adds is the reader's to choose, on the account page.
+async function choice() {
+  const s = await open('mix');
+  try {
+    const { page: p } = s;
+    await p.goto(`${s.origin}/me`);
+    const group = p.locator('#pref-pagesize');
+    await group.waitFor({ timeout: 5000 }).catch(() => assert.fail('the account page has a row for how many posts More adds'));
+    assert.deepEqual(await group.locator('button').allTextContents(), ['10', '25', '50']);
+    assert.equal(await group.locator('[aria-checked="true"]').textContent(), '25', '25 unless chosen');
+    await group.locator('button', { hasText: '10' }).click();
+    assert.equal(await group.locator('[aria-checked="true"]').textContent(), '10');
+    assert.equal(await p.evaluate(() => localStorage.getItem('forage.pagesize')), '10');
+  } finally { await s.close(); }
+}
+
 async function shape() {
   const s = await open('feed');
   try {
@@ -148,5 +164,6 @@ async function shape() {
 export async function run() {
   for (const name of Object.keys(BOARDS)) await control(name);
   await oneOfTwo();
+  await choice();
   await shape();
 }
