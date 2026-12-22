@@ -352,12 +352,18 @@ export async function ensureAuthBoot() { return bootAuth(); }
 // Unlike the ring cache we never drop a rejected promise — the body catches
 // everything itself, so failure is already a settled 'unavailable' state, and
 // re-running boot on every repaint after a metadata failure would hammer it.
+// The account's mutes, blocks and label settings are on their way. A page is filtered as
+// it is fetched, so a board waits for them: asked for sooner it would show what the
+// reader muted, and then be asked for again. Whoever sets this redraws once it clears. A
+// device that knows no account has nobody to wait for, so a guest's board starts at once.
+// Set from the start: the first board is drawn just before the boot is asked for.
+let accountSettling = roster.list().length > 0;
 function bootAuth() {
   if (bootPromise) return bootPromise;
   bootPromise = (async () => {
     try {
       const m = await initSession();
-      if (!m) { manager = 'unavailable'; rerender(); return; }
+      if (!m) { manager = 'unavailable'; accountSettling = false; rerender(); return; }
       manager = m;
       m.onChange(() => rerender());
       // Whether this boot ARRIVED as an OAuth callback, read before anything
@@ -382,6 +388,7 @@ function bootAuth() {
       manager = 'unavailable';
       toast(e.message, 'err'); // vendor drift / metadata failures speak, never blank
     }
+    accountSettling = false;
     rerender();
   })();
   return bootPromise;
@@ -395,6 +402,7 @@ async function adoptSession(s) {
     const r = await fetch(`https://bsky.social/xrpc/com.atproto.repo.describeRepo?repo=${encodeURIComponent(s.did)}`);
     if (r.ok) handle = (await r.json()).handle ?? s.did;
   } catch { /* keep the did */ }
+  accountSettling = true;
   session = { did: s.did, handle, fetchHandler: (p, i) => manager.fetch(p, i) };
   // Following has no creator to put in an address, so the page must know it by
   // name — now, not when the saved feeds land: `/` may be about to return there.
@@ -441,6 +449,8 @@ async function adoptSession(s) {
     await lens.loadPosture();
   } catch (e) {
     toast('Moderation settings could not load — the lens is running unfiltered: ' + e.message, 'err');
+  } finally {
+    accountSettling = false;
   }
 }
 
@@ -838,7 +848,15 @@ const THREAD_WINDOW_MS = { day: 86400e3, week: 6048e5, month: 2592e6, year: 3153
 // `refresh` is the board's refresh control (feed-position D9/D13), passed in
 // rather than built here because the BOARD owns the check and the pending
 // list — the bar only gives it its outboard slot.
-function boardToolbar(onChange, { timeframes = TIMEFRAMES, refresh = null } = {}) {
+// The ring this board is narrowed to, in the pill's own word — nothing at World, on a
+// kind of board the ring leaves whole, or while the ring is still being read.
+function ringName(kind) {
+  const ring = lens.posture().ring;
+  if (!ring?.members || ring.exemptKinds.has(kind)) return null;
+  return el('span', { class: 'chip', 'data-board-ring': '1', title: 'Your ring: only posts by these people are here' }, scopeFor(ringScope.scope()).pill);
+}
+
+function boardToolbar(onChange, { kind, timeframes = TIMEFRAMES, refresh = null } = {}) {
   boardTimeframe = nearestTimeframe(boardTimeframe, timeframes);
   // Phase 11c: the same bar the memory board has. Sorts the LOADED posts —
   // the feed itself is ranked by its generator (DL-010); Hot is engagement
@@ -857,7 +875,7 @@ function boardToolbar(onChange, { timeframes = TIMEFRAMES, refresh = null } = {}
     // feed-position D13: refresh sits OUTBOARD of the two display dials. It
     // acts on content where they act on presentation, and the outermost slot
     // is the one a thumb reaches — so it is last, at the column's right edge.
-    extra: [el('span', { class: 'grow' }), densityDial(el, () => onChange()), cardSizeDial(el),
+    extra: [ringName(kind), el('span', { class: 'grow' }), densityDial(el, () => onChange()), cardSizeDial(el),
       ...(refresh ? [refresh.live, refresh.node] : [])],
   }));
   drawBar();
@@ -879,6 +897,25 @@ function showsOnBoard() {
   const prefs = lang.active();
   const mode = viewMode.active();
   return (p) => lang.matches(p, prefs) && viewMode.ofKind([p], mode).length > 0;
+}
+
+// What decided which posts a page of this kind of board could hold: the account's mutes,
+// blocks and label settings, and the ring, unless the ring leaves this kind alone. A
+// board's record carries it (js/board-cache.js), so a page filtered under other answers
+// is fetched again. Compared by what it SAYS: signing in replaces the posture several
+// times over, and an account with nothing to hide must not pay a request for each. For
+// the same reason the guest's label floor is left out: a page fetched under it can hold
+// too little, never something the reader asked not to see.
+const stamps = new WeakMap(); // a posture is never edited, and a ring can be thousands of accounts
+function filteredBy(kind) {
+  const p = lens.posture();
+  // a people reel is MADE of the ring's members and carries the scope in its key
+  const exempt = kind === 'reel' || (p.ring?.exemptKinds.has(kind) ?? false);
+  const known = stamps.get(p) ?? {};
+  stamps.set(p, known);
+  known[exempt] ??= JSON.stringify([p.mutedWords, [...p.labelPrefs], p.adultEnabled,
+    [...p.mutedDids], [...p.blockedDids], exempt || !p.ring?.members ? null : [...p.ring.members]]);
+  return known[exempt];
 }
 
 // More's memory (plan 2026-12-22, Phase 8), shared by the feed board and the mix.
@@ -977,6 +1014,8 @@ function moreControl({ holds, hasMore, fetchMore, label }) {
   return { node, ask, sync: () => { if (state !== 'busy' && state !== 'failed') settle(); } };
 }
 
+const langHiddenWords = (n, what, prefs) => `${n} ${what}${n === 1 ? '' : 's'} hidden by your content languages (${prefs.join(', ')}). `;
+
 // One board renderer: applies the window sort and the view mode.
 function renderBoard(card, posts, { wholeCorpus = false, reelOrigin = null, onNearEnd = null } = {}) {
   const view = boardView();
@@ -1073,8 +1112,7 @@ function renderBoard(card, posts, { wholeCorpus = false, reelOrigin = null, onNe
   card.replaceChildren(...ordered.map((p) => lensRow(p, view)));
   if (hidden > 0) {
     card.append(el('div', { class: 'xs muted', style: 'padding:6px', 'data-lang-hidden': String(hidden) },
-      `${hidden} post${hidden === 1 ? '' : 's'} hidden by your content languages (${prefs.join(', ')}). `,
-      el('a', { href: '/me' }, 'change that ›')));
+      langHiddenWords(hidden, 'post', prefs), el('a', { href: '/me' }, 'change that ›')));
   }
   // v11: the second clause was `boardSort === 'top' && boardTimeframe !== 'all'`,
   // which the first already covers — it read as though "all time" were exempt
@@ -1214,35 +1252,11 @@ function langChip(p) {
 //
 // feed-index Phase 4 (owner, 2026-09-04: "a couple of user choosable panels …
 // by default it's trending 'jumpstarts'"): the rail is the reader's ORDERED
-// LIST of panels (js/rail.js) — Popular jumpstarts first by default, then
-// Trending, then the sign-in card for a guest. A view that draws Trending in
-// its own column still passes trending: false and that panel steps aside.
+// LIST of panels (js/rail.js) — the sign-in card for a guest, then Trending. A view
+// that draws Trending in its own column passes trending: false and it steps aside.
 function lensRail({ trending = true } = {}) {
-  const draw = { jumpstarts: () => jumpstartsRail(), trending: () => (trending ? trendingRail() : null), signin: () => (session ? null : sessionCard()) };
+  const draw = { trending: () => (trending ? trendingRail() : null), signin: () => (session ? null : sessionCard()) };
   return rail.panels().map((id) => draw[id]?.()).filter(Boolean);
-}
-
-// feed-index Phase 4: Popular jumpstarts — the index's top rows by band,
-// from memory, no request. Popular, not trending (D6). Says whose index.
-function jumpstartsRail() {
-  const box = el('div', { class: 'card', 'data-rail-jumpstarts': '1' });
-  const draw = () => {
-    const s = indexStore.status();
-    const rows = lens.indexJumpstarts(indexStore.jumpstarts(), indexStore)
-      .sort((a, b) => (b.band - a.band) || (b.members - a.members) || a.name.localeCompare(b.name)).slice(0, 8);
-    box.replaceChildren(
-      el('h2', {}, 'Popular jumpstarts'),
-      el('div', { class: 'xs muted', style: 'margin-bottom:6px' }, s.status === 'loading' ? 'Loading the index…'
-        : rows.length ? `The most-joined in ${s.status === 'mine' ? 'your' : 'the'} index. A jumpstart is what the network calls a starter pack.`
-        : `Nothing to show.${indexStatusWords()}`),
-      ...rows.map((j) => el('div', { class: 'row spread', style: 'gap:8px;min-height:44px;align-items:center' },
-        el('a', { class: 'small', href: jumpstartPath(j), 'data-rail-jumpstart': j.uri, style: 'min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }, j.name),
-        el('span', { class: 'xs muted', style: 'flex:none' }, `${j.members} · ${bandWord[j.band] || '?'}`))),
-      rows.length ? el('div', { style: 'margin-top:8px' }, el('a', { class: 'small', href: '/jumpstarts', 'data-see-all': 'jumpstarts' }, 'Browse jumpstarts →')) : null);
-  };
-  draw();
-  if (indexStore.status().status === 'loading') indexStore.ready().then(draw);
-  return box;
 }
 
 function sessionCard() {
@@ -1327,7 +1341,7 @@ export function lensNav(current) {
     ensureSavedFeeds().then((feeds) => {
       if (!session) return;
       host.replaceChildren(navTree({ el, session, current, tags: effectiveTags(session?.did), mixes: mixesNow(),
-        feeds: feeds.map((f) => ({ slug: f.slug, title: f.title,
+        feeds: feeds.map((f) => ({ slug: f.slug, title: f.title, maker: f.creator,
           href: feedPath({ creator: f.creator, rkey: f.slug }) || `/f/${f.slug}` })) }));
     }).catch(() => { /* the nav keeps the curated rows rather than emptying */ });
   }
@@ -1425,7 +1439,11 @@ export function lensFeedView(params) {
   // (While the address is being resolved it is not known yet, even if the Trending
   // panel beside it has just registered the same feed: the answer is on its way.)
   const known = resolving.has(id) ? null : sources.get(id);
-  if (known) return feedBoardView(known, justResolved.get(id));
+  if (known) {
+    const info = justResolved.get(id);
+    if (!accountSettling) justResolved.delete(id); // a board still waiting has not used it
+    return feedBoardView(known, info);
+  }
 
   const host = el('div', {}, skeleton(6));
   const side = el('div', { class: 'side' }, ...lensRail());
@@ -1459,7 +1477,6 @@ function resolveOnce(id, { handle, rkey }) {
     sources.set(id, entry);
     justResolved.set(id, info);
     rerender();
-    justResolved.delete(id);
   }, () => resolving.delete(id));
   return flight;
 }
@@ -1517,7 +1534,9 @@ function feedBoardView(entry, preInfo) {
   // a reel over the scope's people is a different board from the feed's rows,
   // so it remembers itself under its own key (and forgets with the scope)
   const cacheKey = rs ? `${boardCache.keyOf(entry)}:reel:${rs.mode}:${rs.scope}` : boardCache.keyOf(entry);
-  const cached = boardCache.read(cacheKey);
+  const kind = rs ? 'reel' : entry.source.kind;
+  const ring = filteredBy(kind);
+  const cached = boardCache.read(cacheKey, { ring });
   let lastInfo = cached?.info ?? null;
   const fetchPage = (cursor) => (rs ? reelPage(rs, { cursor, title: entry.title }) : lens.feed(entry.source, { title: entry.title, cursor }));
   // read off the RESULT (and kept in the record), never set in a fetch's .then:
@@ -1526,7 +1545,7 @@ function feedBoardView(entry, preInfo) {
   const takeMembers = (r) => { if (rs && Number.isInteger(r?.members)) reelMembers = { total: r.members, pool: r.pool ?? r.members, via: r.via, hydrated: r.hydrated }; };
   reelMembers = cached?.members ?? { total: 0, pool: 0 };
   const remember = () => boardCache.write(cacheKey,
-    { posts: allPosts.slice(), ahead, cursor: nextCursor, info: lastInfo, at: Date.now(), ...(rs ? { members: reelMembers } : {}) });
+    { posts: allPosts.slice(), ahead, cursor: nextCursor, info: lastInfo, at: Date.now(), ring, ...(rs ? { members: reelMembers } : {}) }, { ring: filteredBy(kind) });
   const card = el('div', { class: 'card' });
   const more = moreControl({
     label: () => moreLabel(rs),
@@ -1535,7 +1554,7 @@ function feedBoardView(entry, preInfo) {
     fetchMore: () => paged.tap(),
   });
   const paged = pagedBoard({
-    key: cacheKey, inForce: () => undefined, more, repaint: () => repaint(),
+    key: cacheKey, ring, inForce: () => filteredBy(kind), more, repaint: () => repaint(),
     adopt: (rec) => { allPosts.splice(0, Infinity, ...rec.posts); ahead = rec.ahead ?? []; nextCursor = rec.cursor ?? null; reelMembers = rec.members ?? reelMembers; },
     lookAhead: (rec) => aheadOf(rs, rec, (from, n) => boardBuffer.fill(from, { fetchNext: fetchPage, isShowable: showsOnBoard(), n })),
     fetchTap: async () => {
@@ -1678,7 +1697,7 @@ function feedBoardView(entry, preInfo) {
         el('h1', {}, lastInfo?.title || entry.title)), // the DL chips are gone (feed-row v4)
       headerHost,
       // this board widens by walking, so it offers what a walk can tell apart
-      boardToolbar(() => { repaint(); deepen(); }, { timeframes: WALK_TIMEFRAMES, refresh }),
+      boardToolbar(() => { repaint(); deepen(); }, { kind, timeframes: WALK_TIMEFRAMES, refresh }),
       allPosts.length ? card : emptyState('Nothing here', 'This source returned no posts.'),
       deepNote,
       more.node);
@@ -1717,20 +1736,22 @@ function feedBoardView(entry, preInfo) {
     main.append(
       el('div', { class: 'row spread wrap' }, el('h1', {}, entry.title)),
       skeleton(6));
-    const flight = boardCache.inflight(cacheKey)
-      || boardCache.track(cacheKey, Promise.all([infoReady(), fetchPage(null)]));
-    flight.then(([info, f]) => {
-      if (info?.hidden) {
-        main.replaceChildren(hiddenFeedState());
-        return;
-      }
-      takeMembers(f);
-      allPosts.push(...f.posts);
-      nextCursor = f.cursor || null;
-      paint(info);
-      remember();
-      paged.schedule();
-    }).catch((e) => main.replaceChildren(emptyState('Lens fetch failed', e.message)));
+    if (!accountSettling) {
+      const flight = boardCache.inflight(cacheKey, { ring })
+        || boardCache.track(cacheKey, Promise.all([infoReady(), fetchPage(null)]), { ring });
+      flight.then(([info, f]) => {
+        if (info?.hidden) {
+          main.replaceChildren(hiddenFeedState());
+          return;
+        }
+        takeMembers(f);
+        allPosts.push(...f.posts);
+        nextCursor = f.cursor || null;
+        paint(info);
+        remember();
+        paged.schedule();
+      }).catch((e) => main.replaceChildren(emptyState('Lens fetch failed', e.message)));
+    }
   }
   // the board's identity travels with the view, so main.js can ask scroll memory
   // where this board was without needing to know what a board is
@@ -1799,10 +1820,8 @@ export function lensMixView(params) {
   const rs = reelScopeFor('mix');
   let reelMembers = { total: 0, pool: 0 };
   const cacheKey = rs ? `mix:${slug}:reel:${rs.mode}:${rs.scope}` : `mix:${slug}`;
-  // The lens makes a new posture when the ring moves and when the account's mutes and
-  // blocks arrive, and shapes every post with it — so it is what a page was fetched
-  // under. A mix is never exempt from the ring (E159).
-  const ring = lens.posture();
+  const kind = rs ? 'reel' : 'mix'; // a mix is never exempt from the ring (E159)
+  const ring = filteredBy(kind);
   // a redraw or a Back shows what was loaded; following a link to the mix asks again
   const cached = ['pop', 'rerender'].includes(navKind()) ? boardCache.read(cacheKey, { ring }) : null;
   // where each source left off; a people reel keeps its one cursor here as { reel }
@@ -1815,7 +1834,7 @@ export function lensMixView(params) {
   const remember = () => boardCache.write(cacheKey, {
     posts: allPosts.slice(), ahead, cursor: cursors, at: Date.now(),
     info: { failures, rowCount: rows.length, members: reelMembers }, ring,
-  }, { ring: lens.posture() });
+  }, { ring: filteredBy(kind) });
   const takeWave = (r) => { // a wave, not a deal of sources: append, keep the one cursor
     allPosts = [...allPosts, ...r.posts];
     cursors = r.cursor ? { reel: r.cursor } : {};
@@ -1860,7 +1879,7 @@ export function lensMixView(params) {
     fetchMore: () => paged.tap(),
   });
   const paged = pagedBoard({
-    key: cacheKey, ring, inForce: () => lens.posture(), more, repaint: () => repaint(),
+    key: cacheKey, ring, inForce: () => filteredBy(kind), more, repaint: () => repaint(),
     adopt: (rec) => {
       allPosts = rec.posts; ahead = rec.ahead ?? []; cursors = rec.cursor ?? {};
       failures = rec.info?.failures ?? failures; reelMembers = rec.info?.members ?? reelMembers;
@@ -1897,7 +1916,7 @@ export function lensMixView(params) {
     main.replaceChildren(
       el('div', { class: 'row spread wrap' }, el('h1', {}, meta.name),
         el('a', { class: 'btn sm', href: `/mixes/${encodeURIComponent(slug)}` }, 'Tune this mix')),
-      boardToolbar(() => repaint()),
+      boardToolbar(() => repaint(), { kind }),
       infoHost,
       allPosts.length ? card : emptyState('Nothing came back', 'Every source in this mix answered with nothing, or did not answer.'),
       more.node);
@@ -1938,7 +1957,7 @@ export function lensMixView(params) {
     rowsReady = readerSubscriptions().then((subs) => { rows = mixesPds.effectiveEnabledRows(session?.did, slug, subs); });
   } else {
     main.append(el('div', { class: 'row spread wrap' }, el('h1', {}, meta.name)), skeleton(6));
-    load();
+    if (!accountSettling) load();
   }
   return { main, side: el('div', { class: 'side' }, ...lensRail()), boardKey: cacheKey };
 }
@@ -2834,7 +2853,7 @@ export function lensUserView(params) {
       // because on a quiet account one page of 30 spans years and each of them
       // filters it differently — the case that is degenerate on a fast feed is
       // the live one here. What it cannot do is widen, and the board says so.
-      main.replaceChildren(profileHeader(p, followButton(p)), boardToolbar(repaint),
+      main.replaceChildren(profileHeader(p, followButton(p)), boardToolbar(repaint, { kind: 'author' }),
         board.posts.length ? card : emptyState('No posts', 'Nothing here yet.'));
       repaint();
     })
@@ -3256,11 +3275,16 @@ export function lensJumpstartsView() {
   };
   const paint = () => {
     const base = query ? lens.indexJumpstarts(indexStore.search(query).jumpstarts, indexStore) : corpus;
-    const shown = [...base].filter((j) => !creator || j.creator === creator).sort(SORTS[sort]);
+    const asked = [...base].filter((j) => !creator || j.creator === creator);
+    // a pack that declares a language honours the reader's; one that declares none is shown
+    const prefs = lang.active();
+    const shown = asked.filter((j) => lang.matches({ langs: j.lang ? [j.lang] : [] }, prefs)).sort(SORTS[sort]);
+    const hidden = asked.length - shown.length;
     results.replaceChildren(...(shown.length ? shown.map(card)
-      : [emptyState('No jumpstarts found', query ? 'Nothing in the index matched that.' : 'The index has no jumpstarts to show.' + indexStatusWords())]));
+      : [emptyState('No jumpstarts found', hidden ? 'What there is declares a language you have not chosen.' : query ? 'Nothing in the index matched that.' : 'The index has no jumpstarts to show.' + indexStatusWords())]));
     countLine.replaceChildren(`${shown.length} of ${corpus.length} jumpstarts in the index${query ? ` matching “${query}”` : ''}` +
-      ` — ordered by ${sort === 'popular' ? 'how many people joined, in bands' : sort}.${indexStatusWords()}`);
+      ` — ordered by ${sort === 'popular' ? 'how many people joined, in bands' : sort}.${indexStatusWords()}`,
+      hidden ? el('div', { 'data-lang-hidden': String(hidden) }, langHiddenWords(hidden, 'pack', prefs), el('a', { href: '/me' }, 'change that ›')) : '');
   };
   const buildControls = () => {
     const sortSel = el('select', { 'data-jumpstart-sort': '1', class: 'pillsel', 'aria-label': 'Order' },
@@ -4101,7 +4125,7 @@ export function lensHashtagView(params) {
             // the one board with a REAL window: searchPosts takes since/until
             // server-side, so all five rungs are five different queries over
             // the whole corpus rather than five names for one page (4e)
-            boardToolbar(() => load(false), { timeframes: TIMEFRAMES }),
+            boardToolbar(() => load(false), { kind: 'hashtag', timeframes: TIMEFRAMES }),
             board.posts.length ? card : emptyState('A quiet tag', `No recent posts carry #${tag}.`),
             note);
         }

@@ -8,19 +8,17 @@
 // feed-index Phase 4 (plan 2026-09-08, owner 2026-09-04: "the right side can
 // be a couple of user choosable panels … by default it's trending
 // 'jumpstarts'"): the word grew into an ORDERED LIST of panel ids. The shell
-// still reads on|off (shellWord); the views read panels(). Popular jumpstarts
-// is first by default — popular, never "trending": 52 packs in 145k had any
-// weekly joins (D6), so a trending panel would be an empty one. The legacy
-// words keep their meaning: 'off' is off, 'on' is the default order.
+// still reads on|off (shellWord); the views read panels(). The legacy words
+// keep their meaning: 'off' is off, 'on' is the default order. That starter-pack
+// panel was retired 2026-12-22 (owner): the foot of a board is Trending.
 
 export const KEY = 'forage.rail';
 
 // The guest's sign-in card stays FIRST (board-cards decision 6: "the door,
 // then trending" — guest-surface.workflow.mjs holds it); it draws nothing
-// for a signed-in reader, so for them Popular jumpstarts leads.
+// for a signed-in reader, so for them Trending is all of it.
 export const PANELS = Object.freeze([
   { id: 'signin', label: 'Sign in', blurb: 'the sign-in card, shown only while you are signed out' },
-  { id: 'jumpstarts', label: 'Popular jumpstarts', blurb: 'the most-joined jumpstarts in the index' },
   { id: 'trending', label: 'Trending', blurb: 'what the network says is hot right now' },
 ]);
 export const DEFAULT_PANELS = Object.freeze(PANELS.map((p) => p.id));
@@ -37,7 +35,11 @@ function read() {
   if (raw === 'off') return [];
   try {
     const v = JSON.parse(raw);
-    if (v && Array.isArray(v.panels)) return v.panels.filter((id) => KNOWN.has(id));
+    if (v && Array.isArray(v.panels)) {
+      const kept = v.panels.filter((id) => KNOWN.has(id));
+      // a choice made only of panels since retired is not a choice of none
+      return kept.length || !v.panels.length ? kept : null;
+    }
   } catch { /* fall through */ }
   if (!warned.has(raw)) { warned.add(raw); console.warn(`forage: rail ${JSON.stringify(raw)} is not on, off, or a panel list; reading as the default`); }
   return null;

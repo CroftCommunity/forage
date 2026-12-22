@@ -216,6 +216,114 @@
       "height": 900,
       "baseline": "forage@1235090",
       "population": "lens:mock-board, signed out, a second page added"
+    },
+    {
+      "file": "ring-board.phone.current.png",
+      "route": "ring-board",
+      "viewport": "phone",
+      "width": 390,
+      "height": 844,
+      "baseline": "forage@06df284",
+      "population": "lens:mock-mix, signed in, ring at Follows, a saved feed named Mutuals"
+    },
+    {
+      "file": "ring-drawer.phone.current.png",
+      "route": "ring-drawer",
+      "viewport": "phone",
+      "width": 390,
+      "height": 844,
+      "baseline": "forage@06df284",
+      "population": "lens:mock-mix, signed in, ring at Follows, a saved feed named Mutuals"
+    },
+    {
+      "file": "board-foot.phone.current.png",
+      "route": "board-foot",
+      "viewport": "phone",
+      "width": 390,
+      "height": 844,
+      "baseline": "forage@06df284",
+      "population": "lens:mock-mix, signed in, ring at Follows, a saved feed named Mutuals"
+    },
+    {
+      "file": "ring-board.desktop.current.png",
+      "route": "ring-board",
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 900,
+      "baseline": "forage@06df284",
+      "population": "lens:mock-mix, signed in, ring at Follows, a saved feed named Mutuals"
+    },
+    {
+      "file": "ring-drawer.desktop.current.png",
+      "route": "ring-drawer",
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 900,
+      "baseline": "forage@06df284",
+      "population": "lens:mock-mix, signed in, ring at Follows, a saved feed named Mutuals"
+    },
+    {
+      "file": "board-foot.desktop.current.png",
+      "route": "board-foot",
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 900,
+      "baseline": "forage@06df284",
+      "population": "lens:mock-mix, signed in, ring at Follows, a saved feed named Mutuals"
+    },
+    {
+      "file": "ring-board.phone.proposed.png",
+      "route": "ring-board",
+      "viewport": "phone",
+      "width": 390,
+      "height": 844,
+      "baseline": "forage@ba8df9b",
+      "population": "lens:mock-mix, signed in, ring at Follows, a saved feed named Mutuals"
+    },
+    {
+      "file": "ring-drawer.phone.proposed.png",
+      "route": "ring-drawer",
+      "viewport": "phone",
+      "width": 390,
+      "height": 844,
+      "baseline": "forage@ba8df9b",
+      "population": "lens:mock-mix, signed in, ring at Follows, a saved feed named Mutuals"
+    },
+    {
+      "file": "board-foot.phone.proposed.png",
+      "route": "board-foot",
+      "viewport": "phone",
+      "width": 390,
+      "height": 844,
+      "baseline": "forage@ba8df9b",
+      "population": "lens:mock-mix, signed in, ring at Follows, a saved feed named Mutuals"
+    },
+    {
+      "file": "ring-board.desktop.proposed.png",
+      "route": "ring-board",
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 900,
+      "baseline": "forage@ba8df9b",
+      "population": "lens:mock-mix, signed in, ring at Follows, a saved feed named Mutuals"
+    },
+    {
+      "file": "ring-drawer.desktop.proposed.png",
+      "route": "ring-drawer",
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 900,
+      "baseline": "forage@ba8df9b",
+      "population": "lens:mock-mix, signed in, ring at Follows, a saved feed named Mutuals"
+    },
+    {
+      "file": "board-foot.desktop.proposed.png",
+      "route": "board-foot",
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 900,
+      "baseline": "forage@ba8df9b",
+      "population": "lens:mock-mix, signed in, ring at Follows, a saved feed named Mutuals"
     }
   ]
 }

@@ -11,9 +11,8 @@
 //
 // WHAT THE REEL PROMISES. No control of its own to leave: the View dropdown
 // in the top bar is on screen over every frame (D7, owner 2026-09-21), and a
-// second control for one job is the shape the nav strip died of. A count line
-// that says how many of the LOADED posts
-// are frames, the same honesty as a window sort. An observer that marks the
+// second control for one job is the shape the nav strip died of. A line saying
+// where the frames came from, when it was not the board itself. An observer that marks the
 // frame on screen active and rests the others; what "active" does (play a
 // clip, or nothing) is the caller's, through the injected observe(), and the
 // browser tier holds it (e2e/view-modes.workflow.mjs). Nothing here fetches:
@@ -41,8 +40,6 @@ export function viewportObserver(items, onActive) {
   return () => io.disconnect();
 }
 
-const noun = (mode, n) => (mode === 'clip' ? (n === 1 ? 'clip' : 'clips') : (n === 1 ? 'picture post' : 'picture posts'));
-
 // `activate(post, item)` runs when a frame becomes the one on screen and
 // `rest(post, item)` when it stops being — the caller decides what that means
 // (mount a muted player, pause one). `origin` names where the frames came from
@@ -53,24 +50,24 @@ export function reel({ el, posts, mode, media, row, observe = viewportObserver, 
   if (!m || mode === 'forum') throw new Error(`reel: ${mode} is not a reel mode`);
   const frames = ofKind(posts, mode);
 
-  const loaded = `${posts.length} loaded post${posts.length === 1 ? '' : 's'}`;
-  const count = el('span', { class: 'xs reel-count' },
-    origin ? `${frames.length} ${noun(mode, frames.length)} ${origin} · ${loaded}`
-      : `${frames.length} ${noun(mode, frames.length)} of ${loaded}`);
-  const bar = el('div', { class: 'reel-bar' }, count);
+  // How many frames of how many posts is ours to look into, not a reader's to read over
+  // the picture (owner, 2026-12-22): attributes. Where the frames came from is said.
+  const attrs = { class: 'reel', 'data-reel': mode, 'data-reel-frames': String(frames.length), 'data-reel-loaded': String(posts.length) };
+  const bar = origin && el('div', { class: 'reel-bar' },
+    el('span', { class: 'xs reel-origin' }, origin[0].toUpperCase() + origin.slice(1)));
 
   if (!frames.length) {
-    return el('div', { class: 'reel', 'data-reel': mode }, bar,
+    return el('div', attrs, bar,
       el('div', { class: 'reel-empty muted' },
         mode === 'clip' ? 'No clips in the loaded posts.' : 'No picture posts in the loaded posts.',
-        ' Load More below, widen your ring, or choose Forum in the top bar for the rows.'));
+        ' Ask for more below, widen your ring, or choose Forum in the top bar for the rows.'));
   }
 
   const items = frames.map((p) => el('section', { class: 'reel-item', 'data-post': p.id, 'data-active': '0' },
     el('div', { class: 'reel-stage' }, media(p)),
     el('div', { class: 'reel-row' }, row(p))));
 
-  const node = el('div', { class: 'reel', 'data-reel': mode }, bar, ...items);
+  const node = el('div', attrs, bar, ...items);
   const postOf = new Map(items.map((it, i) => [it, frames[i]]));
   let current = null;
   const stop = observe(items, (active) => {

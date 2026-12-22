@@ -2,6 +2,7 @@
 
 import * as store from './store.js';
 import * as ringScope from './ring-scope.js';
+import { scopeFor } from './rings.js';
 import * as viewMode from './view-mode.js';
 import * as beta from './beta.js';
 import { createPdsGraphSource } from './substrates/pds-graph.js';
@@ -294,11 +295,32 @@ window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && drawerOpen
 // the graph walk behind the new scope to land. Painting immediately would show
 // the OLD board under the NEW label for as long as the walk takes — the one
 // thing a control whose entire effect is a re-render must not do.
-ringScope.onChange(() => {
-  lensViews.syncRingScope().then(() => render()).catch((e) => {
-    console.warn('forage: ring scope failed to apply', e);
-  });
-});
+//
+// It then says what it did (plan 2026-12-22, Phase 9): on a phone the pill lives in the
+// drawer, over the board it changes. When the ring cannot be read the board is still the
+// old one, so the pill goes back to it. Changes are applied one after another, each
+// reading the stop in force when its turn comes: a slow walk for a stop the reader has
+// already left must not land on top of the newer one.
+let appliedStop = ringScope.scope();
+let ringTurn = Promise.resolve();
+const applyRing = async () => {
+  const stop = ringScope.scope();
+  const moved = stop !== appliedStop;
+  try {
+    await lensViews.syncRingScope();
+  } catch (e) {
+    if (ringScope.scope() !== stop) return; // moved on already; the next turn speaks for it
+    toast(`Could not switch to ${scopeFor(stop).pill}: ${e.message}`, 'err');
+    if (moved && ringScope.stops().includes(appliedStop)) ringScope.setScope(appliedStop);
+    return;
+  }
+  appliedStop = stop;
+  render();
+  if (!moved || ringScope.scope() !== stop) return;
+  setDrawer(false);
+  toast(`Showing: ${scopeFor(stop).pill}`);
+};
+ringScope.onChange(() => { ringTurn = ringTurn.then(applyRing); });
 // The view pill (plan 2026-09-14-plan-clips): a mode is a way of showing the
 // board you are on, so changing it is a repaint and nothing more — no walk to
 // wait for, unlike the ring above.

@@ -8,6 +8,20 @@ below are the landings of that month, and everything earlier is in `git log`.
 
 ## 2026-12
 
+- 2026-12-22 **Your ring changes the board you are looking at.** Choosing *Follows* on a
+  loaded board used to leave the old posts up. The board now loads again under the ring you
+  chose, says *Showing: Follows*, and carries the ring's name beside its sort menus; on a
+  phone the drawer closes so you can see it. If the ring cannot be read, Forage says why and
+  the pill goes back. A feed called *Mutuals* now says who made it, so it is not mistaken for
+  the ring stop above it. (owner, from a screen recording, 2026-12-22)
+- 2026-12-22 **Accounts you mute stay out of the first page.** Opening a feed cold could show
+  posts by accounts you have muted or blocked, because the page was asked for before your
+  settings had arrived. A board now waits for them.
+- 2026-12-22 **Less on the page.** Clip and Gram no longer write a count of loaded posts over
+  the picture. The panel of popular jumpstarts is gone from the side and foot of every board,
+  which leaves Trending; *Browse jumpstarts* is still in the menu, and that page now leaves
+  out packs that declare a language you have not chosen, and says how many. Most packs
+  declare none, and those are still listed. (owner, 2026-12-22)
 - 2026-12-22 **More answers.** The button under a board now says what a press adds (*More ·
   25*), says *Loading…* while it waits, says why and offers *Retry* when it fails, and says
   *That’s everything* at the end; pressing it used to look like nothing had happened. A press

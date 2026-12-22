@@ -38,8 +38,7 @@ const countPosts = () => [...RECORDS.values()].reduce((n, r) => n + r.posts.leng
 // THE RING. Which posts a page holds was decided as it was shaped, by the ring and the
 // moderation in force at that moment, so a record is an answer only while those stand.
 // A caller for whom that matters passes `ring`: any value that is replaced when they
-// change (the lens's posture object is), compared by identity. One that passes none
-// reads and writes as it always did.
+// change, compared with ===. One that passes none reads and writes as it always did.
 export function read(key, { ring } = {}) {
   const rec = RECORDS.get(key);
   if (!rec || rec.ring !== ring) return null;
@@ -81,7 +80,6 @@ export function track(key, promise, { ring } = {}) {
 }
 
 export function drop(key) { RECORDS.delete(key); INFLIGHT.delete(key); }
-export function dropWhere(matches) { for (const [key, rec] of [...RECORDS]) if (matches(key, rec)) RECORDS.delete(key); }
 export function clear() { RECORDS.clear(); INFLIGHT.clear(); }
 
 // for tests and the dev bar

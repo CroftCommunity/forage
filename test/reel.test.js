@@ -55,11 +55,20 @@ test('a board with none of the kind says so in words and still offers the way ba
   assert.match(String(empty[0].kids.join(' ')), /Forum/, 'the words name the way back');
 });
 
-test('the count line says how many of the loaded posts are frames', () => {
+// Owner, 2026-12-22: a counter over the picture is for us, not for a reader. The two
+// numbers stay on the reel for whoever is looking into it.
+const words = (n) => walk(n).flatMap((x) => x.kids).filter((k) => typeof k === 'string').join(' ');
+test('nothing is written over the frames; the numbers are attributes', () => {
   const node = reel({ ...deps(), posts, mode: 'clip' });
-  const count = byClass(node, 'reel-count');
-  assert.equal(count.length, 1);
-  assert.match(String(count[0].kids.join(' ')), /2 clips? (in|of) 4 loaded posts/i);
+  assert.equal(words(node), '');
+  assert.equal(byClass(node, 'reel-bar').length, 0, 'nor is an empty bar drawn across the picture');
+  assert.deepEqual([node.attrs['data-reel-frames'], node.attrs['data-reel-loaded']], ['2', '4']);
+});
+
+test('an empty reel carries its numbers too, and does not point at a button by an old name', () => {
+  const node = reel({ ...deps(), posts: [posts[2]], mode: 'clip' });
+  assert.deepEqual([node.attrs['data-reel-frames'], node.attrs['data-reel-loaded']], ['0', '1']);
+  assert.doesNotMatch(words(node), /Load More/);
 });
 
 test('the observer is handed every frame once, and its callback marks exactly one active', () => {
@@ -87,9 +96,11 @@ test('the active frame is handed to activate() with its post, and the one it rep
   assert.deepEqual(seen, [['on', 'v1', 'v1'], ['off', 'v1', 'v1'], ['on', 'v2', 'v2']]);
 });
 
-test('the count line names where the frames came from when the caller says (a people-scope reel)', () => {
-  const node = reel({ ...deps(), posts, mode: 'clip', origin: 'from 12 people you follow' });
-  assert.match(String(byClass(node, 'reel-count')[0].kids.join(' ')), /2 clips from 12 people you follow · 4 loaded/);
+test('a people-scope reel says where its frames came from, and only that', () => {
+  assert.equal(words(reel({ ...deps(), posts, mode: 'clip', origin: 'from 12 people you follow' })), 'From 12 people you follow');
+  const down = 'from 12 people you follow · from their data servers · no counts or labels: the network\u2019s view did not answer';
+  assert.equal(words(reel({ ...deps(), posts, mode: 'clip', origin: down })), `F${down.slice(1)}`, 'a caveat is not dropped');
+  assert.match(words(reel({ ...deps(), posts: [posts[2]], mode: 'clip', origin: 'from you' })), /^From you /, 'an empty one as well');
 });
 
 test('an unknown mode refuses by name', () => {

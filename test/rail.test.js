@@ -48,14 +48,14 @@ test('6: a storage that throws still yields a rail', () => {
 // ---- feed-index Phase 4 (plan 2026-09-08): the rail as PANELS ----
 // The word grows into an ordered list of panel ids; the shell still reads
 // on|off; the legacy words keep their meaning; a corrupt value still yields
-// the rail. Popular jumpstarts is first by default (owner, 2026-09-04) —
-// POPULAR, never trending (D6: 52 packs in 145k had any weekly joins).
+// the rail. Starter packs led it until 2026-12-22, when the owner took them off:
+// the foot of a board is Trending.
 import { PANELS, DEFAULT_PANELS, panels, setPanels, has, shellWord } from '../js/rail.js';
 
-test('P4: the panel vocabulary and the default order — the door, then jumpstarts, then trending', () => {
+test('the panel vocabulary and the default order — the door, then trending', () => {
   withStore(() => {
-    assert.deepEqual(PANELS.map((p) => p.id), ['signin', 'jumpstarts', 'trending']);
-    assert.deepEqual(DEFAULT_PANELS, ['signin', 'jumpstarts', 'trending']);
+    assert.deepEqual(PANELS.map((p) => p.id), ['signin', 'trending']);
+    assert.deepEqual(DEFAULT_PANELS, ['signin', 'trending']);
     assert.deepEqual(panels(), DEFAULT_PANELS);
     assert.equal(enabled(), true);
   });
@@ -70,7 +70,7 @@ test('P4: the legacy words still mean what they meant — off is off, on is the 
 
 test('P4: setPanels stores an ordered list; unknown ids are dropped; an empty list is off', () => {
   withStore(() => {
-    setPanels(['trending', 'jumpstarts']); assert.deepEqual(panels(), ['trending', 'jumpstarts']); assert.equal(enabled(), true);
+    setPanels(['trending', 'signin']); assert.deepEqual(panels(), ['trending', 'signin']); assert.equal(enabled(), true);
     setPanels(['trending', 'bogus']); assert.deepEqual(panels(), ['trending']);
     setPanels([]); assert.equal(enabled(), false); assert.deepEqual(panels(), []);
   });
@@ -92,7 +92,32 @@ test('P4: a corrupt stored value reads as the default — never an empty rail by
 
 test('P4: has(id) answers for the views; the word written on the shell is on|off, unchanged', () => {
   withStore(() => {
-    setPanels(['trending']); assert.equal(has('trending'), true); assert.equal(has('jumpstarts'), false); assert.equal(shellWord(), 'on');
+    setPanels(['trending']); assert.equal(has('trending'), true); assert.equal(has('signin'), false); assert.equal(shellWord(), 'on');
     set(false); assert.equal(shellWord(), 'off');
+  });
+});
+
+test('a device that remembers the retired panel keeps the rest of its choice, and is not left with an empty rail', () => {
+  withStore((map) => {
+    const stored = (v) => { map.set(KEY, typeof v === 'string' ? v : JSON.stringify({ panels: v })); return panels(); };
+    assert.deepEqual(stored(['jumpstarts']), DEFAULT_PANELS, 'its one panel is gone: that is not the same as choosing none');
+    assert.deepEqual(stored(['jumpstarts', 'trending']), ['trending']);
+    assert.deepEqual(stored('off'), [], 'off stays off');
+    assert.deepEqual(stored([]), [], 'and so does an empty list');
+  });
+});
+
+test('a corrupt value is reported once, with what it was; an ordinary one never', () => {
+  withStore((map) => {
+    const said = []; const warn = console.warn; console.warn = (m) => said.push(m);
+    try {
+      panels();
+      for (const fine of ['', 'on', 'off', '{"panels":["trending"]}']) { map.set(KEY, fine); panels(); }
+      assert.deepEqual(said, []);
+      map.set(KEY, '{broken'); panels(); panels();
+      assert.equal(said.length, 1);
+      assert.match(said[0], /"\{broken"/);
+      setPanels(['bogus']); assert.equal(map.get(KEY), 'off', 'an unknown panel is not stored');
+    } finally { console.warn = warn; }
   });
 });
