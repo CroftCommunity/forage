@@ -160,6 +160,18 @@ To be walked one per message before Pass 1.
    of Clip moves to Gram. The rename to Chirp ships at the same moment as the new Forum,
    so no mode changes meaning under a reader.
 
+2. **What Forum groups — replies and quotes fold under the original; a bare repost is
+   counted, like a heart, and is never a row or a response.** (Owner: "a bare repost to my
+   mind is basically the equivalent of a 'like/heart' so let's count it… I think mostly
+   A".) He asked how lineage is kept when someone comments on a bare repost. Answer given,
+   **to verify in Pass 1 against the published `app.bsky.feed.post` definition**: a repost
+   is not a post, a reply attaches to the original, and which repost the replier saw is
+   recorded nowhere — so no "meta repost" type is needed. Lineage is real for quotes: a
+   quote is a response under the topic and replies to the quote nest under it. That nested
+   shape is what the mock draws. Engineering choice, his to override: a quote whose
+   original is not in the feed shows the topic from the embedded copy first; fetching the
+   original is decided after measuring how common that is.
+
 ## Not in this plan
 
 - vid2claude's own changes (a terminal path, slow frame capture, narration dropped after a
