@@ -848,7 +848,15 @@ const THREAD_WINDOW_MS = { day: 86400e3, week: 6048e5, month: 2592e6, year: 3153
 // `refresh` is the board's refresh control (feed-position D9/D13), passed in
 // rather than built here because the BOARD owns the check and the pending
 // list — the bar only gives it its outboard slot.
-function boardToolbar(onChange, { timeframes = TIMEFRAMES, refresh = null } = {}) {
+// The ring this board is narrowed to, in the pill's own word — nothing at World, on a
+// kind of board the ring leaves whole, or while the ring is still being read.
+function ringName(kind) {
+  const ring = lens.posture().ring;
+  if (!ring?.members || ring.exemptKinds.has(kind)) return null;
+  return el('span', { class: 'chip', 'data-board-ring': '1', title: 'Your ring: only posts by these people are here' }, scopeFor(ringScope.scope()).pill);
+}
+
+function boardToolbar(onChange, { kind, timeframes = TIMEFRAMES, refresh = null } = {}) {
   boardTimeframe = nearestTimeframe(boardTimeframe, timeframes);
   // Phase 11c: the same bar the memory board has. Sorts the LOADED posts —
   // the feed itself is ranked by its generator (DL-010); Hot is engagement
@@ -867,7 +875,7 @@ function boardToolbar(onChange, { timeframes = TIMEFRAMES, refresh = null } = {}
     // feed-position D13: refresh sits OUTBOARD of the two display dials. It
     // acts on content where they act on presentation, and the outermost slot
     // is the one a thumb reaches — so it is last, at the column's right edge.
-    extra: [el('span', { class: 'grow' }), densityDial(el, () => onChange()), cardSizeDial(el),
+    extra: [ringName(kind), el('span', { class: 'grow' }), densityDial(el, () => onChange()), cardSizeDial(el),
       ...(refresh ? [refresh.live, refresh.node] : [])],
   }));
   drawBar();
@@ -1356,7 +1364,7 @@ export function lensNav(current) {
     ensureSavedFeeds().then((feeds) => {
       if (!session) return;
       host.replaceChildren(navTree({ el, session, current, tags: effectiveTags(session?.did), mixes: mixesNow(),
-        feeds: feeds.map((f) => ({ slug: f.slug, title: f.title,
+        feeds: feeds.map((f) => ({ slug: f.slug, title: f.title, maker: f.creator,
           href: feedPath({ creator: f.creator, rkey: f.slug }) || `/f/${f.slug}` })) }));
     }).catch(() => { /* the nav keeps the curated rows rather than emptying */ });
   }
@@ -1712,7 +1720,7 @@ function feedBoardView(entry, preInfo) {
         el('h1', {}, lastInfo?.title || entry.title)), // the DL chips are gone (feed-row v4)
       headerHost,
       // this board widens by walking, so it offers what a walk can tell apart
-      boardToolbar(() => { repaint(); deepen(); }, { timeframes: WALK_TIMEFRAMES, refresh }),
+      boardToolbar(() => { repaint(); deepen(); }, { kind, timeframes: WALK_TIMEFRAMES, refresh }),
       allPosts.length ? card : emptyState('Nothing here', 'This source returned no posts.'),
       deepNote,
       more.node);
@@ -1931,7 +1939,7 @@ export function lensMixView(params) {
     main.replaceChildren(
       el('div', { class: 'row spread wrap' }, el('h1', {}, meta.name),
         el('a', { class: 'btn sm', href: `/mixes/${encodeURIComponent(slug)}` }, 'Tune this mix')),
-      boardToolbar(() => repaint()),
+      boardToolbar(() => repaint(), { kind }),
       infoHost,
       allPosts.length ? card : emptyState('Nothing came back', 'Every source in this mix answered with nothing, or did not answer.'),
       more.node);
@@ -2868,7 +2876,7 @@ export function lensUserView(params) {
       // because on a quiet account one page of 30 spans years and each of them
       // filters it differently — the case that is degenerate on a fast feed is
       // the live one here. What it cannot do is widen, and the board says so.
-      main.replaceChildren(profileHeader(p, followButton(p)), boardToolbar(repaint),
+      main.replaceChildren(profileHeader(p, followButton(p)), boardToolbar(repaint, { kind: 'author' }),
         board.posts.length ? card : emptyState('No posts', 'Nothing here yet.'));
       repaint();
     })
@@ -4135,7 +4143,7 @@ export function lensHashtagView(params) {
             // the one board with a REAL window: searchPosts takes since/until
             // server-side, so all five rungs are five different queries over
             // the whole corpus rather than five names for one page (4e)
-            boardToolbar(() => load(false), { timeframes: TIMEFRAMES }),
+            boardToolbar(() => load(false), { kind: 'hashtag', timeframes: TIMEFRAMES }),
             board.posts.length ? card : emptyState('A quiet tag', `No recent posts carry #${tag}.`),
             note);
         }

@@ -23,6 +23,7 @@
 
 
 import * as ringScope from '../ring-scope.js';
+import { SCOPES } from '../rings.js';
 
 export function navTree({ el, session, feeds, tags, current, mixes = [] }) {
   const nav = el('nav', { class: 'nav', 'data-nav': '1', 'aria-label': 'Boards' });
@@ -83,7 +84,10 @@ export function navTree({ el, session, feeds, tags, current, mixes = [] }) {
   }
 
   section('Feeds');
-  for (const f of feeds || []) item(f.slug, f.title, '▦', f.href || `/f/${f.slug}`);
+  // The network has a feed called "Mutuals" and the pill above has a stop called Mutuals.
+  // A feed that shares a stop's word says whose it is; every other row is its name.
+  const named = (f) => (f.maker && SCOPES.some((r) => r.pill.toLowerCase() === f.title.trim().toLowerCase()) ? `${f.title} · ${f.maker}` : f.title);
+  for (const f of feeds || []) item(f.slug, named(f), '▦', f.href || `/f/${f.slug}`);
   // v11 (owner, 2026-09-01: "remove Bluesky from the default feed on the left
   // under Discovery … and put Trending in its place"). Trending is not a second
   // copy of the row that used to sit below the rule — it MOVED. It belongs with

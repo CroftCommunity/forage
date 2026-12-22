@@ -43,14 +43,18 @@ const becomes = async (p, want, why) => {
 const ALL = ['f1', 'f2', 's1', 's2'];
 const FOLLOWED = ['f1', 'f2'];
 
+const named = (p) => p.evaluate(() => document.querySelector('[data-board-toolbar] [data-board-ring]')?.textContent ?? null);
+
 async function theRingMoves() {
   const s = await open('/f/following');
   try {
     assert.deepEqual(await ids(s.page), ALL, 'premise: World shows everyone');
     await choose(s.page, 'fol');
     await becomes(s.page, FOLLOWED, 'Follows: the board on screen is the people I follow');
+    assert.equal(await named(s.page), 'Follows', 'the board says which ring it is under');
     await choose(s.page, 'world');
     await becomes(s.page, ALL, 'and World brings the others back');
+    assert.equal(await named(s.page), null, 'World narrows nothing, so there is nothing to say');
   } finally { await s.close(); }
 
   // a feed opened by name arrives whole at any ring, so there is nothing to ask again
@@ -62,6 +66,7 @@ async function theRingMoves() {
     await e.page.waitForTimeout(600);
     assert.deepEqual(await ids(e.page), ALL);
     assert.equal(await asked(e.page, 'getFeed'), before, 'a board the ring does not touch is not fetched again');
+    assert.equal(await named(e.page), null, 'nor does it claim to be narrowed');
   } finally { await e.close(); }
 }
 

@@ -50,7 +50,27 @@ const RESPONSES = {
   getFeedGenerators: { feeds: [] },
 };
 
+// The network has a feed called "Mutuals", and the drawer has a ring stop called Mutuals
+// just above it (owner, 2026-12-22). Only a feed that shares a stop's word says whose it is.
+async function namedLikeAStop() {
+  const uri = (key) => `at://did:plc:maker/app.bsky.feed.generator/${key}`;
+  const s = await scenario('first-visit', { mode: 'bluesky', initScripts: [FAKE_SIGNED_IN], responses: { ...RESPONSES,
+    getPreferences: { preferences: [{ $type: 'app.bsky.actor.defs#savedFeedsPrefV2', items: ['mutuals', 'blacksky'].map((k) => ({ id: k, type: 'feed', value: uri(k), pinned: true })) }] },
+    getFeedGenerators: { feeds: [
+      { uri: uri('mutuals'), displayName: 'Mutuals', creator: { handle: 'bsky.app' } },
+      { uri: uri('blacksky'), displayName: 'Blacksky', creator: { handle: 'rudyfraser.com' } }] } } });
+  try {
+    await s.page.goto(`${s.origin}/`);
+    const row = (key) => s.page.locator(`.nav [data-nav-item="${key}"]`);
+    await row('mutuals').waitFor({ state: 'attached' });
+    const words = (key) => row(key).evaluate((a) => [...a.childNodes].filter((n) => !n.matches?.('.ico')).map((n) => n.textContent).join(''));
+    assert.equal(await words('mutuals'), 'Mutuals · bsky.app', 'a feed named like a stop says who made it');
+    assert.equal(await words('blacksky'), 'Blacksky', 'any other feed is its name');
+  } finally { await s.close(); }
+}
+
 export async function run() {
+  await namedLikeAStop();
   // ---- 1. the guest surface: absent, not greyed ----
   const guest = await scenario('first-visit', { mode: 'bluesky', responses: RESPONSES });
   try {

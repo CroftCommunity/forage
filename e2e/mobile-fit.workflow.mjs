@@ -4,6 +4,7 @@
 // the fixtures are built to provoke exactly those.
 import assert from 'node:assert/strict';
 import { scenario } from './harness/scenario.mjs';
+import { RESPONSES as MIX, FAKE_SIGNED_IN } from './harness/mock-mix.mjs';
 
 const WIDTHS = [320, 360, 390];
 const LONG_WORD = 'Supercalifragilisticexpialidocious'.repeat(4);
@@ -97,7 +98,27 @@ async function assertMastheadPinned(page, label) {
   await page.evaluate(() => window.scrollTo(0, 0));
 }
 
+// A board under a ring carries the ring's name in its control row (2026-12-22).
+async function ringNamed() {
+  const s = await scenario('first-visit', { mode: 'bluesky', initScripts: [FAKE_SIGNED_IN, `localStorage.setItem('forage.ringscope', 'mut');`],
+    responses: { ...MIX, 'getFollows': { follows: [{ did: 'did:plc:friend', handle: 'friend.test' }] }, 'getFollowers': { followers: [{ did: 'did:plc:friend', handle: 'friend.test' }] } } });
+  try {
+    for (const width of WIDTHS) {
+      await s.page.setViewportSize({ width, height: 800 });
+      await s.page.goto(`${s.origin}/f/following`);
+      await s.page.waitForSelector('.postrow');
+      const name = s.page.locator('[data-board-toolbar] [data-board-ring]');
+      await name.waitFor({ timeout: 5000 });
+      const at = await name.evaluate((n) => { const r = n.getBoundingClientRect(); return { left: r.left, right: r.right, words: n.textContent }; });
+      assert.equal(at.words, 'Mutuals');
+      assert.ok(at.left >= 0 && at.right <= width, `the ring's name is on screen @${width} (${at.left}–${at.right})`);
+      await assertBoth(s.page, `a board under a ring @${width}`);
+    }
+  } finally { await s.close(); }
+}
+
 export async function run() {
+  await ringNamed();
   // ---- the bluesky population, guest surfaces ----
   // NB: replies must come from a DIFFERENT author than the root — same-author
   // chains hoist into the post body (3i self-threads), leaving no comments.
