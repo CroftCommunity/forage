@@ -1,0 +1,152 @@
+// More — the control under a board (plan 2026-12-22-plan-video-fixes-and-tidying).
+//
+// Owner, from a screen recording: a tap on More showed nothing until the posts
+// came, so he tapped again; a board that had run out simply lost its button; and a
+// failure was a three-second toast. Each promise is made on both kinds of board,
+// because they page by different code: a feed has one cursor, a mix one per source.
+import assert from 'node:assert/strict';
+import { scenario } from './harness/scenario.mjs';
+import { RESPONSES as MIX, FAKE_SIGNED_IN, FUNNY } from './harness/mock-mix.mjs';
+
+const post = (n, page) => ({ post: {
+  uri: `at://did:plc:more/app.bsky.feed.post/${page}${n}`, cid: `cid-${page}${n}`,
+  author: { did: 'did:plc:more', handle: 'more.test' },
+  record: { text: `${page} post ${n}`, createdAt: '2026-08-26T10:00:00Z' }, indexedAt: '2026-08-26T10:00:00Z',
+  replyCount: 0, repostCount: 0, likeCount: 1,
+} });
+const page = (name, count, cursor) => ({ feed: Array.from({ length: count }, (_, i) => post(i, name)), ...(cursor ? { cursor } : {}) });
+
+// A gate on every request that carries a cursor: the shim answers at once, and a
+// busy state nobody can observe is a busy state nobody can test.
+const HOLD = `(() => {
+  const answer = window.fetch.bind(window); let open = null; let gate = Promise.resolve();
+  window.__hold = () => { gate = new Promise((r) => { open = r; }); };
+  window.__release = () => open && open();
+  window.fetch = async (input, init) => {
+    if (String(typeof input === 'string' ? input : input.url).includes('cursor=')) await gate;
+    return answer(input, init);
+  };
+})();`;
+
+const REFUSED = { __status: 502, __body: { error: 'UpstreamFailure', message: 'feed provider returned invalid response' } };
+
+// The one source of the mix with a second page is the timeline, so "the page failed"
+// and "the source failed" are the same event here; `oneOfTwo` has two.
+const FUNNY_ROUTE = `getFeed?feed=${encodeURIComponent(FUNNY)}`;
+
+const BOARDS = {
+  feed: {
+    path: '/f/whats-hot', initScripts: [HOLD],
+    responses: (second) => ({
+      'cursor=p2': second,
+      'getFeed?': page('first', 5, 'p2'),
+      'getFeedGenerator?': { view: { uri: 'at://did:plc:more/app.bsky.feed.generator/whats-hot', displayName: 'Discover', creator: { did: 'did:plc:more', handle: 'bsky.app' } }, isOnline: true, isValid: true },
+      'getTrendingTopics': { topics: [] }, 'getQuotes': { posts: [] },
+    }),
+  },
+  mix: {
+    path: '/m/home', initScripts: [FAKE_SIGNED_IN, HOLD],
+    responses: (second) => ({ 'cursor=p2': second, ...MIX, 'getTimeline': page('first', 5, 'p2'), [FUNNY_ROUTE]: page('funny', 3) }),
+  },
+};
+
+const open = async (name, second = page('second', 4)) => {
+  const b = BOARDS[name];
+  const s = await scenario('first-visit', { mode: 'bluesky', initScripts: b.initScripts, responses: b.responses(second) });
+  await s.page.goto(`${s.origin}${b.path}`);
+  await s.page.waitForSelector('[data-more-state="idle"]', { timeout: 5000 })
+    .catch(() => assert.fail(`${name}: a board with more to give shows the control at rest`));
+  return s;
+};
+
+const rows = (p) => p.locator('.postrow').count();
+const asks = (p) => p.evaluate(() => window.__shimHits.filter((h) => h.url.includes('cursor=')).length);
+const inState = (p, state) => p.waitForSelector(`[data-more-state="${state}"]`, { timeout: 5000 });
+
+async function control(name) {
+  // ---- busy at once, one request however often it is tapped, then the end ----
+  const s = await open(name);
+  try {
+    const { page: p } = s;
+    const before = await rows(p);
+    await p.evaluate(() => window.__hold());
+    const button = p.locator('[data-more-state] button');
+    assert.equal(await button.textContent(), 'More');
+    await button.focus();
+    // two taps in one turn, before anything can redraw
+    await button.evaluate((b) => { b.click(); b.click(); });
+    assert.deepEqual(await p.evaluate(() => {
+      const c = document.querySelector('[data-more-state]'); const b = c.querySelector('button');
+      return { state: c.dataset.moreState, text: b.textContent, off: b.getAttribute('aria-disabled'), focused: document.activeElement === b };
+    }), { state: 'busy', text: 'Loading…', off: 'true', focused: true }, `${name}: the tap is answered before the network is, and the focus stays`);
+    await button.evaluate((b) => b.click());
+    assert.equal(await rows(p), before, `${name}: nothing has arrived yet`);
+    await p.evaluate(() => window.__release());
+    await inState(p, 'end');
+    assert.equal(await rows(p), before + 4, `${name}: the second page is on the board`);
+    assert.equal(await asks(p), 1, `${name}: three taps, one request`);
+    assert.equal(await p.locator('[data-more-state]').innerText(), 'That’s everything');
+    assert.equal(await p.locator('[data-more-state] button').count(), 0, `${name}: the end is words, not a button`);
+  } finally { await s.close(); }
+
+  // ---- a page that fails says so where the reader is looking, and can be asked again ----
+  const f = await open(name, { __sequence: [REFUSED, page('second', 4)] });
+  try {
+    const { page: p } = f;
+    const before = await rows(p);
+    await p.locator('[data-more-state] button').click();
+    await inState(p, 'failed');
+    assert.match(await p.locator('[data-more-state] [role="alert"]').innerText(), /feed provider returned invalid response/, `${name}: with the server's reason`);
+    assert.equal(await rows(p), before, `${name}: what was loaded is still there`);
+    assert.equal(await p.locator('.toast').count(), 0, `${name}: not a toast that leaves`);
+    await p.evaluate(() => window.__shimAdvance());
+    await p.getByRole('button', { name: 'Retry' }).click();
+    await inState(p, 'end');
+    assert.equal(await rows(p), before + 4, `${name}: Retry brought the page`);
+  } finally { await f.close(); }
+}
+
+// A mix's source that did not answer is not a source that has run out: the board
+// must not say "everything" about posts it failed to fetch.
+async function oneOfTwo() {
+  const s = await scenario('first-visit', { mode: 'bluesky', initScripts: BOARDS.mix.initScripts, responses: {
+    'cursor=p2': { __sequence: [REFUSED, page('second', 4)] }, 'cursor=f2': page('funnier', 2),
+    ...MIX, 'getTimeline': page('first', 5, 'p2'), [FUNNY_ROUTE]: page('funny', 3, 'f2') } });
+  try {
+    const { page: p } = s;
+    await p.goto(`${s.origin}/m/home`);
+    await inState(p, 'idle');
+    const before = await rows(p);
+    await p.locator('[data-more-state] button').click();
+    await p.waitForFunction((n) => document.querySelectorAll('.postrow').length === n, before + 2);
+    await inState(p, 'idle');
+    assert.match(await p.locator('[data-mix-info]').innerText(), /1 of 4 did not answer/, 'the source that failed is named');
+    await p.evaluate(() => window.__shimAdvance());
+    await p.locator('[data-more-state] button').click();
+    await inState(p, 'end');
+    assert.equal(await rows(p), before + 2 + 4, 'and the next tap asks it again, from where it was');
+  } finally { await s.close(); }
+}
+
+async function shape() {
+  const s = await open('feed');
+  try {
+    for (const width of [390, 1280]) {
+      await s.page.setViewportSize({ width, height: 844 });
+      const m = await s.page.evaluate(() => {
+        const b = document.querySelector('[data-more-state] button').getBoundingClientRect();
+        const c = document.querySelector('.postrow').closest('.card').getBoundingClientRect();
+        return { h: b.height, left: Math.round(b.left - c.left), right: Math.round(c.right - b.right), share: b.width / c.width };
+      });
+      assert.ok(m.h >= 44, `More is ${m.h}px tall at ${width}`);
+      assert.ok(m.share > 0.9, `More spans the column at ${width}: ${JSON.stringify(m)}`);
+      assert.ok(Math.abs(m.left - m.right) <= 1, `More is centred at ${width}: ${JSON.stringify(m)}`);
+    }
+  } finally { await s.close(); }
+}
+
+export async function run() {
+  for (const name of Object.keys(BOARDS)) await control(name);
+  await oneOfTwo();
+  await shape();
+}

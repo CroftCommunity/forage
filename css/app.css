@@ -789,6 +789,12 @@ button.cbtn, a.cbtn { cursor: pointer; } /* v9: the replies link is a control to
 button.cbtn:hover, button.cbtn:focus-visible { background: var(--card-2); color: var(--text); }
 button.cbtn[aria-pressed="true"] { color: var(--boost); }
 .continue-stub { font-size: var(--t-xs); padding: 6px 0; }
+/* under a board: More, Loading, Retry, or the words that say it is all here */
+.more { padding: var(--s3) 0; text-align: center; }
+.more .btn { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; }
+.more .btn[aria-disabled="true"] { cursor: progress; opacity: .7; }
+.more p { margin: 0; padding: var(--s3) 0; font-size: var(--t-sm); }
+.more-why { color: var(--danger-ink); }
 .loadmore { font-size: var(--t-xs); padding: 4px 0; }
 
 /* ---- Vote control on comments ---- */

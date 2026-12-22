@@ -867,6 +867,36 @@ function boardToolbar(onChange, { timeframes = TIMEFRAMES, refresh = null } = {}
 let reelStop = null;
 
 // One board renderer: applies the window sort and the view mode.
+// What stands under a board: ask for more, wait, hear why not, or learn that this is
+// all of it (owner, 2026-12-22). `data-more-state` is idle, busy, failed or end; a
+// board that has nothing yet has no control. The button is one element from idle to
+// busy, so the focus a keyboard reader left on it is still there; aria-disabled and
+// the guard in ask() refuse the second tap, where `disabled` would drop that focus.
+function moreControl({ holds, hasMore, fetchMore }) {
+  const node = el('div', { class: 'more' });
+  const button = el('button', { type: 'button', class: 'btn primary' });
+  let state = null;
+  const show = (next, reason = '') => {
+    state = next;
+    if (next === null) { delete node.dataset.moreState; node.replaceChildren(); return; }
+    node.dataset.moreState = next;
+    if (next === 'end') { node.replaceChildren(el('p', { class: 'muted', role: 'status' }, 'That\u2019s everything')); return; }
+    button.textContent = { idle: 'More', busy: 'Loading\u2026', failed: 'Retry' }[next];
+    if (next === 'busy') button.setAttribute('aria-disabled', 'true'); else button.removeAttribute('aria-disabled');
+    if (next === 'failed') node.replaceChildren(el('p', { class: 'more-why', role: 'alert' }, `Could not load more. ${reason}`), button);
+    else if (node.lastChild !== button || node.childNodes.length > 1) node.replaceChildren(button);
+  };
+  const settle = () => show(!holds() ? null : hasMore() ? 'idle' : 'end');
+  const ask = () => {
+    if (state !== 'idle' && state !== 'failed') return;
+    show('busy');
+    fetchMore().then(settle, (e) => show('failed', e.message));
+  };
+  button.addEventListener('click', ask);
+  // a redraw (a new sort, a font size) is not an answer: a wait or a failure stands
+  return { node, ask, sync: () => { if (state !== 'busy' && state !== 'failed') settle(); } };
+}
+
 function renderBoard(card, posts, { wholeCorpus = false, reelOrigin = null, onNearEnd = null } = {}) {
   const view = boardView();
   // 3u: the language filter runs BEFORE the window sort, so "Top" ranks what
@@ -1416,25 +1446,17 @@ function feedBoardView(entry, preInfo) {
   const remember = () => boardCache.write(cacheKey,
     { posts: allPosts.slice(), cursor: nextCursor, info: lastInfo, at: Date.now(), ...(rs ? { members: reelMembers } : {}) });
   const card = el('div', { class: 'card' });
-  const moreHost = el('div', {});
-  let fetchingMore = false;
+  const more = moreControl({
+    holds: () => allPosts.length > 0,
+    hasMore: () => !!nextCursor,
+    fetchMore: () => fetchPage(nextCursor)
+      .then((next) => { takeMembers(next); allPosts.push(...next.posts); nextCursor = next.cursor || null; repaint(); remember(); }),
+  });
   const repaint = () => {
     renderBoard(card, allPosts, { reelOrigin: rs ? reelOriginLine(rs, reelMembers) : null,
       // backpressure: reaching the last frame is the ask for the next wave
-      onNearEnd: () => moreHost.querySelector('button')?.click() });
-    moreHost.replaceChildren();
-    if (nextCursor) {
-      const more = el('button', { class: 'btn sm', style: 'margin:8px' }, 'More');
-      more.addEventListener('click', () => {
-        if (fetchingMore) return;
-        fetchingMore = true;
-        fetchPage(nextCursor)
-          .then((next) => { takeMembers(next); allPosts.push(...next.posts); nextCursor = next.cursor || null; repaint(); remember(); })
-          .catch((e) => toast('More failed: ' + e.message, 'err'))
-          .finally(() => { fetchingMore = false; });
-      });
-      moreHost.append(more);
-    }
+      onNearEnd: () => more.ask() });
+    more.sync();
   };
   const headerHost = el('div', {});
   // feed-position Phase 5: what changed while you were gone. The check reads
@@ -1555,7 +1577,7 @@ function feedBoardView(entry, preInfo) {
       boardToolbar(() => { repaint(); deepen(); }, { timeframes: WALK_TIMEFRAMES, refresh }),
       allPosts.length ? card : emptyState('Nothing here', 'This source returned no posts.'),
       deepNote,
-      moreHost);
+      more.node);
     repaint();
     // the pill follows the reader only once the bar is on the page to watch
     const stop = refresh.watch();
@@ -1694,32 +1716,30 @@ export function lensMixView(params) {
       q.posts = [...q.posts, ...src.posts];
       queues.set(src.id, q);
     }
-    cursors = r.cursors;
+    // a source that failed keeps its place and is asked again: without its cursor it
+    // would read as one that had run out, and the board would say "everything"
+    const unanswered = r.failures.filter((f) => cursors[f.id]).map((f) => [f.id, cursors[f.id]]);
+    cursors = { ...Object.fromEntries(unanswered), ...r.cursors };
     failures = r.failures;
     allPosts = deal([...queues.values()]);
   };
   const card = el('div', { class: 'card' });
-  const moreHost = el('div', {});
   const infoHost = el('div', {});
   const fetchNext = () => (rs ? reelPage(rs, { cursor: cursors.reel || null, title: meta.name }) : lens.mix(rows, { slug, name: meta.name, cursors }));
-  let fetchingMore = false;
+  const more = moreControl({
+    holds: () => allPosts.length > 0,
+    hasMore: () => Object.keys(cursors).length > 0,
+    fetchMore: () => fetchNext().then((next) => {
+      // a mix paints round a source that did not answer; when none did, there is no page
+      if (!rs && next.sources.every((src) => !src.ok)) throw new Error(next.failures.map((f) => `${f.title}: ${f.error}`).join(' · '));
+      absorb(next); repaint(); remember();
+    }),
+  });
   const repaint = () => {
     renderBoard(card, allPosts, { reelOrigin: rs ? reelOriginLine(rs, reelMembers) : null,
-      onNearEnd: () => moreHost.querySelector('button')?.click() });
+      onNearEnd: () => more.ask() });
     infoHost.replaceChildren(rs ? '' : mixInfoLine({ sourceCount: rows.length, failures, sort: boardSort }));
-    moreHost.replaceChildren();
-    if (Object.keys(cursors).length) {
-      const more = el('button', { class: 'btn sm', style: 'margin:8px' }, 'More');
-      more.addEventListener('click', () => {
-        if (fetchingMore) return;
-        fetchingMore = true;
-        fetchNext()
-          .then((next) => { absorb(next); repaint(); remember(); })
-          .catch((e) => toast('More failed: ' + e.message, 'err'))
-          .finally(() => { fetchingMore = false; });
-      });
-      moreHost.append(more);
-    }
+    more.sync();
   };
   const paint = () => {
     main.replaceChildren(
@@ -1728,7 +1748,7 @@ export function lensMixView(params) {
       boardToolbar(() => repaint()),
       infoHost,
       allPosts.length ? card : emptyState('Nothing came back', 'Every source in this mix answered with nothing, or did not answer.'),
-      moreHost);
+      more.node);
     repaint();
   };
   const load = () => Promise.all([readerSubscriptions(), ensurePublishedMixes()]).then(([subs]) => {
