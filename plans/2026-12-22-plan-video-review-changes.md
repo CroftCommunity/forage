@@ -177,6 +177,16 @@ To be walked one per message before Pass 1.
    change shows a one-line dismissible note: Forum now groups posts into topics; the old
    layout is Chirp.
 
+4. **Pictures and video — FORMAT and TYPE are separate.** (Owner: "we could separate
+   format (forum, chirp, gram) and type (photo, video, text) and basically make the same
+   filtering possible across all".) Format is the top-bar chooser. Type is one filter —
+   All · Text · Photo · Video — on every board in every format, in the board's control
+   row, device-side, nothing stored on the mix. Defaults set by the session, his to
+   override, to be shown in the mock: a text post in Gram is a full-screen text card; a
+   link-preview post with no picture is Text; a GIF is Video; a post with both shows under
+   both. The filter sees loaded posts only, and says so. A type filter saved on a mix is a
+   possible follow-up, not this plan.
+
 ## Not in this plan
 
 - vid2claude's own changes (a terminal path, slow frame capture, narration dropped after a
