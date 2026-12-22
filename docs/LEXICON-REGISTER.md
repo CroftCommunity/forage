@@ -365,7 +365,7 @@ unauthenticated with `access-control-allow-origin: *`, a wrong `size` refused
 `InvalidSize`, the old blob gone the moment the record stopped naming it.
 
 **Why ours:** the index is a *directory the reader supplies* — a file in Forage's own
-`"v": 1` shape, or the place such a file is published. Nothing in the ecosystem models a
+`"v": 2` shape, or the place such a file is published. Nothing in the ecosystem models a
 reader-supplied data source a client should load on their behalf. The official namespace's
 answer to "what I chose" is a **private, server-side preference blob** (`putPreferences`),
 rewritten whole by the official client on every save — the `mix` finding, again — so a

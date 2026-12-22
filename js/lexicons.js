@@ -148,7 +148,7 @@ export const FEEDINDEX_RECORD = Object.freeze({
         "application/json"
       ],
       "maxSize": 2000000,
-      "description": "For file: the index itself (docs/FEED-INDEX.md, \"v\": 1), uploaded as JSON. The ceiling is the one number that also bounds a pasted file and a fetched link."
+      "description": "For file: the index itself (docs/FEED-INDEX.md, \"v\": 2), uploaded as JSON. The ceiling is the one number that also bounds a pasted file and a fetched link."
     },
     "url": {
       "type": "string",

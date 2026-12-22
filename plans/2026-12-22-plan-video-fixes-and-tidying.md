@@ -812,6 +812,7 @@ risks; for sizing and execution order this table governs.
 | 11 | 11 | The foot is Trending | `rail.js` + test, `lens-views.js`, `e2e/guest-surface` + `e2e/bluesky-view` |
 | 12 | 12 | Browse honours languages; PR C's notes | `lens-views.js`, `e2e/feed-index`, `CHANGELOG.md` + `sw.js` |
 | 13a | 13a | The index format, version 2, and the delete-before-validate fix | one coupled unit (validator, store, harvest, data, fixtures, workflow, their tests, `CACHE`) plus `index-pds.js` + test |
+| 13a′ | this commit | No behaviour. The spec's grep returns only the ADR's dated note; `test/lexicons.test.js` holds the lexicon and its twin equal. | The three paths `docs/FEED-INDEX.md` names change with the routes, in 13b. |
 | 13a′ | 13a | The format's documents | `docs/FEED-INDEX.md`, ADR note + `LEXICON-REGISTER.md`, lexicon description twins |
 | 13b | 13b | Routes | `main.js`, `lens-views.js` + `nav.js`, `test/routes` + two journeys |
 | 13c-1 | 13c | Store and lens method family | `feed-index-store.js`, `lens.js`, their tests |

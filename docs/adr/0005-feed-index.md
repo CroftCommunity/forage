@@ -4,6 +4,9 @@ Tags: appview, discovery, ci, index, jumpstarts
 
 Date: 2026-09-08
 Status: accepted
+Superseded in part (2026-12-22, `plans/2026-12-22-plan-video-fixes-and-tidying.md`, step
+13a): the file is `"v": 2` and its table `"jumpstarts"` is `starterPacks`; the word below
+is the one in use when this was written. The decision itself stands.
 Beside: ADR-004 (the same pack↔feed signal, offline); amends nothing in ADR-002 (no new data plane)
 Gates: `plans/2026-09-08-plan-feed-index-and-jumpstarts.md`
 
