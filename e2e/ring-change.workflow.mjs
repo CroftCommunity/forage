@@ -57,6 +57,18 @@ async function theRingMoves() {
     assert.equal(await named(s.page), null, 'World narrows nothing, so there is nothing to say');
   } finally { await s.close(); }
 
+  // two taps, the first one slow: the board ends where the pill does
+  const SLOW = `{ const f = window.fetch.bind(window); window.fetch = async (u, i) => {
+    if (String(u.url || u).includes('getFollows')) await new Promise((r) => setTimeout(r, 700)); return f(u, i); }; }`;
+  const q = await open('/f/following', { init: [SLOW] });
+  try {
+    await choose(q.page, 'fol');
+    await choose(q.page, 'world');
+    await q.page.waitForTimeout(1500);
+    assert.deepEqual(await ids(q.page), ALL, 'World was the last word');
+    assert.equal(await named(q.page), null);
+  } finally { await q.close(); }
+
   // a feed opened by name arrives whole at any ring, so there is nothing to ask again
   const e = await open(FEED);
   try {
@@ -123,6 +135,12 @@ async function theAccountArrives() {
     assert.equal(await m.page.evaluate(() => window.__sawMuted ?? false), false, 'and was not there for a moment either');
     assert.equal(await asked(m.page, 'getFeed'), 1, 'the board waited for the account, so it was asked for once');
   } finally { await m.close(); }
+
+  // a device meeting the account for the first time started as a guest's
+  const fresh = await open(FEED, { responses: { 'getMutes': { mutes: [STRANGER] } } });
+  try {
+    await becomes(fresh.page, FOLLOWED, 'nor on one opened before this device knew the account');
+  } finally { await fresh.close(); }
 
   const down = await open(FEED, { responses: { 'getMutes': { __status: 502, body: { error: 'UpstreamFailure' } } } });
   try {
