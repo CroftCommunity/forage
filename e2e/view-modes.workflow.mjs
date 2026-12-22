@@ -97,7 +97,9 @@ export async function run() {
   })));
   for (const f of shape) assert.deepEqual(f, { stages: 1, rowStages: 0, actions: 1, compact: true }, `a frame is one stage over one compact row with its actions: ${JSON.stringify(f)}`);
   // the count line is honest about the loaded window
-  assert.match(await s.page.locator('.reel-count').textContent(), /^3 clips of \d+ loaded posts$/);
+  // no counter over the picture (owner, 2026-12-22); the numbers are on the reel
+  assert.equal(await s.page.locator('.reel').getAttribute('data-reel-frames'), '3');
+  assert.equal(await s.page.locator('#main').getByText(/loaded posts/).count(), 0, 'nothing reads "N of M loaded posts"');
   // 4: one active frame, and it follows the scroll
   await s.page.waitForFunction(() => document.querySelectorAll('.reel-item[data-active="1"]').length === 1, null, { timeout: 5000 });
   assert.deepEqual(await active(s.page), ['1', '0', '0'], 'the first frame is active on arrival');
@@ -128,7 +130,8 @@ export async function run() {
     carousel: !!it.querySelector('.reel-stage .stage.carousel'),
   })));
   assert.deepEqual(gramShape, [{ stage: 1, carousel: false }, { stage: 1, carousel: true }], 'a single picture is a stage; four fold into the carousel, as on a row');
-  assert.match(await g.page.locator('.reel-count').textContent(), /^2 picture posts of \d+ loaded posts$/);
+  assert.equal(await g.page.locator('.reel').getAttribute('data-reel-frames'), '2');
+  assert.equal(await g.page.locator('#main').getByText(/loaded posts/).count(), 0);
   // 9: the alt a person wrote is the caption in gram, whatever the alt-text setting (D10)
   assert.equal(await g.page.evaluate(() => localStorage.getItem('forage.alttext')), null, 'the alt-text setting is at its default (hidden on rows)');
   assert.ok(await g.page.locator('.reel-item .reel-stage .stages').count() >= 1, 'a gram frame carries the alt caption under the picture');
@@ -155,7 +158,7 @@ export async function run() {
   await a.page.waitForSelector('.reel[data-reel="clip"]', { timeout: 15000 });
   // 8: the people-scope reel — the first wave, dealt across people
   assert.deepEqual(await frames(a.page), FOL_WAVE_ONE, 'Follows: the scope\u2019s people, one frame per person per round');
-  assert.match(await a.page.locator('.reel-count').textContent(), /^5 clips from 11 people you follow · \d+ loaded posts$/, 'the count line names the source (ten follows and me)');
+  assert.equal(await a.page.locator('.reel-origin').textContent(), 'From 11 people you follow', 'the line names the source (ten follows and me)');
   const asks = () => a.page.evaluate(() => window.__shimHits.filter((h) => h.url.includes('getAuthorFeed')).map((h) => new URL(h.url).searchParams.get('actor')));
   const wave1 = await asks();
   assert.equal(wave1.length, 8, 'one wave: eight asks, not eleven');
@@ -223,7 +226,7 @@ export async function run() {
     assert.deepEqual((await frames(b.page)).sort(), [...PDS_CLIP_URIS].sort(), `${label}: exactly the members' clips, the text and picture posts dropped by the filter`);
     const pl = await b.page.evaluate((uri) => document.querySelector(`.reel-item[data-post="${uri}"] .stage[data-stage="video"]`)?.closest('.reel-item') ? 'stage' : 'none', PDS_CLIP_URIS[0]);
     assert.equal(pl, 'stage', `${label}: the derived clip has its stage`);
-    const line = await b.page.locator('.reel-count').textContent();
+    const line = await b.page.locator('.reel-origin').textContent();
     assert.match(line, /from their data servers/, `${label}: the count line says where the frames were read (${line})`);
     if (label === 'hydrated') {
       assert.ok(hits.some((u) => u.includes('getPosts')), 'counts were asked of the AppView');
