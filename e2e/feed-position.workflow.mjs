@@ -16,9 +16,15 @@ const COUNT = `window.__feedCalls = []; const _f = window.fetch;
   window.fetch = function (u) { try { const s = String(u?.url || u);
     if (s.includes('getFeed?')) window.__feedCalls.push(s); } catch {} return _f.apply(this, arguments); };`;
 
-const open = async (vp) => {
+// A second page, for the check about the pages More loaded: the board's own posts again
+// under other names.
+const FEED = Object.keys(RESPONSES).find((k) => k.startsWith('getFeed') && !k.startsWith('getFeedGenerator'));
+const SECOND = { feed: RESPONSES[FEED].feed.map((it) => ({ ...it, post: { ...it.post, uri: `${it.post.uri}second` } })) };
+const PAGED = { 'cursor=p2': SECOND, ...RESPONSES, [FEED]: { ...RESPONSES[FEED], cursor: 'p2' } };
+
+const open = async (vp, responses = RESPONSES) => {
   const s = await scenario('first-visit', { mode: 'bluesky',
-    initScripts: [FAKE_SIGNED_IN, COUNT], responses: RESPONSES });
+    initScripts: [FAKE_SIGNED_IN, COUNT], responses });
   await s.page.setViewportSize(vp);
   await s.page.goto(`${s.origin}${BOARD_PATH}`);
   await s.page.waitForSelector('.postrow');
@@ -35,8 +41,12 @@ export async function run() {
     const s = await open(DESKTOP);
     try {
       await s.page.waitForTimeout(400);
-      const n = await calls(s);
-      assert.equal(n, 1, `P0: a board navigation fetches its feed once, not ${n} times`);
+      // Restated 2026-12-22: the page after this one is now fetched ahead, so a board
+      // may ask twice — once for its first page and once, at most, from a cursor. What
+      // the pin is about has not moved: no page is asked for twice.
+      const asked = await s.page.evaluate(() => window.__shimHits.filter((h) => h.url.includes('getFeed?')).map((h) => new URL(h.url).searchParams.get('cursor')));
+      assert.equal(asked.filter((c) => c === null).length, 1, `P0: a board navigation fetches its first page once (${JSON.stringify(asked)})`);
+      assert.ok(asked.length <= 2, `P0: and at most one page ahead (${JSON.stringify(asked)})`);
     } finally { await s.close(); }
   }
 
@@ -81,14 +91,13 @@ export async function run() {
 
   // ---- P3: the deep board — More-paged posts survive the round trip
   {
-    const s = await open(DESKTOP);
+    const s = await open(DESKTOP, PAGED);
     try {
       const first = await rows(s);
-      const more = s.page.locator('button', { hasText: /^More$/ });
-      if (await more.count()) {
-        await more.first().click();
-        await s.page.waitForFunction((n) => document.querySelectorAll('.postrow').length > n, first);
-      }
+      // by its state, not its words: the words carry a number now, and a check that skips
+      // when it finds no button had stopped checking
+      await s.page.locator('[data-more-state="idle"] button').click();
+      await s.page.waitForFunction((n) => document.querySelectorAll('.postrow').length > n, first);
       const deep = await rows(s);
       await s.page.locator('.postrow').last().scrollIntoViewIfNeeded();
       await s.page.waitForTimeout(150);

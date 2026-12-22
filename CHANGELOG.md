@@ -8,6 +8,16 @@ below are the landings of that month, and everything earlier is in `git log`.
 
 ## 2026-12
 
+- 2026-12-22 **More answers.** The button under a board now says what a press adds (*More ·
+  25*), says *Loading…* while it waits, says why and offers *Retry* when it fails, and says
+  *That’s everything* at the end; pressing it used to look like nothing had happened. A press
+  adds exactly that many posts, below the ones already there, on a feed and on a mix alike,
+  and under *Settings* you can choose 10, 25 or 50 (*Posts per page*). The next page is
+  fetched while you read, so a press is usually instant; a browser set to save data fetches
+  nothing until you ask. Under Hot and Top, which rank everything loaded, the button has no
+  number. A mix also keeps what More loaded when you change its view or come back to it, and
+  never shows posts fetched under a ring you have since left. (owner, from a screen
+  recording, 2026-12-22)
 - 2026-12-22 **Signing in brings you back to where you were.** Start a sign-in from Trending,
   a thread or someone's profile and that is the page you return to; it used to be the last
   board you had open, or Home. The *Sign in* card no longer asks for a handle: *Sign in with

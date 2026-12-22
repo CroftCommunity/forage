@@ -28,6 +28,12 @@ const HOLD = `(() => {
   };
 })();`;
 
+// The next page is fetched before it is asked for (Phase 8), which makes a tap instant and
+// everything between a tap and its answer invisible. A reader saving data gets no such
+// page, so the cases about waiting, failing and counting requests are read as that reader.
+const connection = (value) => `Object.defineProperty(navigator, 'connection', { value: ${JSON.stringify(value) ?? 'undefined'}, configurable: true });`;
+const SAVING = connection({ saveData: true });
+
 const REFUSED = { __status: 502, __body: { error: 'UpstreamFailure', message: 'feed provider returned invalid response' } };
 
 // The one source of the mix with a second page is the timeline, so "the page failed"
@@ -50,9 +56,9 @@ const BOARDS = {
   },
 };
 
-const open = async (name, second = page('second', 4)) => {
+const open = async (name, second = page('second', 4), { reader = SAVING, more = {} } = {}) => {
   const b = BOARDS[name];
-  const s = await scenario('first-visit', { mode: 'bluesky', initScripts: b.initScripts, responses: b.responses(second) });
+  const s = await scenario('first-visit', { mode: 'bluesky', initScripts: [...b.initScripts, reader], responses: { ...more, ...b.responses(second) } });
   await s.page.goto(`${s.origin}${b.path}`);
   await s.page.waitForSelector('[data-more-state="idle"]', { timeout: 5000 })
     .catch(() => assert.fail(`${name}: a board with more to give shows the control at rest`));
@@ -109,7 +115,7 @@ async function control(name) {
 // A mix's source that did not answer is not a source that has run out: the board
 // must not say "everything" about posts it failed to fetch.
 async function oneOfTwo() {
-  const s = await scenario('first-visit', { mode: 'bluesky', initScripts: BOARDS.mix.initScripts, responses: {
+  const s = await scenario('first-visit', { mode: 'bluesky', initScripts: [...BOARDS.mix.initScripts, SAVING], responses: {
     'cursor=p2': { __sequence: [REFUSED, page('second', 4)] }, 'cursor=f2': page('funnier', 2),
     ...MIX, 'getTimeline': page('first', 5, 'p2'), [FUNNY_ROUTE]: page('funny', 3, 'f2') } });
   try {
@@ -192,7 +198,7 @@ async function exactly() {
 async function scarce() {
   const foreign = page('x', 30, 'p2');
   foreign.feed.forEach((it, i) => { it.post.record.langs = [i ? 'ja' : 'en']; });
-  const s = await scenario('first-visit', { mode: 'bluesky', initScripts: [`localStorage.setItem('forage.langs', 'en')`], responses: { ...BOARDS.feed.responses(foreign) } });
+  const s = await scenario('first-visit', { mode: 'bluesky', initScripts: [`localStorage.setItem('forage.langs', 'en')`, SAVING], responses: { ...BOARDS.feed.responses(foreign) } });
   try {
     const { page: p } = s;
     await p.goto(`${s.origin}/f/whats-hot`);
@@ -236,7 +242,7 @@ async function exactlyMixed() {
 // What More loaded on a mix outlives a redraw, and does not outlive the ring it was
 // fetched under.
 async function kept() {
-  const s = await scenario('first-visit', { mode: 'bluesky', initScripts: BOARDS.mix.initScripts, responses: {
+  const s = await scenario('first-visit', { mode: 'bluesky', initScripts: [...BOARDS.mix.initScripts, SAVING], responses: {
     'cursor=p2': page('second', 12, 'p3'), 'cursor=p3': page('third', 12, 'p4'), 'cursor=p4': page('fourth', 12, 'p5'), 'cursor=p5': page('fifth', 12, 'p6'), 'cursor=p6': page('sixth', 12, 'p7'),
     ...MIX, 'getTimeline': page('first', 5, 'p2'), [FUNNY_ROUTE]: MIX[FUNNY_ROUTE] && { ...MIX[FUNNY_ROUTE], cursor: undefined },
     'getFollows': { follows: [{ did: 'did:plc:more', handle: 'more.test' }] } } });
@@ -276,6 +282,76 @@ async function kept() {
   } finally { await s.close(); }
 }
 
+// The next page is already there. `redraw` is what a session restoring, a picture
+// arriving or a skin change does to a board: it is built again from its record.
+const redraw = (p, times = 1) => p.evaluate(async (n) => {
+  const { rerenderNow } = await import('/js/router.js');
+  for (let i = 0; i < n; i += 1) rerenderNow();
+}, times);
+const tap = (p) => p.locator('[data-more-state] button').evaluate((b) => b.click());
+const settled = (p) => p.waitForTimeout(400);
+
+async function ahead(name) {
+  const pages = { reader: connection(undefined), more: { 'cursor=p3': page('third', 30, 'p4'), 'cursor=p4': page('fourth', 4) } };
+  const s = await open(name, page('second', 30, 'p3'), pages);
+  try {
+    const { page: p } = s;
+    await settled(p);
+    const before = await rows(p);
+    assert.equal(await asks(p), 1, `${name}: the first page is up, and exactly one more was asked for`);
+    await redraw(p, 3);
+    await settled(p);
+    assert.equal(await asks(p), 1, `${name}: a redraw asks for nothing`);
+
+    // the network is shut: whatever a tap adds was already here
+    await p.evaluate(() => window.__hold());
+    await tap(p);
+    await p.waitForFunction((n) => document.querySelectorAll('.postrow').length === n, before + 25, { timeout: 5000 })
+      .catch(async () => assert.fail(`${name}: a tap is answered with the network shut (${await rows(p)} rows, not ${before + 25})`));
+    await inState(p, 'idle');
+
+    // and the page after that is now on its way: a tap joins it
+    await tap(p);
+    await inState(p, 'busy');
+    await redraw(p);
+    await inState(p, 'busy');
+    assert.equal(await rows(p), before + 25, `${name}: the redraw kept the rows and the wait`);
+    await p.evaluate(() => window.__release());
+    await p.waitForFunction((n) => document.querySelectorAll('.postrow').length === n, before + 50, { timeout: 5000 })
+      .catch(async () => assert.fail(`${name}: the page landed on the board that is on screen (${await rows(p)} rows, not ${before + 50})`));
+    await settled(p);
+    const cursors = await p.evaluate(() => window.__shimHits.map((h) => new URL(h.url, location.href).searchParams.get('cursor')).filter(Boolean));
+    assert.deepEqual(cursors, ['p2', 'p3', 'p4'], `${name}: each page asked for once`);
+    await tap(p);
+    await inState(p, 'end');
+    assert.equal(await rows(p), before + 64, `${name}: every post, none twice`);
+  } finally { await s.close(); }
+
+  // ---- a reader saving data: nothing before the tap ----
+  const d = await open(name, page('second', 4));
+  try {
+    await settled(d.page);
+    assert.equal(await asks(d.page), 0, `${name}: with data saving on, nothing is fetched ahead`);
+    await tap(d.page);
+    await inState(d.page, 'end');
+    assert.equal(await asks(d.page), 1);
+  } finally { await d.close(); }
+
+  // ---- a page ahead that fails is nobody's problem until it is wanted ----
+  const f = await open(name, { __sequence: [REFUSED, page('second', 4)] }, { reader: connection(undefined) });
+  try {
+    const { page: p } = f;
+    await settled(p);
+    assert.equal(await asks(p), 1);
+    assert.equal(await p.locator('[data-more-state]').getAttribute('data-more-state'), 'idle', `${name}: a page nobody asked for does not report its failure`);
+    await tap(p);
+    await inState(p, 'failed');
+    await p.evaluate(() => window.__shimAdvance());
+    await tap(p);
+    await inState(p, 'end');
+  } finally { await f.close(); }
+}
+
 async function shape() {
   const s = await open('feed');
   try {
@@ -295,6 +371,7 @@ async function shape() {
 
 export async function run() {
   for (const name of Object.keys(BOARDS)) await control(name);
+  for (const name of Object.keys(BOARDS)) await ahead(name);
   await oneOfTwo();
   await choice();
   await exactly();

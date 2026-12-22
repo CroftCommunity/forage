@@ -881,6 +881,68 @@ function showsOnBoard() {
   return (p) => lang.matches(p, prefs) && viewMode.ofKind([p], mode).length > 0;
 }
 
+// More's memory (plan 2026-12-22, Phase 8), shared by the feed board and the mix.
+//
+// A redraw throws a view away and builds another from the cache record, so nothing More
+// depends on may live in the view: what is kept, where the next page starts, and any
+// fetch on its way belong to the BOARD. A tap and the page fetched ahead are each one
+// flight under the board's key; a view built while one is in the air waits for it and
+// then reads the record it left.
+//
+//   adopt(rec)   put the record's posts, kept posts and cursor into the view
+//   fetchTap()   one tap: load, and write the board that results to the record
+//   lookAhead()  { ahead, cursor, … } one page further on, or null when none is wanted
+function pagedBoard({ key, ring, inForce, adopt, fetchTap, lookAhead, more, repaint }) {
+  const tapKey = `${key}:tap`;
+  const aheadKey = `${key}:ahead`;
+  const flying = (k) => boardCache.inflight(k, { ring });
+  const reread = () => {
+    const rec = boardCache.read(key, { ring });
+    if (rec) adopt(rec);
+  };
+  // Never on a redraw: only a page that has just been shown asks for the one after it.
+  const schedule = () => {
+    if (navigator.connection?.saveData === true || flying(aheadKey)) return;
+    const from = boardCache.read(key, { ring });
+    const going = from && lookAhead(from);
+    if (!going) return;
+    const flight = boardCache.track(aheadKey, going.then((next) => {
+      // what it was fetched to follow may have been replaced since (a walk back in time)
+      const rec = boardCache.read(key, { ring });
+      if (rec && rec.cursor === from.cursor) boardCache.write(key, { ...rec, ...next }, { ring: inForce() });
+    }), { ring });
+    // Nobody asked for this page, so nobody is told it failed: the tap that wants it
+    // asks again, and says so if that fails too.
+    flight.then(() => { reread(); more.sync(); }, () => {});
+  };
+  const tap = async () => {
+    const flight = flying(tapKey) || boardCache.track(tapKey, (async () => {
+      await flying(aheadKey);
+      reread();
+      return fetchTap();
+    })(), { ring });
+    const got = await flight;
+    reread();
+    repaint();
+    schedule();
+    return got;
+  };
+  // a view built in the middle of either
+  const join = () => {
+    if (flying(tapKey)) more.ask();
+    else flying(aheadKey)?.then(() => { reread(); more.sync(); }, () => {});
+  };
+  return { tap, schedule, join };
+}
+
+// One tap's worth, fetched before the tap: null when that much is already kept, when
+// there is no further page, or when a tap here is not a number of posts.
+function aheadOf(rs, { ahead = [], cursor }, fill) {
+  const n = pageSize.active();
+  if (!cursor || !countsPosts(rs) || ahead.filter(showsOnBoard()).length >= n) return null;
+  return fill({ ahead, cursor }, n).then((next) => ({ ahead: [...next.posts, ...next.ahead], cursor: next.cursor }));
+}
+
 // What stands under a board: ask for more, wait, hear why not, or learn that this is
 // all of it (owner, 2026-12-22). `data-more-state` is idle, busy, failed or end; a
 // board that has nothing yet has no control. The button is one element from idle to
@@ -1470,7 +1532,13 @@ function feedBoardView(entry, preInfo) {
     label: () => moreLabel(rs),
     holds: () => allPosts.length > 0,
     hasMore: () => !!nextCursor || ahead.length > 0,
-    fetchMore: async () => {
+    fetchMore: () => paged.tap(),
+  });
+  const paged = pagedBoard({
+    key: cacheKey, inForce: () => undefined, more, repaint: () => repaint(),
+    adopt: (rec) => { allPosts.splice(0, Infinity, ...rec.posts); ahead = rec.ahead ?? []; nextCursor = rec.cursor ?? null; reelMembers = rec.members ?? reelMembers; },
+    lookAhead: (rec) => aheadOf(rs, rec, (from, n) => boardBuffer.fill(from, { fetchNext: fetchPage, isShowable: showsOnBoard(), n })),
+    fetchTap: async () => {
       let next;
       if (countsPosts(rs)) {
         next = await boardBuffer.fill({ ahead, cursor: nextCursor }, { fetchNext: fetchPage, isShowable: showsOnBoard(), n: pageSize.active() });
@@ -1483,7 +1551,6 @@ function feedBoardView(entry, preInfo) {
       allPosts.push(...next.posts);
       ahead = next.ahead;
       nextCursor = next.cursor;
-      repaint();
       remember();
       return next;
     },
@@ -1635,6 +1702,7 @@ function feedBoardView(entry, preInfo) {
     nextCursor = cached.cursor ?? null;
     ahead = cached.ahead ?? [];
     paint(cached.info);
+    paged.join();
     // On return to board (owner, 2026-09-02, choosing among three candidate
     // triggers). A cache hit means you have been here before, so this mount is
     // either Back out of a post or a walk back to a board you were reading —
@@ -1661,6 +1729,7 @@ function feedBoardView(entry, preInfo) {
       nextCursor = f.cursor || null;
       paint(info);
       remember();
+      paged.schedule();
     }).catch((e) => main.replaceChildren(emptyState('Lens fetch failed', e.message)));
   }
   // the board's identity travels with the view, so main.js can ask scroll memory
@@ -1788,9 +1857,23 @@ export function lensMixView(params) {
     label: () => moreLabel(rs),
     holds: () => allPosts.length > 0,
     hasMore: () => Object.keys(cursors).length > 0 || ahead.length > 0,
-    fetchMore: async () => {
+    fetchMore: () => paged.tap(),
+  });
+  const paged = pagedBoard({
+    key: cacheKey, ring, inForce: () => lens.posture(), more, repaint: () => repaint(),
+    adopt: (rec) => {
+      allPosts = rec.posts; ahead = rec.ahead ?? []; cursors = rec.cursor ?? {};
+      failures = rec.info?.failures ?? failures; reelMembers = rec.info?.members ?? reelMembers;
+    },
+    lookAhead: (rec) => {
+      const from = pager();
+      return aheadOf(rs, { ahead: rec.ahead, cursor: orNull(rec.cursor) }, (at, n) => rowsReady
+        .then(() => boardBuffer.fill(at, { fetchNext: from.fetchNext, isShowable: showsOnBoard(), n })))
+        ?.then((next) => ({ ...next, cursor: { ...next.cursor, ...from.waiting }, info: { ...rec.info, failures: from.silent() } }));
+    },
+    fetchTap: async () => {
       await rowsReady;
-      if (rs) { takeWave(await nextWave()); repaint(); remember(); return null; }
+      if (rs) { takeWave(await nextWave()); remember(); return null; }
       const from = pager();
       const counted = countsPosts(rs);
       const next = await boardBuffer.fill({ ahead, cursor: orNull(cursors) }, counted
@@ -1800,7 +1883,6 @@ export function lensMixView(params) {
       ahead = next.ahead;
       cursors = { ...next.cursor, ...from.waiting };
       failures = from.silent();
-      repaint();
       remember();
       return counted ? next : null;
     },
@@ -1841,6 +1923,7 @@ export function lensMixView(params) {
     else { allPosts = page.posts; cursors = page.cursors; failures = page.failures; }
     paint();
     remember();
+    paged.schedule();
   }).catch((e) => main.replaceChildren(emptyState('Could not build this mix', e.message)));
   if (cached) {
     cursors = cached.cursor || {};
@@ -1850,6 +1933,7 @@ export function lensMixView(params) {
     reelMembers = cached.info?.members || { total: 0, pool: 0 };
     allPosts = cached.posts;
     paint();
+    paged.join();
     // the rows are needed for More, which waits for them; resolve them quietly
     rowsReady = readerSubscriptions().then((subs) => { rows = mixesPds.effectiveEnabledRows(session?.did, slug, subs); });
   } else {
