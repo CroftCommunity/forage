@@ -671,7 +671,9 @@ For the owner, walked one per message before this pass closes:
   retired phrasing. Journeys that wait for the text "Sign in with Bluesky"
   (`e2e/signin.workflow.mjs:194`, `:507`) now match the button, not the heading — Phase 4
   checks each still waits for what it means to.
-- **Q5 — PHASE-GATED (13).** The new addresses: `/starter-packs` and `/sp/<handle>/<id>`.
+- **Q5 — ANSWERED 2026-12-22 (owner: "A").** `/starter-packs` (list) and
+  `/sp/<handle>/<id>` (one pack), with `/follow` and `/unfollow` kept as endings. `/s/`
+  stays free; `/p` is a thread and was never available. Phase 13b proceeds as written.
 - **Q6 — ADVISORY.** The counter's numbers cannot go to the developer bar as decided (it
   is a sandbox-only tool). Proposed: keep them as hidden attributes only.
 
