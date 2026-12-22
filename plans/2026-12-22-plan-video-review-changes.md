@@ -172,6 +172,11 @@ To be walked one per message before Pass 1.
    original is not in the feed shows the topic from the embedded copy first; fetching the
    original is decided after measuring how common that is.
 
+3. **The default mode — the new Forum (topics).** (Owner: "A".) The stored default keeps
+   the name `forum`, so a device that never chose lands in topics. First visit after the
+   change shows a one-line dismissible note: Forum now groups posts into topics; the old
+   layout is Chirp.
+
 ## Not in this plan
 
 - vid2claude's own changes (a terminal path, slow frame capture, narration dropped after a
