@@ -860,7 +860,7 @@ export function searchWindow(sort, timeframe, nowMs) {
 // intake path), degrade-to-ABSENT always, no viewer identity ever, and a
 // user-agent that says who we are because the operator asks.
 export const CONSTELLATION = 'https://constellation.microcosm.blue';
-const CONSTELLATION_UA = 'forage (forage.fyi; chase@owasp.org)';
+const CONSTELLATION_UA = 'forage (https://forage.fyi)';
 const BACKLINKS = [
   { key: 'quotes', collection: 'app.bsky.feed.post', path: '.embed.record.uri' },
   { key: 'packs', collection: 'app.bsky.graph.starterpack', path: '.feeds[].uri' },

@@ -508,7 +508,7 @@ test('4g: adoption sends nothing about the viewer — ADR-004 point 4', async ()
     assert.ok(!url.includes('did:plc:me'), url);
     assert.ok(!JSON.stringify(headers).includes('did:plc:me'));
     assert.ok(!('authorization' in headers), 'no credentials leave for a third-party host');
-    assert.match(headers['user-agent'] || '', /forage/i, 'the operator asks us to identify');
+    assert.equal(headers['user-agent'], 'forage (https://forage.fyi)', 'the operator asks us to identify: the site, never a person');
   }
 });
 
