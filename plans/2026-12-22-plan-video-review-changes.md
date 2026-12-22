@@ -213,6 +213,11 @@ To be walked one per message before Pass 1.
    uneven-amounts explanation (up to 30 per source across 15 sources, then filtered) is
    a reading of `js/substrates/lens.js`, **not yet traced** — Phase A traces it.
 
+8. **The loaded-posts counter — gone from the normal view.** (Owner: "A".) No line over
+   the media. When a type filter matches fewer than a screenful, one plain sentence under
+   the posts says how many were found and that More looks further. The raw numbers move
+   to the developer bar (`js/devbar.js`).
+
 ## Not in this plan
 
 - vid2claude's own changes (a terminal path, slow frame capture, narration dropped after a
