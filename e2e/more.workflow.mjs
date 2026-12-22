@@ -22,6 +22,7 @@ const HOLD = `(() => {
   const answer = window.fetch.bind(window); let open = null; let gate = Promise.resolve();
   window.__hold = () => { gate = new Promise((r) => { open = r; }); };
   window.__release = () => open && open();
+  window.__pass = () => { gate = Promise.resolve(); }; // what is held stays held; what comes next is not
   window.fetch = async (input, init) => {
     if (String(typeof input === 'string' ? input : input.url).includes('cursor=')) await gate;
     return answer(input, init);
@@ -352,6 +353,34 @@ async function ahead(name) {
   } finally { await f.close(); }
 }
 
+// The walk back in time starts again from the top and replaces the board. A page fetched
+// ahead to follow the OLD board must not be added to the new one when it lands late.
+async function walkedPast() {
+  const b = BOARDS.feed;
+  const s = await scenario('first-visit', { mode: 'bluesky', initScripts: [...b.initScripts, 'window.__hold();', connection(undefined)], responses: b.responses(page('second', 30)) });
+  try {
+    const { page: p } = s;
+    await p.setViewportSize({ width: 1280, height: 900 });
+    await p.goto(`${s.origin}${b.path}`);
+    await inState(p, 'idle');
+    assert.equal(await asks(p), 0, 'premise: the page ahead has left and is held');
+    await p.evaluate(() => window.__pass());
+    const walked = () => p.waitForFunction(() => { const t = document.querySelector('[data-deepen]')?.textContent; return t && !t.includes('Widening'); });
+    const bar = p.locator('[data-board-toolbar] select');
+    await bar.first().selectOption('top');
+    await walked();
+    await bar.nth(1).selectOption('all'); // the one window only the end of the feed satisfies
+    await walked();
+    await inState(p, 'end');
+    const all = await rows(p);
+    await p.evaluate(() => window.__release());
+    await settled(p);
+    assert.ok(await asks(p) >= 2, 'premise: the held page has now landed too');
+    assert.equal(await p.locator('[data-more-state]').getAttribute('data-more-state'), 'end', 'the walk has every post: the late page is not kept behind More');
+    assert.equal(await rows(p), all);
+  } finally { await s.close(); }
+}
+
 async function shape() {
   const s = await open('feed');
   try {
@@ -372,6 +401,7 @@ async function shape() {
 export async function run() {
   for (const name of Object.keys(BOARDS)) await control(name);
   for (const name of Object.keys(BOARDS)) await ahead(name);
+  await walkedPast();
   await oneOfTwo();
   await choice();
   await exactly();

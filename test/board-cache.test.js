@@ -103,7 +103,7 @@ test('drop forgets one board and its flight; clear forgets all of them', () => {
 
 test('a board is its feed, not the route that reached it', () => {
   assert.equal(cache.keyOf({ slug: 'one', source: { kind: 'feed', uri: 'at://x' } }), cache.keyOf({ slug: 'two', source: { kind: 'feed', uri: 'at://x' } }));
-  const keys = [{ slug: 'one', source: { kind: 'feed', uri: 'at://x' } }, { slug: 'cats', source: { kind: 'hashtag' } },
+  const keys = [{ slug: 'one', source: { kind: 'feed', uri: 'at://x' } }, { slug: 'one', source: { kind: 'feed', uri: 'at://y' } }, { slug: 'cats', source: { kind: 'hashtag' } },
     { slug: 'dogs', source: { kind: 'hashtag' } }, { slug: 'cats', source: { kind: 'author' } }].map(cache.keyOf);
-  assert.equal(new Set(keys).size, 4, 'and different boards never share a record');
+  assert.equal(new Set(keys).size, 5, 'and different boards never share a record');
 });
