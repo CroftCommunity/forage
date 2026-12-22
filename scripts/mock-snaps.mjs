@@ -642,11 +642,11 @@ for (const [name, vp] of Object.entries(VIEWPORTS)) {
   }
 }
 
-// ---- feed-index (plan 2026-09-08): the index on /feeds, the jumpstart
+// ---- feed-index (plan 2026-09-08): the index on /feeds, the starter pack
 // surfaces, and the rail as panels. The POPULATION is the committed index
 // itself (data/feed-index.json, served from the tree being captured — the
 // widest counts and the labelled rows the harvest found are in it), plus a
-// jumpstart fixture built to stress the head card: a 5-digit member count, a
+// starter pack fixture built to stress the head card: a 5-digit member count, a
 // long name, a warn label, and a member sample. On a Current capture (main)
 // /starter-packs and /sp do not exist — the frame is the route's honest absence.
 for (const [name, vp] of Object.entries(VIEWPORTS)) {
@@ -674,7 +674,7 @@ for (const [name, vp] of Object.entries(VIEWPORTS)) {
     // decide whether to offer Unfollow all; an empty list keeps this frame the head card
     'getList?': { list: { uri: 'at://did:plc:mockpack/app.bsky.graph.list/l1', listItemCount: 14930 }, items: [] },
     'getStarterPack?': { starterPack: { uri: PACK, cid: 'bafymock',
-      record: { name: 'Everyone who ever gardened on this network, and their feeds too — a long name', description: 'A jumpstart built to stress the head card: five-digit members, a week count, a label, three feeds.', feeds: [] },
+      record: { name: 'Everyone who ever gardened on this network, and their feeds too — a long name', description: 'A starter pack built to stress the head card: five-digit members, a week count, a label, three feeds.', feeds: [] },
       creator: { did: 'did:plc:mockpack', handle: 'a-rather-long-curator-handle.bsky.social', displayName: 'A Curator With A Long Name' },
       // no label on the fixture: every label a guest floor knows HIDES the pack outright (DL-035),
       // and the frame is the head card, not the hidden state — the labelled rows are in the
@@ -686,13 +686,13 @@ for (const [name, vp] of Object.entries(VIEWPORTS)) {
   };
   const PATHS = { 'feeds-index': '/feeds', 'starter-packs-lens': '/starter-packs', 'starter-pack-lens': '/sp/a-rather-long-curator-handle.bsky.social/3kmock' };
   // Exact waits, so a frame is never the skeleton (`.card.skeleton`) or an
-  // error state by accident. A Current capture (main) has no jumpstart
+  // error state by accident. A Current capture (main) has no starter pack
   // routes: the not-found view (`.empty`) is the frame we want there.
   const WAIT = AS === 'current'
-    // (main has carried the jumpstart routes since 2026-09-09, so a Current capture
+    // (main has carried the starter pack routes since 2026-09-09, so a Current capture
     // now waits for the page OR its absence — whichever the served tree has)
-    ? { 'feeds-index': '[data-discover-feed]', 'starter-packs-lens': '#main .empty, [data-jumpstart]', 'starter-pack-lens': '#main .empty, [data-jumpstart-head]' }
-    : { 'feeds-index': '[data-provenance="index"]', 'starter-packs-lens': '[data-jumpstart]', 'starter-pack-lens': '[data-jumpstart-head]' };
+    ? { 'feeds-index': '[data-discover-feed]', 'starter-packs-lens': '#main .empty, [data-starter-pack]', 'starter-pack-lens': '#main .empty, [data-starter-pack-head]' }
+    : { 'feeds-index': '[data-provenance="index"]', 'starter-packs-lens': '[data-starter-pack]', 'starter-pack-lens': '[data-starter-pack-head]' };
   for (const route of FEED_INDEX_ROUTES) {
     if (!wanted(route)) continue;
     const fx = await scenario('first-visit', { root: SERVE, mode: 'bluesky', initScripts: [...SKIN_INIT, FAKE_SIGNED_IN], responses: FI, realIndex: true });

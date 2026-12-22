@@ -1,4 +1,4 @@
-// Create the live-proof jumpstart once, from the standing test account — the runner
+// Create the live-proof starter pack once, from the standing test account — the runner
 // for scripts/test-starter-pack.mjs (see its header). Idempotent: an existing pack of the
 // same NAME in the account is printed and nothing is written.
 //

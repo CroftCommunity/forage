@@ -68,7 +68,7 @@ test('validateIndex: a feed row must be a generator at-uri with a name, creator,
   assert.match(r.errors[0], /feeds\[0\]/);
 });
 
-test('validateIndex: a jumpstart row must be a starterpack at-uri with a member count', () => {
+test('validateIndex: a starter pack row must be a starterpack at-uri with a member count', () => {
   const bad = (row) => validateIndex(index({ starterPacks: [row] }));
   assert.equal(bad(P(1)).ok, true);
   assert.equal(bad({ ...P(1), uri: F(1).uri }).ok, false);
@@ -87,7 +87,7 @@ test('validateIndex: rows are unique and sorted by uri — determinism is a prop
   assert.match(unsorted.errors[0], /sorted/i);
 });
 
-test('validateIndex: an edge names a jumpstart and a feed that are both in the index', () => {
+test('validateIndex: an edge names a starter pack and a feed that are both in the index', () => {
   const f = F(1); const p = P(1);
   assert.equal(validateIndex(index({ feeds: [f], starterPacks: [p], edges: [[p.uri, f.uri]] })).ok, true);
   const dangling = validateIndex(index({ feeds: [f], starterPacks: [p], edges: [[p.uri, F(9).uri]] }));

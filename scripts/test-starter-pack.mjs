@@ -1,4 +1,4 @@
-// The live-proof jumpstart — the pure half (plan 2026-09-14-plan-jumpstart-follow-all,
+// The live-proof starter pack — the pure half (plan 2026-09-14-plan-jumpstart-follow-all,
 // O1; owner 2026-09-14: "script is fine, go ahead"). A starter pack whose members are
 // only our own test accounts, so `e2e/follow-all-live.workflow.mjs` can follow and
 // unfollow everyone in it without notifying a stranger. Three record kinds, shapes per

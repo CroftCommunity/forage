@@ -39,7 +39,7 @@ test('slimFeed: a generator hosted on a did:plc has no platform; a missing name 
   assert.equal(r.name, 'f1');
 });
 
-test('slimPack: a starter pack view becomes a jumpstart row with its member count and feed uris', () => {
+test('slimPack: a starter pack view becomes a starter pack row with its member count and feed uris', () => {
   const r = slimPack(pack(1, { feeds: [{ uri: gen(7).uri }, { uri: gen(8).uri }], joinedAllTimeCount: 1200 }));
   assert.equal(r.name, 'Pack 1');
   assert.equal(r.members, 40);

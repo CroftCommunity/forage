@@ -1,8 +1,8 @@
 // The feed index — plan 2026-09-08-plan-feed-index-and-jumpstarts.
 //
-// A FILE with a published shape: what feeds and jumpstarts exist, what they
+// A FILE with a published shape: what feeds and starter packs exist, what they
 // are about (topic, language, community — none of which the protocol carries,
-// D4), and which jumpstart names which feed (the edges, D7). It carries NO
+// D4), and which starter pack names which feed (the edges, D7). It carries NO
 // counts: likes and joins are free at read time and moved on a feed within
 // fifteen minutes of a run (D2), so a count inside the file would churn the
 // one diff a weekly job produces. A BAND is the rank hint instead.

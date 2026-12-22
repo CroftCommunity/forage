@@ -10,7 +10,7 @@
 //
 // live = true: never in push CI; the runner SKIP-reports it. Credentials come
 // from CroftC/.env and are never printed. Writes go to the STANDING TEST
-// ACCOUNT and no other DID, against the jumpstart made for exactly this (O1,
+// ACCOUNT and no other DID, against the starter pack made for exactly this (O1,
 // `scripts/make-test-starter-pack.mjs`; registered in CroftC/.claude/TESTBED.md).
 // Every follow it writes is undone in the same run, the read-back of the undo
 // is the last assertion, and anyone the account already followed on the list
@@ -82,8 +82,8 @@ export async function run() {
   };
 
   const j = await lens.starterPack(PACK);
-  assert.equal(j.creatorDid, TEST_DID, 'the live-proof jumpstart is the test account\'s own');
-  assert.ok(j.cid && j.listUri, 'the jumpstart carries a cid (for `via`) and a list');
+  assert.equal(j.creatorDid, TEST_DID, 'the live-proof starter pack is the test account\'s own');
+  assert.ok(j.cid && j.listUri, 'the starter pack carries a cid (for `via`) and a list');
   const before = await lens.listMembers(j.listUri);
   assert.equal(before.length, 2, `two members (the recipe drops the curator): ${before.map((m) => m.handle)}`);
   const memberDids = before.map((m) => m.did).sort();
@@ -107,7 +107,7 @@ export async function run() {
       const rec = records.find((r) => r.uri === uri);
       assert.ok(rec, `the PDS lists the follow of ${did} at ${uri}`);
       assert.equal(rec.value.subject, did);
-      assert.deepEqual(rec.value.via, { uri: j.uri, cid: j.cid }, 'the record says which jumpstart it came through (D2)');
+      assert.deepEqual(rec.value.via, { uri: j.uri, cid: j.cid }, 'the record says which starter pack it came through (D2)');
     }
     // the AppView reflects them as the list's viewer state — what Try the rest
     // and Unfollow all read

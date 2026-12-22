@@ -6,8 +6,7 @@
 // shell's `data-rail`; this owns only the word.
 //
 // feed-index Phase 4 (plan 2026-09-08, owner 2026-09-04: "the right side can
-// be a couple of user choosable panels … by default it's trending
-// 'jumpstarts'"): the word grew into an ORDERED LIST of panel ids. The shell
+// be a couple of user choosable panels"): the word grew into an ORDERED LIST of panel ids. The shell
 // still reads on|off (shellWord); the views read panels(). The legacy words
 // keep their meaning: 'off' is off, 'on' is the default order. That starter-pack
 // panel was retired 2026-12-22 (owner): the foot of a board is Trending.

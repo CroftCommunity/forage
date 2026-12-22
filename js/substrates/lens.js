@@ -1449,7 +1449,7 @@ export function createLens({ session = null, transport = fetch, hiddenUris = new
   };
 
   // feed-index Phase 2: the ONE discovery shape. A generator view (browse,
-  // search, getFeedGenerators, a jumpstart's feeds) and an index row (the file
+  // search, getFeedGenerators, a starter pack's feeds) and an index row (the file
   // that ships with the app) both become this, posture applied here (4a).
   // `source` says whose a row is; an index row has a band and NO count until
   // hydrated — null, never a silent zero (D2).
@@ -2009,7 +2009,7 @@ export function createLens({ session = null, transport = fetch, hiddenUris = new
         onProgress(done, total);
       }
     },
-    // Follow all: N follow records in MY repo, each saying which jumpstart it
+    // Follow all: N follow records in MY repo, each saying which starter pack it
     // came through (D2, `via`). Returns did → the uri the PDS minted, so the
     // rows can say Following without a refetch; on failure the same map rides
     // on the error for what DID land.
@@ -2293,7 +2293,7 @@ export function createLens({ session = null, transport = fetch, hiddenUris = new
       return did;
     },
 
-    // feed-index Phase 3: a SHARED jumpstart link cold — handle → did →
+    // feed-index Phase 3: a SHARED starter pack link cold — handle → did →
     // starter pack, the same arc as resolveFeed (3v); both calls unauth-200.
     async resolveStarterPack({ handle, rkey }) {
       const did = String(handle || '').startsWith('did:')
@@ -2303,7 +2303,7 @@ export function createLens({ session = null, transport = fetch, hiddenUris = new
       return this.starterPack(`at://${did}/app.bsky.graph.starterpack/${rkey}`);
     },
 
-    // feed-index Phase 3: index jumpstart rows shaped for the view — posture
+    // feed-index Phase 3: index starter pack rows shaped for the view — posture
     // applied to the file's label hints; the AppView's labels re-apply on open.
     indexStarterPacks(rows, index) {
       return rows.map((r) => {
@@ -2353,7 +2353,7 @@ export function createLens({ session = null, transport = fetch, hiddenUris = new
       return rows;
     },
 
-    // feed-index Phase 2: index rows (a search's matches, a jumpstart's feeds
+    // feed-index Phase 2: index rows (a search's matches, a starter pack's feeds
     // from the file) shaped for the view — posture applied, edges attached.
     indexRows(rows, index) {
       return rows.map((r) => shapeIndexFeed(r, index ? index.packsWithFeed(r.uri).length : 0)).filter((f) => !f.hidden);
@@ -2384,7 +2384,7 @@ export function createLens({ session = null, transport = fetch, hiddenUris = new
       return out;
     },
 
-    // feed-index Phase 3: one jumpstart (the network's "starter pack"), from
+    // feed-index Phase 3: one starter pack, from
     // getStarterPack — unauth-200 (probed 2026-09-04). Its labels go through
     // the same disposition as a feed's; a hidden one comes back as { hidden }.
     async starterPack(uri) {

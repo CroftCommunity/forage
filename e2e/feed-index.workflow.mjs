@@ -49,13 +49,15 @@ async function packsInMyLanguages() {
     const s = await scenario('first-visit', { mode: 'bluesky', responses, initScripts: [`localStorage.setItem('forage.langs', '${langs}');`] });
     try {
       await s.page.goto(`${s.origin}/starter-packs`);
-      await s.page.waitForSelector('[data-jumpstart]');
+      await s.page.waitForSelector('[data-starter-pack]');
+      assert.equal(await s.page.locator('#main h1').innerText(), 'Browse starter packs');
+      assert.doesNotMatch(await s.page.locator('body').innerText(), /jumpstart/i, 'one word for one thing');
       const read = () => s.page.evaluate(() => ({
-        packs: [...document.querySelectorAll('[data-jumpstart] a')].map((x) => x.textContent),
+        packs: [...document.querySelectorAll('[data-starter-pack] a')].map((x) => x.textContent),
         line: document.querySelector('[data-lang-hidden]')?.textContent.trim() ?? null }));
       const all = await read();
-      await s.page.fill('[data-jumpstart-search]', 'artists');
-      await s.page.waitForFunction((n) => document.querySelectorAll('[data-jumpstart]').length < n, all.packs.length);
+      await s.page.fill('[data-starter-pack-search]', 'artists');
+      await s.page.waitForFunction((n) => document.querySelectorAll('[data-starter-pack]').length < n, all.packs.length);
       return { ...all, searched: await read() };
     } finally { await s.close(); }
   };

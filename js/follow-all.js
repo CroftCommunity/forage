@@ -1,11 +1,11 @@
-// Follow all / Unfollow all on a jumpstart — the pure core.
+// Follow all / Unfollow all on a starter pack — the pure core.
 // Plan: plans/2026-09-14-plan-jumpstart-follow-all.md (Phase 0).
 //
 // Three questions, no network: WHO to follow (planFollows — the official
 // client's four skips plus posture, every skip counted with its reason, never
 // silent), HOW MANY per applyWrites call (chunk — 50, the official client's
 // batch), and WHAT is written (followRecord — the lexicon's four fields and
-// nothing else, `via` naming the jumpstart it came from, D2).
+// nothing else, `via` naming the starter pack it came from, D2).
 //
 // Members arrive already shaped by lens.listMembers(): viewer state folded
 // into flags, posture already applied as `hidden`. That keeps this module
@@ -51,7 +51,7 @@ export function chunk(items, size = CHUNK_SIZE) {
 export function followRecord({ did, via, now }) {
   if (typeof did !== 'string' || !did.startsWith('did:')) throw new Error(`follow-all: subject must be a did, got ${JSON.stringify(did)}`);
   if (!via || typeof via.uri !== 'string' || typeof via.cid !== 'string') {
-    throw new Error('follow-all: via must be a strongRef { uri, cid } — the jumpstart the follow came through');
+    throw new Error('follow-all: via must be a strongRef { uri, cid } — the starter pack the follow came through');
   }
   return { $type: FOLLOW_TYPE, subject: did, createdAt: now, via: { uri: via.uri, cid: via.cid } };
 }

@@ -1,6 +1,6 @@
-// The live-proof jumpstart (plan 2026-09-14-plan-jumpstart-follow-all, O1): a starter
+// The live-proof starter pack (plan 2026-09-14-plan-jumpstart-follow-all, O1): a starter
 // pack made only of our own test accounts, so a live Follow all follows nobody real.
-// The pure half builds the three record kinds a jumpstart is; the runner
+// The pure half builds the three record kinds a starter pack is; the runner
 // (scripts/make-test-starter-pack.mjs) signs in and writes them. Required fields
 // and the purpose value are the official lexicons' (app.bsky.graph.list,
 // listitem, starterpack, defs#listPurpose — fetched from upstream main 2026-09-14).

@@ -1,4 +1,4 @@
-// Follow all on a jumpstart — the pure core (plan 2026-09-14-plan-jumpstart-follow-all,
+// Follow all on a starter pack — the pure core (plan 2026-09-14-plan-jumpstart-follow-all,
 // Phase 0). No network here: planFollows decides WHO, chunk decides HOW MANY per
 // call, followRecord decides WHAT is written. The counts on the confirm page come
 // from planFollows; the applyWrites bodies come from chunk + followRecord.
@@ -104,7 +104,7 @@ test('chunk: the official client\'s 50 per applyWrites call — 0, 1, 50, 51 and
   assert.deepEqual(chunk(ids(5), 2).map((c) => c.length), [2, 2, 1], 'the size is a parameter, pinned by default');
 });
 
-test('followRecord: { $type, subject, createdAt, via } and nothing else — via is the jumpstart\'s strongRef (D2)', () => {
+test('followRecord: { $type, subject, createdAt, via } and nothing else — via is the starter pack\'s strongRef (D2)', () => {
   const via = { uri: 'at://did:plc:curator/app.bsky.graph.starterpack/3sp', cid: 'bafysp' };
   const rec = followRecord({ did: 'did:plc:a', via, now: '2026-09-14T12:00:00.000Z' });
   assert.deepEqual(rec, {

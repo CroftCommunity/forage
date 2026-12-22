@@ -1,4 +1,4 @@
-// Follow all / Unfollow all on a jumpstart — the first follow graph Forage
+// Follow all / Unfollow all on a starter pack — the first follow graph Forage
 // changes for someone (plan 2026-09-14-plan-jumpstart-follow-all, Phase 3).
 //
 // Hermetic, on the tagsub-pds pattern: the reader's repo of follow records is
@@ -97,7 +97,7 @@ const repoOf = (page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k)
 const bodiesOf = (page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k) || '[]'), LOG_KEY);
 
 export const pack = (extra = {}) => ({ starterPack: { uri: PACK, cid: 'bafysp',
-  record: { name: 'Gardeners of the test network', description: 'A jumpstart of test accounts.', feeds: [] },
+  record: { name: 'Gardeners of the test network', description: 'A starter pack of test accounts.', feeds: [] },
   creator: { did: 'did:plc:curator', handle: 'curator.test', displayName: 'The Curator' },
   joinedAllTimeCount: 12, joinedWeekCount: 1, list: { uri: LIST, listItemCount: MEMBERS.length }, labels: [], feeds: [],
   listItemsSample: MEMBERS.slice(0, 12).map((m) => ({ subject: { did: m.did, handle: m.handle, displayName: m.displayName, avatar: null } })),
@@ -124,12 +124,13 @@ export async function run() {
     try {
       const { page } = g;
       await page.goto(`${g.origin}${J}`);
-      await page.waitForSelector('[data-jumpstart-head]');
-      const btn = page.locator('[data-jumpstart-follow-all]');
+      await page.waitForSelector('[data-starter-pack-head]');
+      assert.doesNotMatch(await page.locator('body').innerText(), /jumpstart/i, 'one word for one thing');
+      const btn = page.locator('[data-starter-pack-follow-all]');
       assert.equal(await btn.count(), 1);
       assert.match(await btn.innerText(), /Follow everyone in it/);
-      assert.equal(await page.locator('[data-jumpstart-unfollow-all]').count(), 0, 'a guest follows nobody, so there is nothing to unfollow');
-      const out = await page.locator('[data-jumpstart-out]').locator('..').innerText();
+      assert.equal(await page.locator('[data-starter-pack-unfollow-all]').count(), 0, 'a guest follows nobody, so there is nothing to unfollow');
+      const out = await page.locator('[data-starter-pack-out]').locator('..').innerText();
       assert.doesNotMatch(out, /Forage does not change your follows/, 'the old sentence is gone — Forage now can');
       await btn.click();
       await page.waitForSelector('dialog[data-auth-sheet][open]');
@@ -157,12 +158,12 @@ export async function run() {
     try {
       const { page } = s;
       await page.goto(`${s.origin}${J}`);
-      await page.waitForSelector('[data-jumpstart-head]');
-      assert.equal(await page.locator(`[data-jumpstart-follow-all][href="${J}/follow"]`).count(), 1, 'signed in, the button is a link to the confirm page');
-      await page.waitForSelector('[data-jumpstart-unfollow-all]');
-      assert.equal(await page.locator(`[data-jumpstart-unfollow-all][href="${J}/unfollow"]`).count(), 1, 'she already follows two on the list, so Unfollow all is offered');
+      await page.waitForSelector('[data-starter-pack-head]');
+      assert.equal(await page.locator(`[data-starter-pack-follow-all][href="${J}/follow"]`).count(), 1, 'signed in, the button is a link to the confirm page');
+      await page.waitForSelector('[data-starter-pack-unfollow-all]');
+      assert.equal(await page.locator(`[data-starter-pack-unfollow-all][href="${J}/unfollow"]`).count(), 1, 'she already follows two on the list, so Unfollow all is offered');
 
-      await page.click('[data-jumpstart-follow-all]');
+      await page.click('[data-starter-pack-follow-all]');
       await page.waitForSelector('[data-follow-all-page="follow"] [data-follow-all-commit]');
       assert.match(await page.locator('h1').innerText(), /Follow 99 people/);
       const plan = await page.locator('[data-follow-all-plan]').innerText();
@@ -185,7 +186,9 @@ export async function run() {
       assert.equal(await page.locator('[data-unfollow-one]').count(), 2);
       assert.deepEqual((await page.locator('[data-follow-row-skip]').evaluateAll((ns) => ns.map((n) => n.getAttribute('data-follow-row-skip')))).sort(),
         ['blocked', 'hidden', 'me', 'muted']);
-      assert.match(await page.locator('[data-follow-all-page]').innerText(), /what the network calls a starter pack/, 'the gloss, once');
+      const confirm = await page.locator('[data-follow-all-page]').innerText();
+      assert.match(confirm, /A starter pack by @curator\.test: Gardeners of the test network/);
+      assert.doesNotMatch(confirm, /jumpstart/i);
       // the tap floor is a PHONE rule (css/app.css, max-width 480): at 390 wide
       // every row and the button are at least 44px tall
       await page.setViewportSize({ width: 390, height: 844 });
@@ -214,7 +217,7 @@ export async function run() {
       assert.match(await page.locator('[data-follow-all-plan]').innerText(), /98 follow records/);
       assert.match(await page.locator('[data-follow-all-plan]').innerText(), /Already following 3/);
       assert.match(await page.locator('[data-follow-all-commit]').innerText(), /Follow 98 people/);
-      // and one row's Unfollow, on a follow made long before the jumpstart: one
+      // and one row's Unfollow, on a follow made long before the starter pack: one
       // delete of that exact rkey; the row flips back to a Follow button
       await page.click('[data-follow-row="did:plc:f1"] [data-unfollow-one]');
       await page.waitForSelector('[data-follow-row="did:plc:f1"] [data-follow-one]');
@@ -237,7 +240,7 @@ export async function run() {
       const repo = await repoOf(page);
       assert.equal(repo.length, 101, 'the two she had plus ninety-nine');
       const written = repo.filter((r) => !r.rkey.startsWith('3pre'));
-      assert.ok(written.every((r) => r.via && r.via.uri === PACK && r.via.cid === 'bafysp'), 'every follow says which jumpstart it came through (D2)');
+      assert.ok(written.every((r) => r.via && r.via.uri === PACK && r.via.cid === 'bafysp'), 'every follow says which starter pack it came through (D2)');
       assert.ok(!written.some((r) => [ME, 'did:plc:f2', 'did:plc:blk', 'did:plc:mut', 'did:plc:gore'].includes(r.subject)), 'nobody skipped was followed (f1 was unfollowed by hand above, so Follow all took her back)');
       assert.equal(await page.locator('[data-follow-row][data-follow-state="following"]').count(), 101, 'every followed row says Following without a refetch');
       assert.equal(await page.locator('[data-follow-one]').count(), 0, 'nobody left to follow by row either');
@@ -252,7 +255,7 @@ export async function run() {
       // ---- Unfollow all: the mirror — the list is the unit (D4) ----
       await page.goto(`${s.origin}${J}/unfollow`);
       await page.waitForSelector('[data-follow-all-page="unfollow"] [data-follow-all-commit]');
-      assert.match(await page.locator('h1').innerText(), /Unfollow 101 people/, 'the two she followed long before the jumpstart are on the list too');
+      assert.match(await page.locator('h1').innerText(), /Unfollow 101 people/, 'the two she followed long before the starter pack are on the list too');
       const uplan = await page.locator('[data-follow-all-plan]').innerText();
       assert.match(uplan, /101 follow records/);
       assert.match(uplan, /4 on the list you do not follow/);
@@ -278,9 +281,9 @@ export async function run() {
       assert.deepEqual(await repoOf(page), [], 'the repo holds no follow of anyone on the list');
 
       await page.goto(`${s.origin}${J}`);
-      await page.waitForSelector('[data-jumpstart-head]');
-      await page.waitForSelector('[data-jumpstart-members-live]');
-      assert.equal(await page.locator('[data-jumpstart-unfollow-all]').count(), 0, 'nothing left to unfollow, so the button is not offered');
+      await page.waitForSelector('[data-starter-pack-head]');
+      await page.waitForSelector('[data-starter-pack-members-live]');
+      assert.equal(await page.locator('[data-starter-pack-unfollow-all]').count(), 0, 'nothing left to unfollow, so the button is not offered');
       assert.deepEqual(await s.shimMisses(), [], 'hermetic');
     } finally { await s.close(); }
   }
@@ -320,7 +323,7 @@ export async function run() {
     } finally { await f.close(); }
   }
 
-  // ---- the empty states: a hidden jumpstart, and one that names no list ----
+  // ---- the empty states: a hidden starter pack, and one that names no list ----
   {
     const h = await scenario('first-visit', { mode: 'bluesky', initScripts: [FAKE_SIGNED_IN, LIVE_FOLLOWS(seeded())],
       responses: { ...R, 'getStarterPack?': pack({ labels: [{ val: 'porn', src: 'did:plc:labeler', uri: 'at://x', cts: '2026-01-01T00:00:00Z' }] }) } });

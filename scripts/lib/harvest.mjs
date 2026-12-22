@@ -38,7 +38,7 @@ export function slimFeed(v) {
   return row;
 }
 
-// A starter pack view → a jumpstart row, plus the feed uris it names (kept
+// A starter pack view → an index row, plus the feed uris it names (kept
 // aside as `feedUris` for the edge step; never written to the file).
 export function slimPack(v) {
   const rec = v.record || {};
@@ -91,7 +91,7 @@ export function capPerCreator(views, { cap = FLOORS.perCreator } = {}) {
   return out;
 }
 
-// [jumpstart, feed] pairs — unique, sorted, so the diff is stable.
+// [starter pack, feed] pairs — unique, sorted, so the diff is stable.
 export function packEdges(slimPacks) {
   const seen = new Set();
   const out = [];

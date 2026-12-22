@@ -249,7 +249,7 @@ router.route('/m/:slug', blueskyOnly(lensViews.lensMixView));
 router.route('/mixes', blueskyOnly(lensViews.lensMixesView));
 router.route('/mixes/:slug', blueskyOnly(lensViews.lensMixEditView));
 router.route('/feeds', blueskyOnly(lensViews.lensFeedsView));
-// feed-index Phase 3: jumpstarts — the network's starter packs, from the index
+// feed-index Phase 3: starter packs, from the index
 router.route('/starter-packs', blueskyOnly(lensViews.lensStarterPacksView));
 router.route('/sp/:handle/:rkey', blueskyOnly(lensViews.lensStarterPackView));
 // Follow all / Unfollow all (plan 2026-09-14): the confirm step is a PAGE, not a

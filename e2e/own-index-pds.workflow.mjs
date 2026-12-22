@@ -18,7 +18,7 @@ const BLOBFAIL_KEY = '__blobfail';
 const LINK = 'https://gardeners.example/index.json';
 const CLOSED = 'https://closed.example/index.json';
 
-// her index: two feeds and three jumpstarts, uris sorted (the validator's rule)
+// her index: two feeds and three starter packs, uris sorted (the validator's rule)
 export const MINE = { v: 2,
   feeds: [
     { uri: 'at://did:plc:g1/app.bsky.feed.generator/pnw-gardens', name: 'PNW Gardens', desc: 'gardening in the wet', creator: 'g1.test', platform: null, band: 2, tags: ['topic:gardening'] },
@@ -107,8 +107,8 @@ const sectionText = (page) => page.evaluate(() => document.querySelector('[data-
 const reopen = (page) => page.evaluate(() => { const d = document.querySelector('[data-advanced]'); if (d) d.open = true; });
 async function mineOnStarterPacks(page, origin) {
   await page.goto(`${origin}/starter-packs`);
-  await page.waitForSelector('[data-jumpstart], #main .empty', { timeout: 15000 });
-  return page.locator('[data-jumpstart] [data-provenance="mine"]').count();
+  await page.waitForSelector('[data-starter-pack], #main .empty', { timeout: 15000 });
+  return page.locator('[data-starter-pack] [data-provenance="mine"]').count();
 }
 
 export async function run() {
@@ -121,7 +121,7 @@ export async function run() {
       await openAdvanced(page, origin);
       assert.equal(await page.locator('[data-feedindex-where]').inputValue(), 'browser');
       assert.equal(await page.locator('[data-feedindex-mode]').inputValue(), 'add');
-      assert.match(await statusText(page), /Your file: mine\.json, 2 feeds, 3 jumpstarts — on this browser only\./);
+      assert.match(await statusText(page), /Your file: mine\.json, 2 feeds, 3 starter packs — on this browser only\./);
       assert.equal(await page.locator('[data-feedindex-guest]').count(), 0);
       assert.equal(await page.locator('[data-index-status]').getAttribute('data-index-kept'), 'browser');
 
@@ -146,7 +146,7 @@ export async function run() {
       assert.equal(await page.locator('[data-feedindex-refresh]').count(), 1, 'a kept index can be refreshed');
 
       // a new visit on THIS browser: the copy that went up is the cache, so the record is re-read and nothing is refetched
-      assert.equal(await mineOnStarterPacks(page, origin), 3, 'her three jumpstarts, marked as hers');
+      assert.equal(await mineOnStarterPacks(page, origin), 3, 'her three starter packs, marked as hers');
       hits = await hitsOf(page);
       assert.equal(hits.at(-1).op, 'get', 'the record re-read');
       assert.equal(hits.filter((h) => h.op === 'blob').length, 0, 'the file just published is not fetched again (D5)');
@@ -242,6 +242,7 @@ export async function run() {
       assert.match(await statusText(page), /on this browser only/);
       assert.equal(await page.locator('[data-feedindex-refresh]').count(), 0);
 
+      assert.doesNotMatch(await sectionText(page), /jumpstart/i, 'one word for one thing');
       // → Off on this device
       await page.selectOption('[data-feedindex-mode]', 'off');
       await page.waitForFunction(() => /index is off/.test(document.querySelector('[data-index-status]')?.textContent || ''));
@@ -362,7 +363,7 @@ export async function run() {
       assert.match(await page.locator('[data-feedindex-guest]').innerText(), /Sign in to keep it on your atmo provider account/);
       // the line repaints once the index has loaded — a guest has no session to trigger a rerender
       await page.waitForFunction(() => document.querySelector('[data-index-status]')?.dataset.indexStatus !== 'loading', null, { timeout: 15000 });
-      assert.match(await statusText(page), /^Forage's index was built 2026-09-09; yours is laid over it \(\d+ feeds in all\)\. Your file: mine\.json, 2 feeds, 3 jumpstarts — on this browser only\.$/);
+      assert.match(await statusText(page), /^Forage's index was built 2026-09-09; yours is laid over it \(\d+ feeds in all\)\. Your file: mine\.json, 2 feeds, 3 starter packs — on this browser only\.$/);
       assert.equal(await page.locator('[data-feedindex-mode]').inputValue(), 'add');
       assert.doesNotMatch(await sectionText(page), /\b(null|undefined)\b/);
       assert.deepEqual(await s.shimMisses(), []);
