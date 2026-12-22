@@ -196,6 +196,12 @@ To be walked one per message before Pass 1.
    override: past plans, changelog history and the ledger are left as written.
    `docs/NAMING.md` § Jumpstart is superseded and says so.
 
+6. **The foot of a board — Trending only.** (Owner: "A".) The starter-pack panel leaves
+   every board; starter packs stay reachable from the drawer's browse link. The browse
+   page's list is fixed as its own item (honours content languages; not the identical
+   eight every time). Noted for later, not this plan: show starter packs at the foot only
+   to an account that follows almost nobody.
+
 ## Not in this plan
 
 - vid2claude's own changes (a terminal path, slow frame capture, narration dropped after a
