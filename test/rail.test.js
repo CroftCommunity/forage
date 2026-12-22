@@ -106,3 +106,18 @@ test('a device that remembers the retired panel keeps the rest of its choice, an
     assert.deepEqual(stored([]), [], 'and so does an empty list');
   });
 });
+
+test('a corrupt value is reported once, with what it was; an ordinary one never', () => {
+  withStore((map) => {
+    const said = []; const warn = console.warn; console.warn = (m) => said.push(m);
+    try {
+      panels();
+      for (const fine of ['', 'on', 'off', '{"panels":["trending"]}']) { map.set(KEY, fine); panels(); }
+      assert.deepEqual(said, []);
+      map.set(KEY, '{broken'); panels(); panels();
+      assert.equal(said.length, 1);
+      assert.match(said[0], /"\{broken"/);
+      setPanels(['bogus']); assert.equal(map.get(KEY), 'off', 'an unknown panel is not stored');
+    } finally { console.warn = warn; }
+  });
+});
