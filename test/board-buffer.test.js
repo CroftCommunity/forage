@@ -88,3 +88,17 @@ test('each post is judged once while there is more to come', async () => {
   await fill(a, { fetchNext: net.fetchNext, isShowable: judge, n: 25 });
   assert.equal(new Set(judged).size, judged.length);
 });
+
+test('the last kept posts are all there is: the board ends, and does not start again from page one', async () => {
+  const net = network({ pages: 9 });
+  const kept = [{ id: 'a', ok: true }, { id: 'b', ok: true }];
+  const r = await fill({ ahead: kept, cursor: null }, { fetchNext: net.fetchNext, isShowable, n: 25 });
+  assert.deepEqual(net.asked, [], 'no cursor with posts in hand means the end, not the beginning');
+  assert.deepEqual([r.found, r.ended], [2, true]);
+});
+
+test('a last page with something left to show waits for the next tap', async () => {
+  const net = network({ pages: 1, size: 12, shows: (i) => i !== 11 });
+  const r = await fill(EMPTY, { fetchNext: net.fetchNext, isShowable, n: 10 });
+  assert.deepEqual([r.found, r.ahead.map((p) => p.id), r.ended], [10, ['0/10', '0/11'], false]);
+});
