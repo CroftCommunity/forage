@@ -1181,8 +1181,12 @@ cd /Users/cpettet/git/chasemp/CroftC/worktrees/video-review/forage && claude --m
 ```
 
 ```
-/phase-plan execute /Users/cpettet/git/chasemp/CroftC/worktrees/video-review/forage/plans/2026-12-22-plan-video-fixes-and-tidying.md — start at step 1; follow § How this plan is executed
+Execute the plan at /Users/cpettet/git/chasemp/CroftC/worktrees/video-review/forage/plans/2026-12-22-plan-video-fixes-and-tidying.md. First read /Users/cpettet/git/chasemp/coding-agents/skills/phase-plan.md and /Users/cpettet/git/chasemp/coding-agents/skills/phase-plan/execute.md whole, then the plan end to end and the intake it cites. Start at step 1 and follow the plan's "How this plan is executed" section.
 ```
+
+(The paste is plain words, not `/phase-plan …`: no `phase-plan` slash command is
+installed for this identity — checked 2026-12-22 — so every pass in this plan was run by
+reading the skill's files directly, and the builder does the same.)
 
 - **Base:** `origin/main` `a11eae5`; re-check with `git fetch && git log --oneline -1
   origin/main`, and rebase if a Tuesday harvest moved it.
