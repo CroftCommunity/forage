@@ -1014,6 +1014,8 @@ function moreControl({ holds, hasMore, fetchMore, label }) {
   return { node, ask, sync: () => { if (state !== 'busy' && state !== 'failed') settle(); } };
 }
 
+const langHiddenWords = (n, what, prefs) => `${n} ${what}${n === 1 ? '' : 's'} hidden by your content languages (${prefs.join(', ')}). `;
+
 // One board renderer: applies the window sort and the view mode.
 function renderBoard(card, posts, { wholeCorpus = false, reelOrigin = null, onNearEnd = null } = {}) {
   const view = boardView();
@@ -1110,8 +1112,7 @@ function renderBoard(card, posts, { wholeCorpus = false, reelOrigin = null, onNe
   card.replaceChildren(...ordered.map((p) => lensRow(p, view)));
   if (hidden > 0) {
     card.append(el('div', { class: 'xs muted', style: 'padding:6px', 'data-lang-hidden': String(hidden) },
-      `${hidden} post${hidden === 1 ? '' : 's'} hidden by your content languages (${prefs.join(', ')}). `,
-      el('a', { href: '/me' }, 'change that ›')));
+      langHiddenWords(hidden, 'post', prefs), el('a', { href: '/me' }, 'change that ›')));
   }
   // v11: the second clause was `boardSort === 'top' && boardTimeframe !== 'all'`,
   // which the first already covers — it read as though "all time" were exempt
@@ -3274,11 +3275,16 @@ export function lensJumpstartsView() {
   };
   const paint = () => {
     const base = query ? lens.indexJumpstarts(indexStore.search(query).jumpstarts, indexStore) : corpus;
-    const shown = [...base].filter((j) => !creator || j.creator === creator).sort(SORTS[sort]);
+    const asked = [...base].filter((j) => !creator || j.creator === creator);
+    // a pack that declares a language honours the reader's; one that declares none is shown
+    const prefs = lang.active();
+    const shown = asked.filter((j) => lang.matches({ langs: j.lang ? [j.lang] : [] }, prefs)).sort(SORTS[sort]);
+    const hidden = asked.length - shown.length;
     results.replaceChildren(...(shown.length ? shown.map(card)
-      : [emptyState('No jumpstarts found', query ? 'Nothing in the index matched that.' : 'The index has no jumpstarts to show.' + indexStatusWords())]));
+      : [emptyState('No jumpstarts found', hidden ? 'What there is declares a language you have not chosen.' : query ? 'Nothing in the index matched that.' : 'The index has no jumpstarts to show.' + indexStatusWords())]));
     countLine.replaceChildren(`${shown.length} of ${corpus.length} jumpstarts in the index${query ? ` matching “${query}”` : ''}` +
-      ` — ordered by ${sort === 'popular' ? 'how many people joined, in bands' : sort}.${indexStatusWords()}`);
+      ` — ordered by ${sort === 'popular' ? 'how many people joined, in bands' : sort}.${indexStatusWords()}`,
+      hidden ? el('div', { 'data-lang-hidden': String(hidden) }, langHiddenWords(hidden, 'pack', prefs), el('a', { href: '/me' }, 'change that ›')) : '');
   };
   const buildControls = () => {
     const sortSel = el('select', { 'data-jumpstart-sort': '1', class: 'pillsel', 'aria-label': 'Order' },

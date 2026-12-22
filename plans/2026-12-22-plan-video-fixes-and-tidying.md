@@ -1199,6 +1199,7 @@ still `a11eae5`; no open pull request; no claim on forage. Baseline: `npm test` 
 | 9c | `ring: a board names its ring, and a feed named like a stop names its maker` | Three journeys: the drawer row reads "Mutuals"; no ring name on a board, at any width. | **Decided by agent, to override:** the name shows only where the ring is really narrowing. A feed opened by name, which the ring leaves whole by default, does not say *Follows*; nor does a board while the ring is still being read. Profiles and hashtags follow the same rule. |
 | 10 | `reel: the loaded-posts counter leaves the picture` | Unit: three (the counter's words, no attributes, "Load More"). Journey: no `data-reel-frames`. | With no origin the bar is not drawn at all, so no dark band crosses the picture. "Load More below" now reads "Ask for more below". |
 | 11 | `rail: the foot of a board is Trending` | Unit: two (three panels; a stored `["jumpstarts"]` left the rail empty). Journeys: "Popular jumpstarts" between the card and Trending, signed out and in. | The Settings row for the panel goes with it, since those rows are drawn from the same list. `scripts/mock-snaps.mjs` loses its `rail-panels` snapshot: the plan's Phase 11 names it, the step's row did not. |
+| 12 | `starter packs: the browse page honours your languages` | Journey: "Brasil no Bluesky" listed for an English-only reader. | The count covers what the search and curator menus left, so a search that would not have found a pack does not claim to hide it. `CACHE` v92. |
 
 ## Next pass
 

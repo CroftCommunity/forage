@@ -42,7 +42,38 @@ async function open(s, path = '/feeds') {
   await s.page.waitForSelector('[data-feed-controls]');
 }
 
+// Starter packs that declare a language honour the reader's (owner, 2026-12-22). A pack
+// that declares none is shown: guessing would be us deciding what someone can read.
+async function packsInMyLanguages() {
+  const at = async (langs) => {
+    const s = await scenario('first-visit', { mode: 'bluesky', responses, initScripts: [`localStorage.setItem('forage.langs', '${langs}');`] });
+    try {
+      await s.page.goto(`${s.origin}/jumpstarts`);
+      await s.page.waitForSelector('[data-jumpstart]');
+      const read = () => s.page.evaluate(() => ({
+        packs: [...document.querySelectorAll('[data-jumpstart] a')].map((x) => x.textContent),
+        line: document.querySelector('[data-lang-hidden]')?.textContent.trim() ?? null }));
+      const all = await read();
+      await s.page.fill('[data-jumpstart-search]', 'artists');
+      await s.page.waitForFunction((n) => document.querySelectorAll('[data-jumpstart]').length < n, all.packs.length);
+      return { ...all, searched: await read() };
+    } finally { await s.close(); }
+  };
+  const BRASIL = 'Brasil no Bluesky';
+  const english = await at('en');
+  assert.ok(!english.packs.includes(BRASIL), `English only: ${JSON.stringify(english.packs)}`);
+  assert.ok(english.packs.includes('Artists to follow'), 'a pack that declares no language stays');
+  assert.match(english.line, /^1 pack hidden by your content languages \(en\)\. change that/);
+  assert.equal(english.searched.line, null, 'a search that would not have found it does not claim to hide it');
+  for (const langs of ['en,pt', '']) {
+    const r = await at(langs);
+    assert.ok(r.packs.includes(BRASIL), `languages "${langs}"`);
+    assert.equal(r.line, null, 'nothing hidden, nothing said');
+  }
+}
+
 export async function run() {
+  await packsInMyLanguages();
   // ---- 1. the shipped index widens browse ----------------------------------
   {
     const s = await scenario('first-visit', { responses });
