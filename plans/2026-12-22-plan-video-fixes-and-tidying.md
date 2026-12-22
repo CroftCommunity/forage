@@ -766,7 +766,7 @@ Outcome summary; Status; the workspace pull request for `croft-pwa/docs/DESIGN.m
 and `signin-copy.sh`; what was deferred; whether the worktree stays for Plan 2; and
 Discoveries, each answering "which pass should have caught this?".
 
-## Phase split (Pass 2 — proposed, awaiting the owner per Q7)
+## Phase split (Pass 2 — approved by the owner 2026-12-22, Q7)
 
 The size rule is three files a phase; an atomic unit (parts an existing test forces to
 move together) counts as one. Pass 1 stretched "unit" past that definition. Legitimate: a
@@ -843,7 +843,8 @@ For the owner, walked one per message before this pass closes:
   sandbox-only and cannot take a line. A visible diagnostics line is a possible addition
   in Plan 2, beside the type filter's "N so far" sentence.
 
-- **Q7 — BLOCKING (restructure).** Approve the split in § Phase split.
+- **Q7 — ANSWERED 2026-12-22 (owner: "A").** The split in § Phase split is approved and
+  governs sizing and execution order.
 - **Q8 — BLOCKING (delivery).** When each pull request is merged: on green, or on his word.
 - **Q9 — PHASE-GATED (4, 5, 9, 11).** Whether he approves the captures before each merge.
 - **Q10 — PHASE-GATED (4).** The card's "Another provider" opens a sheet with its own
