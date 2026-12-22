@@ -3,3 +3,5 @@ node_modules/
 reports/
 # a worktree-local note (CroftC/.claude/COORDINATION.md) — never tracked
 FEATURE.md
+# screen recordings and their unpacked bundles, kept beside the checkout for reference
+debug/
