@@ -71,7 +71,7 @@ async function control(name) {
     const before = await rows(p);
     await p.evaluate(() => window.__hold());
     const button = p.locator('[data-more-state] button');
-    assert.equal(await button.textContent(), 'More');
+    assert.equal(await button.textContent(), 'More · 25', `${name}: it says how many`);
     await button.focus();
     // two taps in one turn, before anything can redraw
     await button.evaluate((b) => { b.click(); b.click(); });
@@ -130,7 +130,9 @@ async function oneOfTwo() {
 
 // How many More adds is the reader's to choose, on the account page.
 async function choice() {
-  const s = await open('mix');
+  // every page has another after it: Hot and Top walk a feed back, and one that ran out has no More
+  const both = { ...BOARDS.mix.responses(page('second', 4, 'p2')), 'getFeed': page('first', 5, 'p2') };
+  const s = await scenario('first-visit', { mode: 'bluesky', initScripts: BOARDS.mix.initScripts, responses: both });
   try {
     const { page: p } = s;
     await p.goto(`${s.origin}/me`);
@@ -141,6 +143,22 @@ async function choice() {
     await group.locator('button', { hasText: '10' }).click();
     assert.equal(await group.locator('[aria-checked="true"]').textContent(), '10');
     assert.equal(await p.evaluate(() => localStorage.getItem('forage.pagesize')), '10');
+    // and every board says so; a board ranked by Hot or Top shows a window of all it
+    // holds, where a tap cannot promise a number, so it makes none
+    for (const path of [BOARDS.mix.path, BOARDS.feed.path]) {
+      await p.goto(`${s.origin}${path}`);
+      await inState(p, 'idle');
+      const label = () => p.locator('[data-more-state] button').textContent();
+      assert.equal(await label(), 'More · 10', path);
+      for (const sort of ['hot', 'top']) {
+        await p.selectOption('[data-sort]', sort);
+        await p.waitForFunction(() => document.querySelector('[data-more-state] button')?.textContent === 'More', null, { timeout: 5000 })
+          .catch(() => assert.fail(`${path} under ${sort}: More, with no number`));
+      }
+      await p.selectOption('[data-sort]', 'new');
+      assert.equal(await label(), 'More · 10', `${path}: the number is back under New`);
+      await p.selectOption('[data-sort]', 'feed');
+    }
   } finally { await s.close(); }
 }
 

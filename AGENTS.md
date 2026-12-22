@@ -161,6 +161,12 @@ the account's own picture, initials underneath as the not-yet-loaded state (plan
 2026-08-29 post-and-thread, decision 8) — because the bar fits a single row at
 320px only just.
 
+**More is one control under every feed board and mix** (plan 2026-12-22): `data-more-state`
+is `idle`, `busy`, `failed` (the reason and Retry, never a toast) or `end` (*That's
+everything*). Its number is the reader's *Posts per page* on `/me` (`js/page-size.js`: 10,
+25 or 50), and there is none under Hot or Top or on a people reel, where a tap cannot
+promise a count of posts.
+
 **A board has three VIEW MODES** (plan 2026-09-14-plan-clips; owner 2026-09-16): *Forum*
 (rows), *Clip* (its videos, one per screen) and *Gram* (its picture posts) — `js/view-mode.js`,
 keys `forage.viewdefault` (Preferences › Default view, forum unless chosen — what a visit

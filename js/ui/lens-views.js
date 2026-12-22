@@ -52,6 +52,7 @@ import * as indexPds from '../index-pds.js';
 import * as rail from '../rail.js';
 import { POST_LIMITS, IMAGE_LIMITS, graphemes, withTag } from '../compose.js';
 import { cardSizeDial } from '../card-size.js';
+import * as pageSize from '../page-size.js';
 import { settingsView } from './views.js';
 import { tagSubs, subscribeTag, normalizeTag } from '../tagsubs.js';
 // P5: the published half. Where a subscription is STORED is that module's
@@ -866,12 +867,17 @@ function boardToolbar(onChange, { timeframes = TIMEFRAMES, refresh = null } = {}
 // The live reel's observer, so a repaint can disconnect it (view modes).
 let reelStop = null;
 
+// How many a tap will add, where that can be promised. Hot and Top rank a window of
+// everything the board holds, and a reel over the scope's people pages by waves of
+// people: neither is a number of posts.
+const moreLabel = (rs) => (rs || ['hot', 'top'].includes(boardSort) ? 'More' : `More · ${pageSize.active()}`);
+
 // What stands under a board: ask for more, wait, hear why not, or learn that this is
 // all of it (owner, 2026-12-22). `data-more-state` is idle, busy, failed or end; a
 // board that has nothing yet has no control. The button is one element from idle to
 // busy, so the focus a keyboard reader left on it is still there; aria-disabled and
 // the guard in ask() refuse the second tap, where `disabled` would drop that focus.
-function moreControl({ holds, hasMore, fetchMore }) {
+function moreControl({ holds, hasMore, fetchMore, label }) {
   const node = el('div', { class: 'more' });
   const button = el('button', { type: 'button', class: 'btn primary' });
   let state = null;
@@ -880,7 +886,7 @@ function moreControl({ holds, hasMore, fetchMore }) {
     if (next === null) { delete node.dataset.moreState; node.replaceChildren(); return; }
     node.dataset.moreState = next;
     if (next === 'end') { node.replaceChildren(el('p', { class: 'muted', role: 'status' }, 'That\u2019s everything')); return; }
-    button.textContent = { idle: 'More', busy: 'Loading\u2026', failed: 'Retry' }[next];
+    button.textContent = { idle: label(), busy: 'Loading\u2026', failed: 'Retry' }[next];
     if (next === 'busy') button.setAttribute('aria-disabled', 'true'); else button.removeAttribute('aria-disabled');
     if (next === 'failed') node.replaceChildren(el('p', { class: 'more-why', role: 'alert' }, `Could not load more. ${reason}`), button);
     else if (node.lastChild !== button || node.childNodes.length > 1) node.replaceChildren(button);
@@ -1447,6 +1453,7 @@ function feedBoardView(entry, preInfo) {
     { posts: allPosts.slice(), cursor: nextCursor, info: lastInfo, at: Date.now(), ...(rs ? { members: reelMembers } : {}) });
   const card = el('div', { class: 'card' });
   const more = moreControl({
+    label: () => moreLabel(rs),
     holds: () => allPosts.length > 0,
     hasMore: () => !!nextCursor,
     fetchMore: () => fetchPage(nextCursor)
@@ -1727,6 +1734,7 @@ export function lensMixView(params) {
   const infoHost = el('div', {});
   const fetchNext = () => (rs ? reelPage(rs, { cursor: cursors.reel || null, title: meta.name }) : lens.mix(rows, { slug, name: meta.name, cursors }));
   const more = moreControl({
+    label: () => moreLabel(rs),
     holds: () => allPosts.length > 0,
     hasMore: () => Object.keys(cursors).length > 0,
     fetchMore: () => fetchNext().then((next) => {
