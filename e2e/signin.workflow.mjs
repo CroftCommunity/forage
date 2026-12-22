@@ -109,7 +109,10 @@ export async function run() {
                 // 4a: joined BEFORE adult content was off — membership is not
                 // consent, so it must still leave the sidebar.
                 { type: 'feed', value: AFTER_DARK, pinned: true, id: '3' },
-                { type: 'timeline', value: 'following', pinned: true, id: '2' }] }] },
+                { type: 'timeline', value: 'following', pinned: true, id: '2' },
+                // a list has no shareable address, so only the saved-feeds read can register it
+                { type: 'list', value: 'at://did:plc:l/app.bsky.graph.list/friends', pinned: false, id: '4' }] }] },
+      'getListFeed': redated(fixture('wide-getFeed')),
       'getFeedGenerators': { feeds: [
         { uri: WHATS_HOT, displayName: 'Discover', likeCount: 1, labels: [] },
         { uri: AFTER_DARK, displayName: 'After Dark', likeCount: 999, labels: [{ val: 'porn' }] }] },
@@ -227,18 +230,20 @@ export async function run() {
   // ensureSavedFeeds rather than leaving with the card.
   assert.equal(await page.locator('#side .card a[href="/feeds"]').count(), 0, 'no Feeds card on the rail');
   assert.ok(await page.locator('.nav a[href="/f/following"]').count() === 1, 'the nav names the saved timeline');
-  // `/f/following` and NOT `/f/whats-hot`: whats-hot is in CURATED, so it
-  // resolves whether or not anything registered it and proves nothing. Only a
-  // saved source the registry does not ship can tell the two apart — checked by
-  // deleting the registerSource call and watching this go red.
+  // The saved LIST and not `/f/whats-hot` or `/f/following`: the first ships in
+  // CURATED and the second is known as soon as there is a session, so both
+  // resolve whether or not the saved feeds registered anything. Only a saved
+  // source the page has no other way to know can tell the two apart — checked by
+  // deleting the registerSource call and watching this go red (2026-12-22).
   // CLICKED, not `goto`: a bare slug is the IN-SESSION form by design (3v — an
   // rkey has no did, so it cannot resolve cold), and a fresh load would test the
   // cold path this route has never had. Clicking is also what a reader does.
-  await page.click('.nav a[href="/f/following"]');
+  await page.click('.nav a[href="/f/friends"]');
   await page.waitForSelector('#main *');
   await page.waitForTimeout(200);
   assert.equal(await page.locator('text=Unknown feed').count(), 0,
     `a saved source outside CURATED still resolves by its bare slug: ${await page.locator('#main').innerText()}`);
+  await page.click('.nav a[href="/f/following"]');
   // 2026-12-22: the first page is asked for with NO cursor. It went out as the
   // literal `cursor=null` from 2026-09-21, which Following answers with a 400
   // and the Mutuals generator with a 502 — so neither board ever loaded.
@@ -545,6 +550,14 @@ export async function run() {
     await refused.page.waitForSelector('text=Lens fetch failed');
     assert.match(await refused.page.locator('#main').innerText(), /getTimeline failed HTTP 400 — Invalid request/,
       'the page carries the reason, not only the status');
+
+    // Following is a board like any other to come back to. It has no creator to
+    // put in an address, so it is known by name as soon as there is a session —
+    // not whenever the saved feeds happen to have loaded.
+    assert.equal(await refused.page.evaluate(() => localStorage.getItem('forage.lastboard')), 'following');
+    await refused.page.goto(`${refused.origin}/`);
+    await refused.page.waitForFunction(() => location.pathname !== '/');
+    assert.equal(await refused.page.evaluate(() => location.pathname), '/f/following', 'a reader who left on Following returns to it');
   } finally {
     await refused.close();
   }
@@ -689,6 +702,13 @@ export async function run() {
     await back.goto(`${returned.origin}/`);
     await back.waitForFunction(() => location.pathname !== '/');
     assert.equal(await back.evaluate(() => location.pathname), '/f/whats-hot', 'an ordinary visit to / keeps the landing rule');
+
+    // What is remembered can always be opened again: the feed WITH its creator,
+    // where it used to keep the bare id that only this page could open.
+    await back.goto(`${returned.origin}/f/@did:plc:maker/gardentalk`);
+    await back.waitForSelector('.postrow');
+    assert.equal(await back.evaluate(() => localStorage.getItem('forage.lastboard')), '@bsky.app/gardentalk',
+      'a feed is remembered under its shareable address');
   } finally {
     await returned.close();
   }
@@ -727,6 +747,8 @@ export async function run() {
       'getPostThread': fixture('wide-getPostThread'),
       'getQuotes': { posts: [] },
       'getAuthorFeed': { feed: [] },
+      'getFeedGenerator?': { view: { uri: WHATS_HOT, displayName: 'Discover', creator: { handle: 'bsky.app' } }, isOnline: true, isValid: true },
+      'getFeed': redated(fixture('wide-getFeed')),
     },
   });
   const startedFrom = async (page, press) => {
@@ -742,6 +764,11 @@ export async function run() {
     // extension) and answers with no shell; the service worker is what serves it.
     await guest.page.goto(`${guest.origin}/`);
     await guest.page.waitForFunction(() => !!navigator.serviceWorker.controller);
+    // A guest's visit is not a place to return to: they land on the directory,
+    // and the next person to sign in here did not choose this board.
+    await guest.page.goto(`${guest.origin}/f/whats-hot`);
+    await guest.page.waitForSelector('.postrow');
+    assert.equal(await guest.page.evaluate(() => localStorage.getItem('forage.lastboard')), null, 'a guest leaves no last board');
     for (const path of ['/trending', `/p?uri=${threadUri}`, '/u/starter.test']) {
       await guest.page.goto(`${guest.origin}${path}`);
       const door = guest.page.locator('.masthead [data-signin]');

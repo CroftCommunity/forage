@@ -87,7 +87,16 @@ export const FIRST_TIME_BOARD = 'm/home';
 // other id is a feed slug (or a tag id) under /f/, as before.
 export const boardPath = (id) => (String(id).startsWith('m/') ? `/${id}` : `/f/${id}`);
 
-export function landingBoard({ signedIn, stored } = {}) {
+// A remembered board that cannot be opened again is no memory. A mix and a feed
+// kept with its creator (`@creator/id`) open in any page; a bare id opens only
+// if this page knows it by that name, which is `registered`'s answer — the
+// caller's, because knowing it here would mean importing the lens. Devices hold
+// bare ids that open nowhere: a trending topic's `trend-<id>`, and every feed
+// that was opened by its full address before 2026-12-22.
+const OPENS_ANYWHERE = /^(m\/[^/]+|@[^/]+\/[^/]+)$/;
+
+export function landingBoard({ signedIn, stored, registered }) {
   if (!signedIn) return DIRECTORY;
-  return typeof stored === 'string' && stored.trim() !== '' ? stored : FIRST_TIME_BOARD;
+  if (typeof stored !== 'string' || stored.trim() === '') return FIRST_TIME_BOARD;
+  return OPENS_ANYWHERE.test(stored) || registered(stored) ? stored : FIRST_TIME_BOARD;
 }

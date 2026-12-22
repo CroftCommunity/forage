@@ -391,6 +391,9 @@ async function adoptSession(s) {
     if (r.ok) handle = (await r.json()).handle ?? s.did;
   } catch { /* keep the did */ }
   session = { did: s.did, handle, fetchHandler: (p, i) => manager.fetch(p, i) };
+  // Following has no creator to put in an address, so the page must know it by
+  // name — now, not when the saved feeds land: `/` may be about to return there.
+  registerSource(FOLLOWING);
   lens = createLens({ session, hiddenUris, graphSource: betaGraphSource, postsSource: betaPostsSource });
   // Your discovery index on the account (plan 2026-09-21): read the record and
   // the file it names, then the store starts from HER index with HER mode.
@@ -492,6 +495,7 @@ const CURATED = [
   { slug: 'bsky.app', title: 'Bluesky', kind: 'author', inNav: false,
     source: { kind: 'author', actor: 'bsky.app' } },
 ];
+const FOLLOWING = { slug: 'following', title: 'Following', kind: 'timeline', source: { kind: 'timeline' } };
 const sources = new Map(CURATED.map((c) => [c.slug, c]));
 // `@creator/id`: what a feed is registered under so its shareable address finds
 // it, and the same string the address carries after /f/ (null without a creator).
@@ -1252,7 +1256,7 @@ export function landingPath() {
     returnTo = null;
     return path;
   }
-  const landing = landingBoard({ signedIn: !!session, stored: lastBoard() });
+  const landing = landingBoard({ signedIn: !!session, stored: lastBoard(), registered: (slug) => sources.has(slug) });
   if (landing === DIRECTORY) return null;
   return boardPath(landing);
 }
@@ -1387,7 +1391,10 @@ function feedBoardView(entry, preInfo) {
   // last-board memory left with the ring boards on 2026-09-03, so `/` has
   // landed on Following for everyone since; a mix board remembers itself the
   // same way (plan 2026-09-08, D5: a returning reader keeps their last board).
-  setLastBoard(entry.slug);
+  // Kept as an address that opens in a page which has never met the feed, and
+  // for a signed-in reader only: a guest lands on the directory whatever is
+  // stored, and theirs would become the next sign-in's landing.
+  if (session) setLastBoard((entry.source.kind === 'feed' && qualifiedId({ creator: entry.creator, rkey: entry.slug })) || entry.slug);
   const allPosts = [];
   let nextCursor = null;
   // phases 0/2/4: what this board was showing when you left it. Read BEFORE

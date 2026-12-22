@@ -98,23 +98,40 @@ test('junk is refused rather than written, and never clobbers a good value', () 
 // left the timeline to be named by its own slug.
 import { landingBoard, boardPath, DIRECTORY, FIRST_TIME_BOARD } from '../js/last-board.js';
 
+// What the page knows by a bare slug: the shipped boards, and Following once
+// there is a session. Whether a slug is known is the lens's answer, handed in.
+const registered = (slug) => ['whats-hot', 'following'].includes(slug);
+
 test('a guest lands on the directory — they have no history worth remembering', () => {
-  assert.equal(landingBoard({ signedIn: false, stored: null }), DIRECTORY);
-  assert.equal(landingBoard({ signedIn: false, stored: 'whats-hot' }), DIRECTORY,
-    'even with a board remembered from a previous session: signed out it has none of their context');
+  for (const stored of [null, 'whats-hot', '@bsky.app/whats-hot', 'm/home', 'trend-abc']) {
+    assert.equal(landingBoard({ signedIn: false, stored, registered }), DIRECTORY,
+      `even with ${stored} remembered from a previous session: signed out it has none of their context`);
+  }
 });
 
 test('a returning reader lands on the board they left', () => {
-  assert.equal(landingBoard({ signedIn: true, stored: 'following' }), 'following');
-  assert.equal(landingBoard({ signedIn: true, stored: 'whats-hot' }), 'whats-hot',
+  assert.equal(landingBoard({ signedIn: true, stored: 'following', registered }), 'following');
+  assert.equal(landingBoard({ signedIn: true, stored: 'whats-hot', registered }), 'whats-hot',
     'a feed is a board too — the whole point of the taxonomy');
-  assert.equal(landingBoard({ signedIn: true, stored: 'tag-harvest' }), 'tag-harvest');
+  assert.equal(landingBoard({ signedIn: true, stored: 'm/home', registered }), 'm/home');
+  assert.equal(landingBoard({ signedIn: true, stored: '@grower.test/gardentalk', registered }), '@grower.test/gardentalk',
+    'a feed kept with its creator opens again whether or not this page has met it');
+  assert.equal(landingBoard({ signedIn: true, stored: '@did:plc:trends/meadow1', registered }), '@did:plc:trends/meadow1');
+});
+
+// Owner, 2026-12-22: signing in landed on "Unknown feed". The stored board was
+// half an address, and devices are already holding more of them: a trending
+// topic's `trend-<id>`, and the bare id of any feed opened by its full address.
+test('a board that cannot be opened again is no memory at all', () => {
+  for (const stored of ['trend-dfcf36', 'gardentalk', '@grower.test', '@grower.test/', 'm/', '', '   ']) {
+    assert.equal(landingBoard({ signedIn: true, stored, registered }), FIRST_TIME_BOARD, JSON.stringify(stored));
+  }
 });
 
 test('a first sign-in lands on Home — the mix of everything you subscribed to (plan 2026-09-08, D5)', () => {
-  assert.equal(landingBoard({ signedIn: true, stored: null }), 'm/home');
+  assert.equal(landingBoard({ signedIn: true, stored: null, registered }), 'm/home');
   assert.equal(FIRST_TIME_BOARD, 'm/home', 'a MIX id; no rung is addressable any more');
-  assert.equal(landingBoard({ signedIn: true, stored: 'following' }), 'following',
+  assert.equal(landingBoard({ signedIn: true, stored: 'following', registered }), 'following',
     'and a returning reader still lands on the board they left');
 });
 
@@ -123,6 +140,7 @@ test('a board id knows its path: a mix under /m/, anything else under /f/', () =
   assert.equal(boardPath('m/weekend-reads'), '/m/weekend-reads');
   assert.equal(boardPath('following'), '/f/following');
   assert.equal(boardPath('whats-hot'), '/f/whats-hot');
+  assert.equal(boardPath('@bsky.app/whats-hot'), '/f/@bsky.app/whats-hot', 'and a feed kept with its creator under its shareable address');
 });
 
 test('the directory is a named destination, not an empty string masquerading as one', () => {
