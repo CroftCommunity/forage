@@ -130,7 +130,10 @@ resolved by the active presentation mode (`js/mode.js`):
 `/` **the landing rule, not a page** — a logged-out reader falls through to the
 directory; a returning one is `replaceState`d onto the board they left; a first
 sign-in lands on `/m/home` (`js/last-board.js`; plan 2026-09-08 D5 — it was
-`/r/fol`, then `/f/following` when the rungs retired) ·
+`/r/fol`, then `/f/following` when the rungs retired). A completed sign-in is not a visit
+to `/`: it goes back to the page Sign in was pressed on (`js/signin-return.js`, one
+trip, 15 minutes; `landingPath()` decides both), and only one started from `/` lands by
+the rule ·
 `/trending` the directory itself, which needs its own address precisely BECAUSE
 `/` redirects away from it · `/m/:slug` a **mix** — one board dealt from several
 of your subscriptions, weighted per row (`js/mixes.js`, `js/mix-deal.js`,

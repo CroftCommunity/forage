@@ -153,6 +153,14 @@ export async function run() {
     assert.equal(on.rail, 'on', 'the side panel is on by default');
     assert.equal(on.tracks.length, 3, `nav · column · rail: three tracks (${on.tracks.join(' ')})`);
     assert.equal(on.signin, 1, 'signed out, the rail carries the sign-in card');
+    // the card's words are the owner's, verbatim (2026-12-22, Q4)
+    assert.deepEqual(await out.page.$eval('#side [data-signin-card]', (c) => ({
+      heading: c.querySelector('h2').textContent, words: c.querySelector('.xs').textContent,
+      buttons: [...c.querySelectorAll('button')].map((b) => b.textContent) })), {
+      heading: 'Sign in',
+      words: "You sign in on your atmo provider's own page \u2014 your password never touches Forage. Unlocks your saved feeds, Following, and search.",
+      buttons: ['Sign in with Bluesky', 'Another provider'],
+    });
     // v11 (owner, 2026-09-01: "remove this duplicate box on the right"): the
     // rail's Feeds card is gone — it listed what the left nav's Feeds section
     // lists, beside it, and pointed its "browse ›" where the nav's "Browse all

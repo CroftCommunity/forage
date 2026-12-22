@@ -11,7 +11,7 @@ import { openMenu } from './menu.js';
 import { postRow, commentNode, vote, focusComment, skeleton, emptyState, toast, reportSheet, whoNode, byline, providerMark as providerMarkNode } from './components.js';
 import * as providerMark from '../provider-mark.js';
 import * as drafts from '../drafts.js';
-import { go, navKind, rerenderNow, replacePath, dispatch } from '../router.js';
+import { go, navKind, rerenderNow, replacePath, dispatch, currentPath } from '../router.js';
 import { appFor } from '../auth/hosts.js';
 import { navTree } from './nav.js';
 import { SCOPES, scopeFor } from '../rings.js';
@@ -19,6 +19,7 @@ import * as ringScope from '../ring-scope.js';
 import * as beta from '../beta.js';
 import { extractTarget, directPath, threadPath, isDid } from '../share-target.js';
 import { lastBoard, setLastBoard, landingBoard, boardPath, DIRECTORY } from '../last-board.js';
+import * as signinReturn from '../signin-return.js';
 import * as mixesModel from '../mixes.js';
 import * as mixesPds from '../mixes-pds.js';
 import { deal } from '../mix-deal.js';
@@ -139,7 +140,7 @@ const rerender = () => rerenderNow();
 // sign-in it is about to restore).
 // 3i (owner: "launch oauth directly"): the masthead control starts the
 // authorize redirect via the ENTRYWAY — bsky.social collects the handle; no
-// local form. The sidebar card keeps the handle-first path.
+// local form. The sidebar card's Bluesky button is this same call.
 export async function startDirectSignIn() {
   // 4k: through the REGISTRY, not a hardcoded string. The masthead keeps the
   // one-tap Bluesky path on purpose (owner, 2026-08-27) — the plural path is
@@ -147,16 +148,20 @@ export async function startDirectSignIn() {
   return beginSignIn(hostById('bsky').entryway);
 }
 
-// The single door every sign-in goes through: the masthead's direct path, each
-// row of the host sheet, and the any-server handle field. `options` is
+// The single door every sign-in goes through: the masthead's direct path, the
+// sidebar card, each row of the host sheet, and the any-server handle field. It
+// is also where the page being left is written down, so no way of starting a
+// sign-in can forget to (js/signin-return.js). `options` is
 // FORWARDED, never synthesised — an options-less sign-in must not invent a
 // prompt, which is why this branches instead of passing `options` through as
 // undefined and trusting every layer below to keep treating that as absent.
 async function beginSignIn(handle, options) {
+  const from = currentPath(); // where the press happened, whatever the boot wait below allows
   await ensureAuthBoot();
   if (!manager || manager === 'unavailable') {
     return toast('Sign-in is origin-bound — works on forage.fyi and localhost.', 'err');
   }
+  signinReturn.remember(from);
   try { await (options ? manager.signIn(handle, options) : manager.signIn(handle)); }
   catch (e) { toast('Sign-in failed: ' + e.message, 'err'); }
 }
@@ -238,7 +243,8 @@ function authSheet() {
   const panel = el('div', { class: 'sheet-other', hidden: true },
     el('div', { class: 'sheet-list' }, ...otherHosts().map(hostRow)), form);
   const other = el('button', { type: 'button', class: 'btn sm sheet-more', 'data-host-other': '1' }, 'Another provider');
-  other.addEventListener('click', () => { other.hidden = true; panel.hidden = false; handle.focus(); });
+  const showOther = () => { other.hidden = true; panel.hidden = false; handle.focus(); };
+  other.addEventListener('click', showOther);
 
   dialog.append(
     el('div', { class: 'row spread' },
@@ -252,7 +258,7 @@ function authSheet() {
     el('p', { class: 'xs muted' },
       `Forage has no accounts of its own. You sign in with an account from an atmo provider — ${ATMO_GLOSS.charAt(0).toLowerCase()}${ATMO_GLOSS.slice(1)}. Bluesky is one of many, and each sets its own rules.`),
     list, other, panel);
-  return dialog;
+  return { dialog, showOther };
 }
 
 // ---- the emblem hero (plan 2026-08-26-3, Phase D) ------------------------
@@ -295,14 +301,17 @@ function heroCard() {
   return card;
 }
 
-export function openAuthSheet() {
+// `other` opens it at the other-provider panel, for a reader whose press already
+// said that (the sign-in card's second button; owner, 2026-12-22).
+export function openAuthSheet({ other = false } = {}) {
   // Never rendered signed in. Checked here as well as at the trigger, because
   // the trigger is markup and this is the door.
   if (session) return;
-  const dialog = authSheet();
+  const { dialog, showOther } = authSheet();
   dialog.addEventListener('close', () => dialog.remove());
   document.body.append(dialog);
   dialog.showModal();
+  if (other) showOther(); // after showModal, which puts the focus on the first control
 }
 
 // Phase-1 live-proof finding: a click during the session-restore window used to
@@ -355,8 +364,12 @@ function bootAuth() {
       // which is the whole point of the Phase 0 fix.
       const fromCallback = isOAuthCallback(location.search) || isOAuthCallback(location.hash);
       const s = await m.restore(); // restores a saved session OR completes a callback
-      if (s) await adoptSession(s);
-      else if (fromCallback) {
+      if (s) {
+        // taken before the session is adopted, because adopting it repaints and
+        // the `/` route would otherwise land on — and fetch — the last board
+        if (fromCallback) returnTo = signinReturn.take();
+        await adoptSession(s);
+      } else if (fromCallback) {
         // 4k: the state that used to be SILENT. An authorization came back and
         // produced no session — which is NOT the same as an ordinary
         // signed-out boot, and must not render as one. Every layer behaved as
@@ -382,6 +395,9 @@ async function adoptSession(s) {
     if (r.ok) handle = (await r.json()).handle ?? s.did;
   } catch { /* keep the did */ }
   session = { did: s.did, handle, fetchHandler: (p, i) => manager.fetch(p, i) };
+  // Following has no creator to put in an address, so the page must know it by
+  // name — now, not when the saved feeds land: `/` may be about to return there.
+  registerSource(FOLLOWING);
   lens = createLens({ session, hiddenUris, graphSource: betaGraphSource, postsSource: betaPostsSource });
   // Your discovery index on the account (plan 2026-09-21): read the record and
   // the file it names, then the store starts from HER index with HER mode.
@@ -483,13 +499,19 @@ const CURATED = [
   { slug: 'bsky.app', title: 'Bluesky', kind: 'author', inNav: false,
     source: { kind: 'author', actor: 'bsky.app' } },
 ];
+const FOLLOWING = { slug: 'following', title: 'Following', kind: 'timeline', source: { kind: 'timeline' } };
 const sources = new Map(CURATED.map((c) => [c.slug, c]));
-// Register a source under its canonical slug AND its human alias (3i: route
-// on either, display the display name). First wins — an alias that would
-// collide with an existing key is dropped, never ambiguous.
+// `@creator/id`: what a feed is registered under so its shareable address finds
+// it, and the same string the address carries after /f/ (null without a creator).
+const qualifiedId = (feed) => feedPath(feed)?.slice('/f/'.length) ?? null;
+// Register a source under its canonical slug, its human alias (3i: route on
+// either, display the display name) and its shareable address. First wins — an
+// alias that would collide with an existing key is dropped, never ambiguous.
 function registerSource(entry) {
   if (!sources.has(entry.slug)) sources.set(entry.slug, entry);
   if (entry.humanSlug && !sources.has(entry.humanSlug)) sources.set(entry.humanSlug, entry);
+  const id = entry.source?.kind === 'feed' ? qualifiedId({ creator: entry.creator, rkey: entry.slug }) : null;
+  if (id && !sources.has(id)) sources.set(id, entry);
 }
 
 const chip = (label, title) => el('span', { class: 'frontier-chip', title }, label);
@@ -1145,15 +1167,13 @@ function sessionCard() {
     return el('div', { class: 'card' }, el('div', { class: 'small' }, 'Finishing sign-in…'),
       el('div', { class: 'xs muted' }, 'Completing the Bluesky authorization redirect.'));
   }
-  const id = el('input', { type: 'text', id: 'signin-handle', placeholder: 'you.bsky.social' });
-  const btn = el('button', { class: 'btn primary sm' }, 'Sign in with Bluesky');
-  const go = async () => {
-    const handle = id.value.trim().replace(/^@+/, '');
-    if (!handle) return toast('Enter your handle — for example you.bsky.social.', 'err');
-    try { await manager.signIn(handle); } catch (e) { toast('Sign-in failed: ' + e.message, 'err'); }
-  };
-  btn.addEventListener('click', go);
-  id.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+  // Owner, 2026-12-22: the masthead's button asked for nothing and this one
+  // refused until a handle was typed. A provider start is server-first
+  // (croft-pwa/docs/DESIGN.md, flow rule 5): Bluesky's own page asks who you
+  // are, and a handle is only ever needed for a provider that is not on a list —
+  // which is the second button's sheet, opened at that field.
+  const btn = el('button', { type: 'button', class: 'btn primary sm' }, 'Sign in with Bluesky');
+  btn.addEventListener('click', () => startDirectSignIn());
   // 4l (owner, 2026-08-27): the sheet's entry point lives HERE rather than on
   // the masthead. The masthead keeps the one-tap Bluesky path settled back in
   // 3i ("launch OAuth DIRECTLY"), and reversing that six phases later needed a
@@ -1161,13 +1181,13 @@ function sessionCard() {
   // so a visitor whose server is not Bluesky stops depending on a hero that
   // exists on one page and can be dismissed forever.
   const more = el('button', { type: 'button', class: 'btn sm sheet-open', 'data-open-auth-sheet': '1' },
-    'Use another provider →');
-  more.addEventListener('click', () => openAuthSheet());
+    'Another provider');
+  more.addEventListener('click', () => openAuthSheet({ other: true }));
+  // The words are the owner's, verbatim (2026-12-22).
   return el('div', { class: 'card', 'data-signin-card': '1' },
-    el('h2', {}, 'Sign in with Bluesky'),
+    el('h2', {}, 'Sign in'),
     el('div', { class: 'xs muted', style: 'margin-bottom:6px' },
-      'The official OAuth flow — you authorize on your own server; no credentials touch Forage. Unlocks your saved feeds as Feeds, Following, and search.'),
-    el('div', { class: 'field-row' }, el('label', {}, 'Handle'), id),
+      "You sign in on your atmo provider's own page — your password never touches Forage. Unlocks your saved feeds, Following, and search."),
     el('div', { class: 'row wrap', style: 'gap:6px' }, btn, more));
 }
 
@@ -1227,8 +1247,18 @@ export function currentBoardId(path) {
 // lives here because it needs the session, and it returns a path rather than
 // performing the navigation because a view that redirects itself is a view
 // that cannot be rendered — which is exactly what the first attempt did.
+//
+// A completed sign-in goes back to the page it was started from, once. Only a
+// boot that arrived as a callback sets `returnTo`: a visit that starts at `/`
+// lands by the rule, whatever an abandoned sign-in left behind.
+let returnTo = null;
 export function landingPath() {
-  const landing = landingBoard({ signedIn: !!session, stored: lastBoard() });
+  if (session && returnTo) {
+    const path = returnTo;
+    returnTo = null;
+    return path;
+  }
+  const landing = landingBoard({ signedIn: !!session, stored: lastBoard(), registered: (slug) => sources.has(slug) });
   if (landing === DIRECTORY) return null;
   return boardPath(landing);
 }
@@ -1277,19 +1307,54 @@ export function lensFeedView(params) {
     return feedBoardView(entry);
   }
 
+  // An address this page has already resolved — or that Trending handed out, uri
+  // and all — is an ordinary board: drawn in this turn, under its own key, so
+  // Back restores it and a redraw asks nobody who made it.
+  const id = qualifiedId({ creator: route.handle, rkey: route.rkey });
+  // (While the address is being resolved it is not known yet, even if the Trending
+  // panel beside it has just registered the same feed: the answer is on its way.)
+  const known = resolving.has(id) ? null : sources.get(id);
+  if (known) return feedBoardView(known, justResolved.get(id));
+
   const host = el('div', {}, skeleton(6));
   const side = el('div', { class: 'side' }, ...lensRail());
-  lens.resolveFeed({ handle: route.handle, rkey: route.rkey })
-    .then((info) => {
-      const entry = { slug: route.rkey, humanSlug: slugifyFeedName(info.title), title: info.title,
-        kind: 'feed', creator: info.creator, source: { kind: 'feed', uri: info.uri } };
-      registerSource(entry);
-      host.replaceChildren(feedBoardView(entry, info).main);
-    })
+  resolveOnce(id, route)
+    // Hidden is the account's answer and is never kept: moderation settings load
+    // after the session does, so the next draw must ask again.
+    .then((info) => { if (info.hidden) host.replaceChildren(hiddenFeedState()); })
     .catch((e) => host.replaceChildren(emptyState('Could not open that feed',
       `@${route.handle} / ${route.rkey} — ${e.message}`, el('a', { class: 'btn', href: '/feeds' }, 'Browse feeds'))));
   return { main: host, side };
 }
+
+// Resolving a cold address, once however many draws are waiting on it: render()
+// runs on every store change, and each run would otherwise ask again. When the
+// answer lands the feed is registered under the address AS TYPED (a did, or a
+// handle since renamed) and the page redrawn, now as an ordinary board. The
+// answer itself is lent to that one draw and dropped — a later fetch asks again,
+// under the moderation settings of its day.
+const resolving = new Map();
+const justResolved = new Map();
+function resolveOnce(id, { handle, rkey }) {
+  if (resolving.has(id)) return resolving.get(id);
+  const flight = lens.resolveFeed({ handle, rkey });
+  resolving.set(id, flight);
+  flight.then((info) => {
+    resolving.delete(id);
+    if (info.hidden) return;
+    const entry = { slug: rkey, humanSlug: slugifyFeedName(info.title), title: info.title,
+      kind: 'feed', creator: info.creator, source: { kind: 'feed', uri: info.uri } };
+    registerSource(entry);
+    sources.set(id, entry);
+    justResolved.set(id, info);
+    rerender();
+    justResolved.delete(id);
+  }, () => resolving.delete(id));
+  return flight;
+}
+
+const hiddenFeedState = () => emptyState('This feed is hidden by your moderation settings',
+  'It carries an adult content label and your Bluesky account has adult content turned off. Forage mirrors that setting and adds no switch of its own — change it in your Bluesky settings if you want it back.');
 
 // Where a reel's frames come from (plan 2026-09-14-plan-clips, D1 (a)). At
 // World, or on a board the ring exempts (a feed or a hashtag opened by name,
@@ -1328,7 +1393,10 @@ function feedBoardView(entry, preInfo) {
   // last-board memory left with the ring boards on 2026-09-03, so `/` has
   // landed on Following for everyone since; a mix board remembers itself the
   // same way (plan 2026-09-08, D5: a returning reader keeps their last board).
-  setLastBoard(entry.slug);
+  // Kept as an address that opens in a page which has never met the feed, and
+  // for a signed-in reader only: a guest lands on the directory whatever is
+  // stored, and theirs would become the next sign-in's landing.
+  if (session) setLastBoard((entry.source.kind === 'feed' && qualifiedId({ creator: entry.creator, rkey: entry.slug })) || entry.slug);
   const allPosts = [];
   let nextCursor = null;
   // phases 0/2/4: what this board was showing when you left it. Read BEFORE
@@ -1461,12 +1529,14 @@ function feedBoardView(entry, preInfo) {
   // fly in parallel and the paint waits on the pair, so the gate costs latency
   // = max(info, feed), never sum, and there is no flash of gated content.
   const isFeedSource = entry.source.kind === 'feed' && !!entry.source.uri;
-  const infoReady = isFeedSource
+  // Asked only when a board is really being fetched: a redraw reads the record or
+  // joins the flight already in the air, and both carry the answer.
+  const infoReady = () => (isFeedSource
     // 3v: a cold resolve already fetched this — do not ask twice
     ? Promise.all([preInfo ? Promise.resolve(preInfo) : lens.feedInfo(entry.source.uri), ensureSavedFeeds()])
         .then(([info]) => info)
         .catch(() => null)   // the board still works without its card
-    : Promise.resolve(null);
+    : Promise.resolve(null));
   // ONE paint, reached from a record or from the network. It must be callable
   // synchronously: `render()` is the popstate handler, and the browser applies
   // the saved offset after that handler returns and before the next frame — so
@@ -1520,11 +1590,10 @@ function feedBoardView(entry, preInfo) {
       el('div', { class: 'row spread wrap' }, el('h1', {}, entry.title)),
       skeleton(6));
     const flight = boardCache.inflight(cacheKey)
-      || boardCache.track(cacheKey, Promise.all([infoReady, fetchPage(null)]));
+      || boardCache.track(cacheKey, Promise.all([infoReady(), fetchPage(null)]));
     flight.then(([info, f]) => {
       if (info?.hidden) {
-        main.replaceChildren(emptyState('This feed is hidden by your moderation settings',
-          'It carries an adult content label and your Bluesky account has adult content turned off. Forage mirrors that setting and adds no switch of its own — change it in your Bluesky settings if you want it back.'));
+        main.replaceChildren(hiddenFeedState());
         return;
       }
       takeMembers(f);
@@ -3873,9 +3942,11 @@ function trendingRail() {
   lens.trending().then((topics) => {
     const rows = topics.map((t) => {
       if (!t.feedUri) return el('div', { class: 'xs muted' }, t.displayName);
-      const slug = `trend-${t.feedUri.split('/').pop()}`;
-      sources.set(slug, { slug, title: t.displayName, kind: 'feed', source: { kind: 'feed', uri: t.feedUri } });
-      return el('div', {}, el('a', { href: `/f/${slug}` }, t.displayName),
+      // Both halves of the feed's identity in the address (Q2, owner 2026-12-22: the
+      // creator's id as given), so it opens again after a reload or in someone
+      // else's browser. It was /f/trend-<id>, which only this page could open.
+      registerSource({ slug: t.rkey, title: t.displayName, kind: 'feed', creator: t.did, source: { kind: 'feed', uri: t.feedUri } });
+      return el('div', {}, el('a', { href: feedPath({ creator: t.did, rkey: t.rkey }) }, t.displayName),
         t.description ? el('div', { class: 'xs muted' }, t.description) : null);
     });
     card.replaceChildren(el('h2', {}, 'Trending'),

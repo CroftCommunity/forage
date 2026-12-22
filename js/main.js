@@ -415,7 +415,12 @@ import('./auth/session.js').then(async ({ isOAuthCallback }) => {
   if (isOAuthCallback(location.search) || isOAuthCallback(location.hash)) {
     const lv = await import('./ui/lens-views.js');
     await lv.ensureAuthBoot();
-    router.replacePath('/'); // drop the callback params from the bar
+    // Drop the spent callback params from the bar. WHERE to is landingPath()'s
+    // answer and only its answer: the session's own repaints run the `/` route
+    // while this awaits, and may already have moved the reader there.
+    if (isOAuthCallback(location.search) || isOAuthCallback(location.hash)) {
+      router.replacePath(lv.landingPath() ?? '/');
+    }
     render();
   }
 });

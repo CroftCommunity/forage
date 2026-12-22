@@ -6,6 +6,23 @@ by its landing. Per `CroftC/.claude/CHANGELOGS.md`, the branch that changes some
 reader runs adds its entry here before it lands. Started 2026-08-29; the August entries
 below are the landings of that month, and everything earlier is in `git log`.
 
+## 2026-12
+
+- 2026-12-22 **Signing in brings you back to where you were.** Start a sign-in from Trending,
+  a thread or someone's profile and that is the page you return to; it used to be the last
+  board you had open, or Home. The *Sign in* card no longer asks for a handle: *Sign in with
+  Bluesky* goes straight to Bluesky's own page, as the button in the top bar always did, and
+  *Another provider* opens with the handle field ready to type in. (owner, from a screen
+  recording, 2026-12-22)
+- 2026-12-22 **A trending topic keeps its address.** Opening one and reloading, or sending
+  the link to someone, used to end at *Unknown feed*; the address now names who made the
+  feed, so it opens anywhere. Signing in can no longer land on that page either: Forage
+  remembers a board only if it can be opened again, and remembers none for a visitor who is
+  signed out.
+- 2026-12-22 **Following loads again.** Forage was asking for the first page in a way
+  Bluesky's servers had begun to refuse (*HTTP 400*). When a server does refuse a page, the
+  message now carries its reason, not only the number.
+
 ## 2026-10
 
 - 2026-10-27 **A mix's rows line up.** On *Tune this mix* a source with a long name — *Stand

@@ -1,0 +1,77 @@
+{
+  "capturedAt": "2026-12-22",
+  "files": [
+    {
+      "file": "signin-card.phone.current.png",
+      "route": "signin-card",
+      "viewport": "phone",
+      "width": 390,
+      "height": 844,
+      "baseline": "forage@17177df",
+      "population": "lens:mock-board, signed out"
+    },
+    {
+      "file": "signin-card-other.phone.current.png",
+      "route": "signin-card-other",
+      "viewport": "phone",
+      "width": 390,
+      "height": 844,
+      "baseline": "forage@17177df",
+      "population": "lens:mock-board, signed out"
+    },
+    {
+      "file": "signin-card.desktop.current.png",
+      "route": "signin-card",
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 900,
+      "baseline": "forage@17177df",
+      "population": "lens:mock-board, signed out"
+    },
+    {
+      "file": "signin-card-other.desktop.current.png",
+      "route": "signin-card-other",
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 900,
+      "baseline": "forage@17177df",
+      "population": "lens:mock-board, signed out"
+    },
+    {
+      "file": "signin-card.phone.proposed.png",
+      "route": "signin-card",
+      "viewport": "phone",
+      "width": 390,
+      "height": 844,
+      "baseline": "forage@6763d96",
+      "population": "lens:mock-board, signed out"
+    },
+    {
+      "file": "signin-card-other.phone.proposed.png",
+      "route": "signin-card-other",
+      "viewport": "phone",
+      "width": 390,
+      "height": 844,
+      "baseline": "forage@6763d96",
+      "population": "lens:mock-board, signed out"
+    },
+    {
+      "file": "signin-card.desktop.proposed.png",
+      "route": "signin-card",
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 900,
+      "baseline": "forage@6763d96",
+      "population": "lens:mock-board, signed out"
+    },
+    {
+      "file": "signin-card-other.desktop.proposed.png",
+      "route": "signin-card-other",
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 900,
+      "baseline": "forage@6763d96",
+      "population": "lens:mock-board, signed out"
+    }
+  ]
+}

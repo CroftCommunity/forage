@@ -1383,15 +1383,25 @@ export function createLens({ session = null, transport = fetch, hiddenUris = new
     } catch { data.hydrated = false; }
   }
 
+  // The server's own reason, for the end of an error message. A gateway's HTML page or
+  // an empty body has none to give, and the status already in the message stands alone.
+  async function refusalWords(res) {
+    const body = await res.json().catch(() => null);
+    const words = body?.message || body?.error;
+    return words ? ` — ${words}` : '';
+  }
+
   async function get(path, params = {}) {
     const qs = new URLSearchParams();
     // an array repeats the key (`uris=…&uris=…`), which is how getPosts takes its batch
-    for (const [k, v] of Object.entries(params)) { if (v === undefined) continue; if (Array.isArray(v)) v.forEach((x) => qs.append(k, x)); else qs.set(k, v); }
+    // nothing is said by leaving it out: a null serialised as the word `null` is a cursor
+    // the server cannot parse (Following 400, Mutuals 502 — observed 2026-12-22)
+    for (const [k, v] of Object.entries(params)) { if (v === undefined || v === null) continue; if (Array.isArray(v)) v.forEach((x) => qs.append(k, x)); else qs.set(k, v); }
     const suffix = qs.toString() ? `?${qs}` : '';
     const res = session
       ? await session.fetchHandler(`/xrpc/${path}${suffix}`)
       : await transport(`${GUEST_APPVIEW}/xrpc/${path}${suffix}`, { headers: {} });
-    if (!res.ok) throw new Error(`lens: ${path} failed HTTP ${res.status}`);
+    if (!res.ok) throw new Error(`lens: ${path} failed HTTP ${res.status}${await refusalWords(res)}`);
     return res.json();
   }
 
@@ -2224,6 +2234,8 @@ export function createLens({ session = null, transport = fetch, hiddenUris = new
         return {
           topic: t.topic, displayName: t.displayName || t.topic, description: t.description || '',
           feedUri: m ? `at://${m[1]}/app.bsky.feed.generator/${m[2]}` : null,
+          // the two halves of a shareable address (feedPath), creator first
+          did: m ? m[1] : null, rkey: m ? m[2] : null,
         };
       });
     },

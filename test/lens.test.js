@@ -1154,3 +1154,40 @@ test('self-thread: a part with no embed is unchanged — media is absent, not nu
   assert.equal(t.selfThread[0].quoted, undefined,
     'absent, like the head\'s — the view checks truthiness, and a null-shaped quote would render an empty card');
 });
+
+// ---- what a request says, and what a refusal says back (2026-12-22) ----
+
+const FEED_URI = 'at://did:plc:a/app.bsky.feed.generator/x';
+const askedFor = async (opts) => {
+  const urls = [];
+  const transport = async (url) => { urls.push(url); return { ok: true, status: 200, json: async () => ({ feed: [] }) }; };
+  await createLens({ transport }).feed({ kind: 'feed', uri: FEED_URI }, opts);
+  assert.equal(urls.length, 1);
+  return new URL(urls[0]).searchParams;
+};
+const refusing = (status, body) => createLens({ transport: async () => new Response(body, { status }) })
+  .feed({ kind: 'feed', uri: FEED_URI }).then(() => assert.fail('a refusal must throw'), (e) => e.message);
+
+test('no cursor is said by leaving it out — null is never sent as the word', async () => {
+  // Following answered 400 and Mutuals 502 to `cursor=null` (D1, observed with
+  // the standing test account): a board's first page is asked for with a null.
+  assert.equal((await askedFor({ cursor: null })).has('cursor'), false, 'null');
+  assert.equal((await askedFor({ cursor: undefined })).has('cursor'), false, 'undefined');
+  assert.equal((await askedFor({})).has('cursor'), false, 'absent');
+  assert.equal((await askedFor({ cursor: '' })).get('cursor'), '', 'an empty string is a value, and is sent');
+  assert.equal((await askedFor({ cursor: 'abc' })).get('cursor'), 'abc');
+});
+
+test("a refused read carries the server's own reason beside the status", async () => {
+  const raw = (n) => readFileSync(join(root, 'test/fixtures/atproto', `${n}.json`), 'utf8');
+  assert.match(await refusing(400, raw('getTimeline-null-cursor-400')), /HTTP 400 — Invalid request$/);
+  assert.match(await refusing(502, raw('getFeed-null-cursor-502')), /HTTP 502 — Upstream server responded with a 500 error$/);
+  assert.match(await refusing(400, '{"error":"RecordNotFound"}'), /HTTP 400 — RecordNotFound$/, 'the code, when there are no words');
+});
+
+test('a refusal whose body is not JSON, or says nothing, still yields the status alone', async () => {
+  assert.match(await refusing(502, '<html>Bad gateway</html>'), /HTTP 502$/);
+  assert.match(await refusing(500, ''), /HTTP 500$/);
+  assert.match(await refusing(500, 'null'), /HTTP 500$/);
+  assert.match(await refusing(500, '{}'), /HTTP 500$/);
+});

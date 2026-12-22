@@ -841,6 +841,33 @@ export async function run() {
   await page.waitForSelector('text=Curated by @curator.test');
   assert.equal(await page.locator('text=Unknown lens Feed').count(), 0,
     'a pasted feed link resolves for someone who has never opened the app');
+
+  // Trending (owner, 2026-12-22): a topic's address was /f/trend-<id>, which
+  // only the page that listed it could open — a reload, a shared link or the
+  // way back from sign-in all said "Unknown feed". The address now carries the
+  // creator, so it opens in a page that has listed nothing.
+  await page.goto(`${s.origin}/trending`);
+  const topic = page.locator('[data-trending] a:has-text("Meadow Fest")');
+  await topic.waitFor();
+  const topicHref = await topic.getAttribute('href');
+  assert.equal(topicHref, '/f/@did:plc:trends/meadow1', 'a topic links to both halves of its feed');
+  await page.goto(`${s.origin}${topicHref}`);
+  await page.waitForSelector('text=post tp1');
+  assert.equal(await page.locator('text=Unknown feed').count(), 0, 'a fresh page opens it');
+  const whoMadeIt = () => page.evaluate(() => window.__shimHits.filter((h) => h.url.includes('getFeedGenerator?')).length);
+  assert.equal(await whoMadeIt(), 1, 'one question about who made the feed, however often the page redraws');
+
+  // …and it keeps its place like any board: Back paints from what the board was
+  // holding, in the same turn, and asks nobody who made the feed.
+  await page.evaluate(() => { document.querySelector('.postrow a[href*="/p?uri="]').click(); });
+  await page.waitForFunction(() => location.pathname === '/p');
+  await page.waitForSelector('.comment');
+  const onBack = await page.evaluate(() => new Promise((done) => {
+    window.addEventListener('popstate', () => done(document.querySelectorAll('.postrow').length), { once: true });
+    history.back();
+  }));
+  assert.ok(onBack > 0, 'the rows are on the page before the popstate turn ends');
+  assert.equal(await whoMadeIt(), 1, 'and Back did not ask again');
   assert.deepEqual(await s.shimMisses(), [], 'every network read had a fixture');
 
   // feed-row v7 (owner: "we also still need to put in a follow icon or ability …

@@ -109,7 +109,10 @@ export async function run() {
                 // 4a: joined BEFORE adult content was off — membership is not
                 // consent, so it must still leave the sidebar.
                 { type: 'feed', value: AFTER_DARK, pinned: true, id: '3' },
-                { type: 'timeline', value: 'following', pinned: true, id: '2' }] }] },
+                { type: 'timeline', value: 'following', pinned: true, id: '2' },
+                // a list has no shareable address, so only the saved-feeds read can register it
+                { type: 'list', value: 'at://did:plc:l/app.bsky.graph.list/friends', pinned: false, id: '4' }] }] },
+      'getListFeed': redated(fixture('wide-getFeed')),
       'getFeedGenerators': { feeds: [
         { uri: WHATS_HOT, displayName: 'Discover', likeCount: 1, labels: [] },
         { uri: AFTER_DARK, displayName: 'After Dark', likeCount: 999, labels: [{ val: 'porn' }] }] },
@@ -178,6 +181,7 @@ export async function run() {
       'getListMutes': { lists: [] },
       'getListBlocks': { lists: [] },
 
+      'getTimeline': redated(fixture('wide-getFeed')),
       // 4f: the /f/ board widens by paging backwards. This feed answers with a
       // cursor, so the walk continues; the posts are old enough that one more
       // page reaches past 24h and the walk ends COVERED — and re-anchored to
@@ -209,8 +213,8 @@ export async function run() {
   assert.equal(await page.locator('text=Show anyway').count(), 0, 'no reveal control exists');
   await page.goto(`${s.origin}/`);
 
-  // card path: handle → button → (redirect-in-miniature) → signed-in identity
-  await page.locator('input[placeholder="you.bsky.social"]').fill('wtest.bsky.social');
+  // card path: button → (redirect-in-miniature) → signed-in identity. Nothing to
+  // type first (owner, 2026-12-22): Bluesky's own page asks who you are.
   await page.locator('button:has-text("Sign in with Bluesky")').click();
   await page.waitForSelector('.masthead [data-account="1"][aria-label*="."]', { timeout: 10000 });
 
@@ -226,18 +230,29 @@ export async function run() {
   // ensureSavedFeeds rather than leaving with the card.
   assert.equal(await page.locator('#side .card a[href="/feeds"]').count(), 0, 'no Feeds card on the rail');
   assert.ok(await page.locator('.nav a[href="/f/following"]').count() === 1, 'the nav names the saved timeline');
-  // `/f/following` and NOT `/f/whats-hot`: whats-hot is in CURATED, so it
-  // resolves whether or not anything registered it and proves nothing. Only a
-  // saved source the registry does not ship can tell the two apart — checked by
-  // deleting the registerSource call and watching this go red.
+  // The saved LIST and not `/f/whats-hot` or `/f/following`: the first ships in
+  // CURATED and the second is known as soon as there is a session, so both
+  // resolve whether or not the saved feeds registered anything. Only a saved
+  // source the page has no other way to know can tell the two apart — checked by
+  // deleting the registerSource call and watching this go red (2026-12-22).
   // CLICKED, not `goto`: a bare slug is the IN-SESSION form by design (3v — an
   // rkey has no did, so it cannot resolve cold), and a fresh load would test the
   // cold path this route has never had. Clicking is also what a reader does.
-  await page.click('.nav a[href="/f/following"]');
+  await page.click('.nav a[href="/f/friends"]');
   await page.waitForSelector('#main *');
   await page.waitForTimeout(200);
   assert.equal(await page.locator('text=Unknown feed').count(), 0,
     `a saved source outside CURATED still resolves by its bare slug: ${await page.locator('#main').innerText()}`);
+  await page.click('.nav a[href="/f/following"]');
+  // 2026-12-22: the first page is asked for with NO cursor. It went out as the
+  // literal `cursor=null` from 2026-09-21, which Following answers with a 400
+  // and the Mutuals generator with a 502 — so neither board ever loaded.
+  // `limit=30` is the board's own request: Home's mix, painted before the click,
+  // asks for the same timeline twelve at a time.
+  const boardAsk = 'getTimeline?limit=30';
+  await page.waitForFunction((ask) => window.__shimHits.some((h) => h.url.includes(ask)), boardAsk);
+  const firstAsk = await page.evaluate((ask) => window.__shimHits.find((h) => h.url.includes(ask)).url, boardAsk);
+  assert.ok(!firstAsk.includes('cursor='), `Following's first request names no cursor, got ${firstAsk}`);
   await page.goto(`${s.origin}/`);
   await page.waitForSelector('.nav a[href="/f/following"]');
 
@@ -514,6 +529,39 @@ export async function run() {
   assert.deepEqual(await s.shimMisses(), [], 'every network read had a fixture');
   await s.close();
 
+  // --- a board that cannot load says why, in the server's words ------------
+  // "getTimeline failed HTTP 400" was all the page said on 2026-12-22, which
+  // names a status and not a cause. The body is the one the real server sent.
+  const refused = await scenario('first-visit', {
+    initScripts: [FAKE_MANAGER, `sessionStorage.setItem('w2.signed-in', 'wtest.bsky.social');`],
+    responses: {
+      'describeRepo': { did: 'did:plc:w2test', handle: 'wtest.bsky.social', didDoc: {}, collections: [] },
+      'getPreferences': { preferences: [{ $type: 'app.bsky.actor.defs#savedFeedsPrefV2',
+        items: [{ type: 'timeline', value: 'following', pinned: true, id: '1' }] }] },
+      'getFollows': { follows: [] },
+      'getFollowers': { followers: [] },
+      'getTrendingTopics': { topics: [] },
+      'getTimeline': { __status: 400, __body: fixture('getTimeline-null-cursor-400') },
+    },
+  });
+  try {
+    await refused.page.goto(`${refused.origin}/`);
+    await refused.page.click('.nav a[href="/f/following"]');
+    await refused.page.waitForSelector('text=Lens fetch failed');
+    assert.match(await refused.page.locator('#main').innerText(), /getTimeline failed HTTP 400 — Invalid request/,
+      'the page carries the reason, not only the status');
+
+    // Following is a board like any other to come back to. It has no creator to
+    // put in an address, so it is known by name as soon as there is a session —
+    // not whenever the saved feeds happen to have loaded.
+    assert.equal(await refused.page.evaluate(() => localStorage.getItem('forage.lastboard')), 'following');
+    await refused.page.goto(`${refused.origin}/`);
+    await refused.page.waitForFunction(() => location.pathname !== '/');
+    assert.equal(await refused.page.evaluate(() => location.pathname), '/f/following', 'a reader who left on Following returns to it');
+  } finally {
+    await refused.close();
+  }
+
   // --- P0: the OAuth callback must survive boot ---------------------------
   // Reported live on forage.fyi 2026-08-26: the authorize round-trip completes
   // at bsky.social and returns you SIGNED OUT.
@@ -598,6 +646,152 @@ export async function run() {
       'a completed callback lands on the first-time board, per the landing rule');
   } finally {
     await cb.close();
+  }
+
+  // --- a completed callback returns you to the page you left ---------------
+  // Owner, 2026-12-22: Sign in from Trending came back to "Unknown feed", the
+  // last board. The last board here is a real one, so landing on it would ask
+  // for its posts: that no such request is made is the proof that the
+  // destination was decided once, before anything was drawn.
+  const returned = await scenario('first-visit', {
+    initScripts: [`(() => {
+      const listeners = new Set();
+      let state = 'unknown';
+      const session = { did: 'did:plc:cbtest', signOut: async () => {},
+        fetchHandler: (p, i) => window.fetch('https://bsky.social' + p, i) };
+      window.__forageFakeSessionManager = {
+        state: () => state,
+        currentSession: () => (state === 'signed-in' ? session : null),
+        onChange: (fn) => { listeners.add(fn); return () => listeners.delete(fn); },
+        async restore() { state = 'signed-in'; for (const fn of listeners) fn(state); return session; },
+        async signIn() {}, async signOut() {},
+        fetch(p, i) { return session.fetchHandler(p, i); },
+      };
+      localStorage.setItem('forage.lastboard', 'whats-hot');
+      if (location.hash.includes('code=')) {
+        sessionStorage.setItem('forage.signinreturn', JSON.stringify({ path: '/trending', at: Date.now() }));
+      }
+    })();`],
+    responses: {
+      'describeRepo': { handle: 'callback.test' },
+      'getPreferences': { preferences: [] },
+      'getProfile': { did: 'did:plc:cbtest', handle: 'callback.test' },
+      'listRecords': { records: [] },
+      'getFollows': { follows: [] },
+      'getFollowers': { followers: [] },
+      'getMutes': { mutes: [] }, 'getBlocks': { blocks: [] }, 'getListMutes': { lists: [] }, 'getListBlocks': { lists: [] },
+      'getTrendingTopics': { topics: [] },
+      'getFeedGenerator?': { view: { uri: WHATS_HOT, displayName: 'Discover', creator: { handle: 'bsky.app' } }, isOnline: true, isValid: true },
+      'getFeed': redated(fixture('wide-getFeed')),
+    },
+  });
+  try {
+    const { page: back } = returned;
+    await back.goto(`${returned.origin}/#state=st-1&iss=https%3A%2F%2Fbsky.social&code=cod-abc`);
+    await back.waitForSelector('.masthead [data-account="1"][aria-label*="."]', { timeout: 10000 });
+    await back.waitForFunction(() => !location.hash.includes('code='));
+    await back.waitForTimeout(300); // the repaints a sign-in sets off must not move the reader either
+    assert.equal(await back.evaluate(() => location.pathname), '/trending', 'back on the page Sign in was pressed on');
+    assert.deepEqual(await back.evaluate(() => window.__shimHits.filter((h) => h.url.includes('getFeed?feed=')).map((h) => h.url)), [],
+      'and the last board was never asked for');
+    assert.equal(await back.evaluate(() => sessionStorage.getItem('forage.signinreturn')), null, 'the note is spent');
+
+    // A note left by a sign-in that was abandoned is not a destination: opening
+    // the site at / is a visit, and a visit lands by the landing rule.
+    await back.evaluate(() => sessionStorage.setItem('forage.signinreturn', JSON.stringify({ path: '/hashtags', at: Date.now() })));
+    await back.goto(`${returned.origin}/`);
+    await back.waitForFunction(() => location.pathname !== '/');
+    assert.equal(await back.evaluate(() => location.pathname), '/f/whats-hot', 'an ordinary visit to / keeps the landing rule');
+
+    // What is remembered can always be opened again: the feed WITH its creator,
+    // where it used to keep the bare id that only this page could open.
+    await back.goto(`${returned.origin}/f/@did:plc:maker/gardentalk`);
+    await back.waitForSelector('.postrow');
+    assert.equal(await back.evaluate(() => localStorage.getItem('forage.lastboard')), '@bsky.app/gardentalk',
+      'a feed is remembered under its shareable address');
+  } finally {
+    await returned.close();
+  }
+
+  // --- every way of starting a sign-in writes down the page first ---------
+  // The manager here records what the note said AT THE MOMENT it was called and
+  // then goes nowhere: once the real one runs, the page is gone.
+  const starting = (signedIn) => scenario('first-visit', {
+    initScripts: [`(() => {
+      const session = { did: 'did:plc:starter', signOut: async () => {},
+        fetchHandler: (p, i) => window.fetch('https://bsky.social' + p, i) };
+      const now = ${signedIn} ? session : null;
+      window.__started = [];
+      window.__forageFakeSessionManager = {
+        state: () => (now ? 'signed-in' : 'signed-out'),
+        currentSession: () => now,
+        onChange: () => () => {},
+        async restore() { return now; },
+        async signIn(handle, options) {
+          const note = JSON.parse(sessionStorage.getItem('forage.signinreturn') || 'null');
+          window.__started.push({ handle, options: options || null, path: note && note.path });
+        },
+        async signOut() {},
+        fetch(p, i) { return session.fetchHandler(p, i); },
+      };
+    })();`],
+    responses: {
+      'describeRepo': { handle: 'starter.test' },
+      'getPreferences': { preferences: [] },
+      'getProfile': { did: 'did:plc:starter', handle: 'starter.test' },
+      'listRecords': { records: [] },
+      'getFollows': { follows: [] },
+      'getFollowers': { followers: [] },
+      'getMutes': { mutes: [] }, 'getBlocks': { blocks: [] }, 'getListMutes': { lists: [] }, 'getListBlocks': { lists: [] },
+      'getTrendingTopics': { topics: [] },
+      'getPostThread': fixture('wide-getPostThread'),
+      'getQuotes': { posts: [] },
+      'getAuthorFeed': { feed: [] },
+      'getFeedGenerator?': { view: { uri: WHATS_HOT, displayName: 'Discover', creator: { handle: 'bsky.app' } }, isOnline: true, isValid: true },
+      'getFeed': redated(fixture('wide-getFeed')),
+    },
+  });
+  const startedFrom = async (page, press) => {
+    await page.evaluate(() => { window.__started = []; sessionStorage.removeItem('forage.signinreturn'); });
+    await press();
+    await page.waitForFunction(() => window.__started.length === 1);
+    return page.evaluate(() => window.__started[0]);
+  };
+  const ENTRYWAY = { handle: 'https://bsky.social', options: null };
+  const guest = await starting(false);
+  try {
+    const threadUri = encodeURIComponent(fixture('wide-getPostThread').thread.post.uri);
+    // The harness server reads `/u/starter.test` as a missing FILE (it has an
+    // extension) and answers with no shell; the service worker is what serves it.
+    await guest.page.goto(`${guest.origin}/`);
+    await guest.page.waitForFunction(() => !!navigator.serviceWorker.controller);
+    // A guest's visit is not a place to return to: they land on the directory,
+    // and the next person to sign in here did not choose this board.
+    await guest.page.goto(`${guest.origin}/f/whats-hot`);
+    await guest.page.waitForSelector('.postrow');
+    assert.equal(await guest.page.evaluate(() => localStorage.getItem('forage.lastboard')), null, 'a guest leaves no last board');
+    for (const path of ['/trending', `/p?uri=${threadUri}`, '/u/starter.test']) {
+      await guest.page.goto(`${guest.origin}${path}`);
+      const door = guest.page.locator('.masthead [data-signin]');
+      await door.waitFor();
+      assert.deepEqual(await startedFrom(guest.page, () => door.click()), { ...ENTRYWAY, path }, `the masthead button on ${path}`);
+      const card = guest.page.locator('[data-signin-card]');
+      await card.waitFor();
+      assert.equal(await card.locator('input').count(), 0, 'the card asks for nothing');
+      assert.deepEqual(await startedFrom(guest.page, () => card.locator('button.primary').click()), { ...ENTRYWAY, path },
+        `the card's button on ${path} does what the masthead's does`);
+    }
+  } finally {
+    await guest.close();
+  }
+  const member = await starting(true);
+  try {
+    await member.page.goto(`${member.origin}/me`);
+    const add = member.page.locator('button:has-text("+ Add another account")');
+    await add.waitFor();
+    assert.equal((await startedFrom(member.page, () => add.click())).path, '/me', 'adding an account from /me');
+  } finally {
+    await member.close();
   }
 
   // --- Phase B: a callback that produces nothing must SAY so ---------------
