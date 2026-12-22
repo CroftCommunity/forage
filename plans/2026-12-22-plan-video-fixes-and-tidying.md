@@ -2,7 +2,7 @@
 
 date: 2026-12-22
 **Status:** EXECUTING since 2026-12-22 (§ Execution Log). All three passes done; D1
-resolved; Q1–Q10 answered. PR A (steps 1–4b) SHIPPED (`4b2f061`), PR B (5–8b) SHIPPED (`06df284`). Building PR C (9a–12).
+resolved; Q1–Q10 answered. PR A (steps 1–4b) SHIPPED (`4b2f061`), PR B (5–8b) SHIPPED (`06df284`), PR C (9a–12) SHIPPED (`6dfefd9`). Building PR D (13a–13e).
 repo: `CroftCommunity/forage`
 baseline: `origin/main` @ `a11eae5`
 branch: `claude/video-review`, worktree `CroftC/worktrees/video-review/forage`
@@ -1202,6 +1202,8 @@ still `a11eae5`; no open pull request; no claim on forage. Baseline: `npm test` 
 | 12 | `starter packs: the browse page honours your languages` | Journey: "Brasil no Bluesky" listed for an English-only reader. | The count covers what the search and curator menus left, so a search that would not have found a pack does not claim to hide it. `CACHE` v92. |
 | C, captures and mutation | `rail: a corrupt value is reported once; captures for 9c and 11` | — | Captures under `plans/mocks/snaps/video-fixes/`: `ring-board`, `ring-drawer`, `board-foot`, each phone and desktop, Current (`06df284`) beside Proposed. **Seen in them, for the owner:** at 390px the ring's name pushes *Size* and refresh onto a second row, about 52px, while a ring is narrowing; beside the title it would cost nothing. Built where the plan puts it. Stryker on `js/rail.js`: 58 of 83 caught, the changed read fully covered; the survivors were older. The one-time warning is now tested; the rest are label words and a private-mode branch with the same answer. |
 | C, hand mutations | `tests: two quick ring taps, and a device new to the account` | — | Six on the ring's wiring in `lens-views.js` and `main.js`: four caught at once, two gaps closed (the mutes reaching a board opened before the device knew the account; a slow ring change landing after a quick one). All six caught now. |
+| PR C, gates | (no code change) | All four pass on `6b34a86`: `npm test` 1,134; `conformance` 86/0; `reference-gate` 3/3; `workflows` 53 found, 0 failed. | — |
+| PR C, landed | #101, merged as `6dfefd9`, 2026-12-22 (UTC-6) | CI green on all five checks. | **Live on forage.fyi, `forage-v92`, checked at 2:30 PM (UTC-6), all passed.** Signed out: the side is *Sign in* and *Trending*; English only hides 78 starter packs, 真剣な人たち among them, and says so; Gram shows no counter. As the test account: a cold Following asks for its first page once; *Mutuals* empties the board (the account has none on it) and names itself; *World* brings the 29 posts back. |
 
 ## Next pass
 
