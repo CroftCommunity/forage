@@ -8,6 +8,11 @@ below are the landings of that month, and everything earlier is in `git log`.
 
 ## 2026-12
 
+- 2026-12-23 **Forage now sends its usage counts**, from the Bluesky view, while sharing is on.
+  It is on unless you turn it off, and a choice you already made is kept. *Usage data* shows
+  exactly what each report carries, and has the button. What was counted before today is not
+  sent. The About page used to say nothing is sent anywhere, and that Forage has no login; it
+  now says what is true of each view. The sandbox still sends nothing.
 - 2026-12-22 **Forage counts how it is used, and shows you everything it counts.** A new page,
   *Usage data*, is in the drawer and under your account. It lists every counter (which kinds of
   page are opened, which actions are taken, roughly how long pages take to appear) with today's
