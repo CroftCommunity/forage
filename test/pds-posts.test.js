@@ -41,7 +41,7 @@ test('matchesFilter mirrors the AppView’s author-feed filters over a raw recor
   assert.equal(matchesFilter(images, 'posts_with_media'), true);
   assert.equal(matchesFilter(video, 'posts_with_media'), true, 'the network’s media filter returns clips too (0f)');
   assert.equal(matchesFilter(text, 'posts_with_media'), false);
-  assert.equal(matchesFilter(reply, 'posts_with_video'), false, 'the author-feed filters exclude replies');
+  assert.equal(matchesFilter(reply, 'posts_with_video'), true, 'a reply with a video is one of their videos, as the network\u2019s filter has it');
   assert.throws(() => matchesFilter(video, 'posts_and_author_threads'), /posts_and_author_threads/);
 });
 
@@ -78,4 +78,15 @@ test('a record without media has no embed view; a record the filter would not pa
   const view = recordToView({ did: DID, rkey: 'r', cid: 'c', record: { $type: 'app.bsky.feed.post', text: 'words', createdAt: '2026-09-20T10:00:00Z' }, author: { handle: 'h.test' } });
   assert.equal(view.embed, undefined);
   assert.equal(view.author.handle, 'h.test');
+});
+
+test('a gallery post is its pictures, from the data servers too', () => {
+  const image = (n) => ({ $type: 'app.bsky.embed.gallery#image', alt: `alt ${n}`, aspectRatio: { width: 4, height: 3 }, image: { $type: 'blob', ref: { $link: `bafkreigallery${n}` }, mimeType: 'image/jpeg', size: 1 } });
+  const record = { text: 'two', createdAt: '2026-12-01T00:00:00Z', embed: { $type: 'app.bsky.embed.gallery', items: [image(1), image(2)] } };
+  assert.equal(matchesFilter(record, 'posts_with_media'), true);
+  assert.equal(matchesFilter(record, 'posts_with_video'), false);
+  const { embed } = recordToView({ did: 'did:plc:g', rkey: 'r', cid: 'c', record });
+  assert.equal(embed.$type, 'app.bsky.embed.images#view');
+  assert.deepEqual(embed.images.map((i) => [i.alt, i.aspectRatio, i.thumb.includes(i.alt.replace('alt ', 'bafkreigallery'))]),
+    [['alt 1', { width: 4, height: 3 }, true], ['alt 2', { width: 4, height: 3 }, true]]);
 });

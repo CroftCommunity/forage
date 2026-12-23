@@ -4,12 +4,13 @@
 // images centred … any mode could be used at any ring scale").
 //
 //   forum  the rows you have today
-//   clip   video-centred: the board's clips, one per screen
-//   gram   picture-centred: the board's picture posts, one per screen
+//   gram   one post per screen, its words and buttons over it
+//
+// WHICH posts is the type filter's business (js/type-filter.js), in either mode. There was
+// a third mode, clip, for videos: owner, 2026-12-22, Gram with the type on Video is that.
 //
 // A mode is not a board and not a source. It is a way of showing the board you
-// are on — the same posts, narrowed to the ones carrying the mode's media —
-// so every board has every mode, and the ring scope and the moderation posture
+// are on, so every board has every mode, and the ring scope and the moderation posture
 // apply exactly as they do to rows. Nothing here fetches and nothing writes.
 //
 // THE WORD. Readers say "mode"; this module says "view", because js/mode.js
@@ -21,8 +22,8 @@
 // settings and have it be 'forum' by default"). The DEFAULT is a device
 // preference on the account page — forum unless the reader chooses — and is
 // what a fresh visit opens in. The LIVE choice is the top bar's dropdown, and
-// it lasts the visit (sessionStorage): a reader who switched to Clip for an
-// evening gets Forum back tomorrow unless they made Clip their default. Both
+// it lasts the visit (sessionStorage): a reader who switched to Gram for an
+// evening gets Forum back tomorrow unless they made Gram their default. Both
 // on js/ring-scope.js's tenet: a read that repairs (garbage reads as forum), a
 // write that refuses by name.
 
@@ -31,15 +32,17 @@ export const DEFAULT_KEY = 'forage.viewdefault'; // the device's default (localS
 
 export const MODES = Object.freeze([
   { id: 'forum', label: 'Forum', blurb: 'posts as rows' },
-  { id: 'clip',  label: 'Clip',  blurb: 'the board’s clips, one per screen' },
-  { id: 'gram',  label: 'Gram',  blurb: 'the board’s pictures, one per screen' },
+  { id: 'gram',  label: 'Gram',  blurb: 'one post per screen' },
 ].map(Object.freeze));
 export const MODE_IDS = Object.freeze(MODES.map((m) => m.id));
 export const DEFAULT_MODE = 'forum';
+// a mode a device may still hold, and what it opens as now
+const RETIRED = Object.freeze({ clip: 'gram' });
 
-const readLive = () => { try { return sessionStorage.getItem(KEY); } catch { return null; } };
+const now = (v) => RETIRED[v] ?? v;
+const readLive = () => { try { return now(sessionStorage.getItem(KEY)); } catch { return null; } };
 const writeLive = (v) => { try { sessionStorage.setItem(KEY, String(v)); } catch { /* private mode: the default stands */ } };
-const readDefault = () => { try { return localStorage.getItem(DEFAULT_KEY); } catch { return null; } };
+const readDefault = () => { try { return now(localStorage.getItem(DEFAULT_KEY)); } catch { return null; } };
 const writeDefault = (v) => { try { localStorage.setItem(DEFAULT_KEY, String(v)); } catch { /* private mode: forum stands */ } };
 
 export const modeFor = (id) => MODES.find((m) => m.id === id) || null;
@@ -72,19 +75,11 @@ export function setDefault(id) {
 const listeners = new Set();
 export function onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 
-// The kind filter, over the SHAPED post's media (js/substrates/lens.js shapes
-// every embed into `media.kind` already, so a mode costs no new field and no
-// new fetch shape). A removed post is never a frame: there is nothing to show
-// full-screen and the row already says why.
-//
-// D9: a GIF card is a picture to a reader and a video to the code. Gram shows
-// it (paused, with its badge — the GIF autoplay setting governs, as on a row);
-// Clip does not: a clip is a post someone filmed.
-const KIND = Object.freeze({ clip: ['video'], gram: ['images', 'gif'] });
+// A removed post is never a frame: there is nothing to show full-screen, and the row
+// already says why.
 export function ofKind(posts, mode) {
   if (!MODE_IDS.includes(mode)) throw new Error(`view: ${mode} is not a mode`);
-  if (mode === 'forum') return posts;
-  return posts.filter((p) => !p.maskedRemoved && KIND[mode].includes(p.media?.kind));
+  return mode === 'gram' ? posts.filter((p) => !p.maskedRemoved) : posts;
 }
 
 // ---- the control ----
@@ -93,7 +88,7 @@ export function ofKind(posts, mode) {
 // "it's not really a gradient … it's basically a content type filter and
 // formatting and it's one at a time and not really graduated like mutuals to
 // world"). The ring pill is a containment ladder and a segmented control says
-// so; a view is one of three kinds, and a select says that. It wears the sort
+// so; a view is one kind or another, and a select says that. It wears the sort
 // bar's dressing (.pillsel) and lives in the top bar, on every board, so the
 // way back to the rows is always on screen. Injected el() as everywhere.
 //
@@ -104,7 +99,7 @@ export function viewSelect(el, { onPicked, which = 'live', ariaLabel = null } = 
   const current = isDefault ? defaultMode() : active();
   return el('select', {
     class: 'pillsel viewsel', ...(isDefault ? { 'data-view-default': '1', id: 'pref-viewdefault' } : { 'data-view-select': '1' }),
-    'aria-label': ariaLabel || (isDefault ? 'Default view \u2014 how a board opens' : 'How to show the board \u2014 rows, clips, or pictures'),
+    'aria-label': ariaLabel || (isDefault ? 'Default view \u2014 how a board opens' : 'How to show the board \u2014 rows, or one post per screen'),
     onchange: (e) => onPicked(e.target.value),
   }, ...MODES.map((m) => el('option', { value: m.id, selected: m.id === current || false, title: m.blurb }, m.label)));
 }

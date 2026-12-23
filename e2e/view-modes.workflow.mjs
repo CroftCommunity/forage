@@ -1,23 +1,25 @@
 // View modes (plan 2026-09-14-plan-clips, Phase 3; invariant 6b): a board
-// shown as a reel — clip or gram — and the pill under the ring that chooses it.
+// shown as a reel and the dropdown that chooses it. What a frame looks like and does is
+// e2e/gram.workflow.mjs's.
 //
 // What the frames on plans/mocks/clips.html claim, held here:
 //   1. the View dropdown stands in the top bar, signed in and out, on every board
-//   2. clip mode frames exactly the board's clips, in the board's order, and
-//      gram mode exactly its picture posts; nothing else is a frame
+//   2. Gram frames every post of the board, in the board's order; with the type on Video
+//      exactly its videos, and on Photo exactly its picture posts
 //   3. every frame carries the post's own row — the actions a row has — and
 //      the media is drawn ONCE (the frame, not the row again)
 //   4. exactly one frame is active as the reel scrolls
 //   5. choosing Forum on the dropdown returns to the rows and the choice is remembered (the key)
-//   6. a board with none of the kind is an honest empty reel with the way back
+//   6. a board with none of the type is an honest empty reel with the way back
 //   7. with autoplay off, nothing leaves the page (and a mounted player LOOPS — an ended
 //      clip starts again, owner 2026-09-25) for a frame that a row would
 //      not have fetched; with it on (the default), the frame on screen mounts a
 //      MUTED player and only that frame does; a labeled frame is veiled and
 //      never plays
 //   8. at a people-scope (Follows) the reel is the scope's people: one ask per
-//      member with the mode's filter, a wave at a time, the count line naming
-//      the source; reaching the last frame asks for the next wave
+//      member with the type's filter, a wave at a time, the count line naming
+//      the source; reaching the last frame asks for the next wave. All and Text ask nobody:
+//      they are the board's own posts
 //   9. a picture with alt text says so with its ALT badge
 //  11. Phase 6: with the Beta switch on, a people-scope reel reads its members' clips
 //      from their DATA SERVERS (listRecords, raw records, URLs derived from blob cids),
@@ -28,7 +30,7 @@
 import assert from 'node:assert/strict';
 import { scenario } from './harness/scenario.mjs';
 import { FAKE_SIGNED_IN } from './harness/mock-thread.mjs';
-import { RESPONSES, PEOPLE_RESPONSES, PDS_RESPONSES, PDS_RESPONSES_DOWN, PDS_CLIP_URIS, PDS_PLAYLIST, BETA_ON, BOARD_PATH, CLIP_URIS, GRAM_URIS, FOL_WAVE_ONE, FOL_WAVE_TWO, LABELED, GRAPH, inMode, defaultMode, inScope, autoplay, HLS_DOUBLE } from './harness/mock-reel.mjs';
+import { RESPONSES, PEOPLE_RESPONSES, PDS_RESPONSES, PDS_RESPONSES_DOWN, PDS_CLIP_URIS, PDS_PLAYLIST, BETA_ON, BOARD_PATH, FEED, CLIP_URIS, GRAM_URIS, FOL_WAVE_ONE, FOL_WAVE_TWO, LABELED, GRAPH, inMode, ofType, defaultMode, inScope, autoplay, HLS_DOUBLE } from './harness/mock-reel.mjs';
 
 const frames = (page) => page.evaluate(() => [...document.querySelectorAll('.reel-item')].map((s) => s.dataset.post));
 const active = (page) => page.evaluate(() => [...document.querySelectorAll('.reel-item')].map((s) => s.dataset.active));
@@ -58,22 +60,24 @@ export async function run() {
   }
   await guest.page.setViewportSize({ width: 1280, height: 900 });
   assert.equal(await guest.page.locator('nav.nav [data-view-pill], nav.nav [data-view-select]').count(), 0, 'and not in the nav');
-  assert.deepEqual(await sel.evaluate((s) => [...s.options].map((o) => o.textContent)), ['Forum', 'Clip', 'Gram']);
+  assert.deepEqual(await sel.evaluate((s) => [...s.options].map((o) => o.textContent)), ['Forum', 'Gram']);
   assert.equal(await sel.evaluate((s) => s.disabled), false, 'guest: live');
-  // choosing Clip repaints the board as a reel, no navigation
-  await sel.selectOption('clip');
-  await guest.page.waitForSelector('.reel[data-reel="clip"]', { timeout: 10000 });
-  assert.deepEqual(await frames(guest.page), CLIP_URIS, 'guest clip reel: the board’s clips, in the board’s order');
-  assert.equal(await guest.page.evaluate(() => sessionStorage.getItem('forage.view')), 'clip', 'the choice is written — for this visit');
+  // choosing Gram repaints the board as a reel, no navigation
+  await sel.selectOption('gram');
+  await guest.page.waitForSelector('.reel', { timeout: 10000 });
+  assert.deepEqual(await frames(guest.page), FEED.feed.map((it) => it.post.uri), 'guest reel: every post, in the board’s order');
+  await guest.page.locator('.reel [data-type-select]').selectOption('video');
+  assert.deepEqual(await frames(guest.page), CLIP_URIS, 'and its videos, chosen over the frames');
+  assert.equal(await guest.page.evaluate(() => sessionStorage.getItem('forage.view')), 'gram', 'the choice is written — for this visit');
   assert.equal(await guest.page.evaluate(() => localStorage.getItem('forage.viewdefault')), null, 'and does not become the default');
   await guest.close();
 
-  // ---- 2–5. signed in, arriving in clip mode -------------------------------
-  const s = await scenario('first-visit', { mode: 'bluesky', initScripts: [FAKE_SIGNED_IN, inMode('clip'), autoplay(false), HLS_DOUBLE], responses: RESPONSES });
+  // ---- 2–5. signed in, arriving in Gram, on Video -------------------------------
+  const s = await scenario('first-visit', { mode: 'bluesky', initScripts: [FAKE_SIGNED_IN, inMode('gram'), ofType('video'), autoplay(false), HLS_DOUBLE], responses: RESPONSES });
   await s.page.setViewportSize({ width: 390, height: 844 });
   await s.page.goto(`${s.origin}${BOARD_PATH}`);
-  await s.page.waitForSelector('.reel[data-reel="clip"]', { timeout: 15000 });
-  assert.deepEqual(await frames(s.page), CLIP_URIS, 'clip reel: exactly the clips');
+  await s.page.waitForSelector('.reel[data-reel="gram"]', { timeout: 15000 });
+  assert.deepEqual(await frames(s.page), CLIP_URIS, 'exactly the videos');
   // the signed-in bar is one row at every phone width with the dropdown in it
   for (const w of [320, 360, 390]) {
     await s.page.setViewportSize({ width: w, height: 844 });
@@ -95,7 +99,7 @@ export async function run() {
     actions: it.querySelectorAll('.reel-row .postrow .actions').length,
     compact: !!it.querySelector('.reel-row .postrow.compact'),
   })));
-  for (const f of shape) assert.deepEqual(f, { stages: 1, rowStages: 0, actions: 1, compact: true }, `a frame is one stage over one compact row with its actions: ${JSON.stringify(f)}`);
+  for (const f of shape) assert.deepEqual(f, { stages: 1, rowStages: 0, actions: 1, compact: true }, `a frame is one stage under one compact row with its actions: ${JSON.stringify(f)}`);
   // the count line is honest about the loaded window
   // no counter over the picture (owner, 2026-12-22); the numbers are on the reel
   assert.equal(await s.page.locator('.reel').getAttribute('data-reel-frames'), '3');
@@ -112,19 +116,19 @@ export async function run() {
   assert.deepEqual(s.blockedExternals().filter((u) => u.includes('video.cdn.test')), [], 'no playlist is fetched for a frame before a press');
   // 5: Forum on the dropdown returns to rows and remembers; the reel carries no exit of its own
   assert.equal(await s.page.locator('.reel-exit').count(), 0, 'no exit on the reel — the dropdown is always on screen');
-  assert.equal(await s.page.locator('.masthead select[data-view-select]').evaluate((x) => x.value), 'clip', 'the dropdown shows the mode');
+  assert.equal(await s.page.locator('.masthead select[data-view-select]').evaluate((x) => x.value), 'gram', 'the dropdown shows the mode');
   await s.page.locator('.masthead select[data-view-select]').selectOption('forum');
   await s.page.waitForSelector('.postrow', { timeout: 10000 });
   assert.equal(await s.page.locator('.reel').count(), 0, 'Forum: the rows are back');
   assert.equal(await s.page.evaluate(() => sessionStorage.getItem('forage.view')), 'forum');
   await s.close();
 
-  // ---- 2. gram mode: the picture posts, the carousel intact -----------------
-  const g = await scenario('first-visit', { mode: 'bluesky', initScripts: [FAKE_SIGNED_IN, inMode('gram')], responses: RESPONSES });
+  // ---- 2. on Photo: the picture posts, the carousel intact -----------------
+  const g = await scenario('first-visit', { mode: 'bluesky', initScripts: [FAKE_SIGNED_IN, inMode('gram'), ofType('photo')], responses: RESPONSES });
   await g.page.setViewportSize({ width: 390, height: 844 });
   await g.page.goto(`${g.origin}${BOARD_PATH}`);
   await g.page.waitForSelector('.reel[data-reel="gram"]', { timeout: 15000 });
-  assert.deepEqual(await frames(g.page), GRAM_URIS, 'gram reel: exactly the picture posts');
+  assert.deepEqual(await frames(g.page), GRAM_URIS, 'exactly the picture posts');
   const gramShape = await g.page.evaluate(() => [...document.querySelectorAll('.reel-item')].map((it) => ({
     stage: it.querySelectorAll('.reel-stage .stage[data-stage="images"]').length,
     carousel: !!it.querySelector('.reel-stage .stage.carousel'),
@@ -138,13 +142,14 @@ export async function run() {
   assert.equal(await g.page.locator('.reel-item .alt-caption').count(), 0);
   await g.close();
 
-  // ---- 6. a board with no clips is an honest empty reel ---------------------
+  // ---- 6. a board with no videos is an honest empty reel ---------------------
   const textOnly = { feed: RESPONSES.getFeed.feed.filter((it) => !it.post.embed) };
-  const e = await scenario('first-visit', { mode: 'bluesky', initScripts: [inMode('clip')], responses: { ...RESPONSES, 'getFeed?': textOnly, 'getFeed': textOnly } });
+  const e = await scenario('first-visit', { mode: 'bluesky', initScripts: [inMode('gram'), ofType('video')], responses: { ...RESPONSES, 'getFeed?': textOnly, 'getFeed': textOnly } });
   await e.page.setViewportSize({ width: 390, height: 844 });
   await e.page.goto(`${e.origin}${BOARD_PATH}`);
   await e.page.waitForSelector('.reel-empty', { timeout: 15000 });
-  assert.match(await e.page.locator('.reel-empty').textContent(), /No clips in the loaded posts/);
+  assert.match(await e.page.locator('.reel-empty').textContent(), /None in the loaded posts/);
+  assert.ok(await e.page.locator('.reel').evaluate((r) => r.offsetHeight < 300), 'and is not a black screen over More');
   assert.equal(await e.page.locator('.masthead select[data-view-select]').count(), 1, 'the way back is still on screen');
   await e.close();
 
@@ -153,10 +158,10 @@ export async function run() {
   // (a feed opened by name arrives whole) — so this reader turned the exemption
   // off, which is what makes Follows scope the feed and its reel the people
   const unexempt = `try { localStorage.setItem('forage.ringexempt', '0'); } catch {}`;
-  const a = await scenario('first-visit', { mode: 'bluesky', initScripts: [FAKE_SIGNED_IN, inMode('clip'), inScope('fol'), unexempt, HLS_DOUBLE], responses: PEOPLE_RESPONSES });
+  const a = await scenario('first-visit', { mode: 'bluesky', initScripts: [FAKE_SIGNED_IN, inMode('gram'), ofType('video'), inScope('fol'), unexempt, HLS_DOUBLE], responses: PEOPLE_RESPONSES });
   await a.page.setViewportSize({ width: 390, height: 844 });
   await a.page.goto(`${a.origin}${BOARD_PATH}`);
-  await a.page.waitForSelector('.reel[data-reel="clip"]', { timeout: 15000 });
+  await a.page.waitForSelector('.reel[data-reel="gram"]', { timeout: 15000 });
   // 8: the people-scope reel — the first wave, dealt across people
   assert.deepEqual(await frames(a.page), FOL_WAVE_ONE, 'Follows: the scope\u2019s people, one frame per person per round');
   assert.equal(await a.page.locator('.reel-origin').textContent(), 'From 11 people you follow', 'the line names the source (ten follows and me)');
@@ -170,7 +175,7 @@ export async function run() {
   assert.equal(await a.page.locator('.reel-item video').count(), 1, 'exactly one player on the page');
   assert.equal(await a.page.evaluate(() => document.querySelector('.reel-item[data-active="1"] video').muted), true, 'muted');
   // owner, 2026-09-25 (after the device look found an ended clip sitting at its last frame):
-  // in Clip mode a clip that ends starts again — the browser's own loop, no timer of ours
+  // in Gram a video that ends starts again — the browser's own loop, no timer of ours
   assert.equal(await a.page.evaluate(() => document.querySelector('.reel-item[data-active="1"] video').loop), true, 'the reel\u2019s player loops');
   assert.deepEqual(await a.page.evaluate(() => window.__hlsSources.length), 1, 'the active frame\u2019s playlist, and no other');
   // the labeled frame is veiled and does not play when it becomes active
@@ -191,6 +196,29 @@ export async function run() {
   const wave2 = (await asks()).slice(wave1.length);
   assert.deepEqual(wave2.sort(), [GRAPH.follows[7], GRAPH.follows[8], GRAPH.follows[9]].sort(), 'the next wave asked exactly the three unasked follows (nobody had a cursor to continue)');
   assert.ok((await a.page.evaluate(() => localStorage.getItem('forage.media-posters'))).includes(GRAPH.follows[0]), 'who answered with a frame is remembered on this device');
+  // another type is other people's posts: its own ask, and never the last type's frames
+  const asked = async (words) => (await a.page.evaluate(() => window.__shimHits.map((h) => h.url))).filter((u) => u.includes(words)).length;
+  await a.page.evaluate(() => { window.__sawVideo = false; new MutationObserver(() => {
+    const p = document.querySelector('.reel')?.dataset; if (p?.type === 'photo' && document.querySelector('.reel [data-stage="video"]')) window.__sawVideo = true; }).observe(document.body, { childList: true, subtree: true }); });
+  await a.page.locator('.reel [data-type-select]').selectOption('photo');
+  await a.page.waitForFunction(() => window.__shimHits.some((h) => h.url.includes('posts_with_media')), null, { timeout: 5000 });
+  await a.page.waitForFunction(() => document.querySelector('.reel')?.dataset.type === 'photo', null, { timeout: 5000 });
+  assert.equal(await a.page.evaluate(() => window.__sawVideo), false, 'a video is never shown as a photo on the way');
+  // none of the first eight has a photo: that is not the end while there are people left to ask
+  assert.match(await a.page.locator('.reel-empty').textContent(), /None from the people asked so far\. More asks the next ones\./);
+  const photoAsks = await asked('posts_with_media');
+  await a.page.locator('[data-more-state="idle"] button').click();
+  await a.page.waitForSelector('[data-more-state="end"]');
+  assert.equal(await asked('posts_with_media') - photoAsks, 3, 'More asked the other three');
+  assert.match(await a.page.locator('.reel-empty').textContent(), /None from the people asked\./);
+  const people = await asked('getAuthorFeed');
+  for (const type of ['text', 'all']) {
+    await a.page.locator('.sortbar [data-type-select]').selectOption(type);
+    // nobody in this ring wrote anything on this board, so its own posts are none
+    await a.page.locator('#main').getByText('This source returned no posts.').waitFor({ timeout: 5000 });
+    assert.equal(await a.page.locator('.reel-origin').count(), 0, `${type}: no line about people`);
+  }
+  assert.equal(await asked('getAuthorFeed'), people, 'All and Text ask nobody');
   await a.close();
 
   // ---- 10. the default (owner, 2026-09-21): a setting on the account page ----
@@ -216,10 +244,10 @@ export async function run() {
   // ---- 11. Phase 6: the data servers as the source (owner, 2026-09-25) ----
   const unexempt2 = `try { localStorage.setItem('forage.ringexempt', '0'); } catch {}`;
   for (const [label, responses] of [['hydrated', PDS_RESPONSES], ['appview down', PDS_RESPONSES_DOWN]]) {
-    const b = await scenario('first-visit', { mode: 'bluesky', initScripts: [FAKE_SIGNED_IN, inMode('clip'), inScope('fol'), unexempt2, BETA_ON, HLS_DOUBLE, autoplay(false)], responses });
+    const b = await scenario('first-visit', { mode: 'bluesky', initScripts: [FAKE_SIGNED_IN, inMode('gram'), ofType('video'), inScope('fol'), unexempt2, BETA_ON, HLS_DOUBLE, autoplay(false)], responses });
     await b.page.setViewportSize({ width: 390, height: 844 });
     await b.page.goto(`${b.origin}${BOARD_PATH}`);
-    await b.page.waitForSelector('.reel[data-reel="clip"]', { timeout: 20000 });
+    await b.page.waitForSelector('.reel[data-reel="gram"]', { timeout: 20000 });
     await b.page.waitForFunction(() => document.querySelectorAll('.reel-item').length >= 2, null, { timeout: 15000 });
     const hits = await b.page.evaluate(() => window.__shimHits.map((h) => h.url));
     assert.ok(hits.some((u) => u.includes('listRecords') && u.includes('collection=app.bsky.feed.post')), `${label}: the members' posts were listed on their data servers`);

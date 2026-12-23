@@ -337,12 +337,13 @@ active):
   chooses how close a post has to come from — Mutuals / Follows / World, with
   *+1* (your follows one hop out) addable — as a scope over every board, never a
   destination; the **View dropdown** in the top bar chooses how a board is shown
-  — **Forum** (rows), **Clip** (its videos, one per screen, playing muted and
-  looping) or **Gram** (its pictures) — with a *Default view* on your account page
-  and the dropdown's choice lasting the visit; at a people stop a Clip or Gram
-  reel is the people themselves, asked a few at a time as you reach the end, and
-  with *Direct social tree PDS query* on it reads their clips and pictures from
-  their own data servers (counts and labels from Bluesky's view when it answers,
+  — **Forum** (rows) or **Gram** (one post per screen, videos playing muted and
+  looping) — with a *Default view* on your account page and the dropdown's choice
+  lasting the visit; the **type** control beside the sort shows only text, photos
+  or videos, in either view; at a people stop, Gram on Photo or Video is the
+  people themselves, asked a few at a time as you reach the end, and with *Direct
+  social tree PDS query* on it reads their videos and pictures from their own
+  data servers (counts and labels from Bluesky's view when it answers,
   said unknown when it does not). Boosts are real likes, threads continue through
   replies AND quotes, your account's own moderation posture applies everywhere,
   `#tags` open `/h/` boards, and the trending rail opens topics as feed streams.

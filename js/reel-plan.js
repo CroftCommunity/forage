@@ -3,7 +3,7 @@
 //
 // At World the reel is the board's own posts, narrowed. At a people-scope —
 // me, mutuals, follows, one hop out — the scope's MEMBERS are the source list:
-// each is asked for their author feed with the mode's filter (the network
+// each is asked for their author feed with the filter of the type the reader chose (the network
 // offers `posts_with_video` and `posts_with_media`, lexicon-verified
 // 2026-09-14), and the answers are dealt across people. Skylight's CTO says
 // their following feed is "like half of our production workload"; with no
@@ -16,7 +16,7 @@
 // the member order, how far the fresh asks have got, and the continuation
 // cursors of members who answered with frames and have more.
 
-export const FILTER = Object.freeze({ clip: 'posts_with_video', gram: 'posts_with_media' });
+export const FILTER = Object.freeze({ photo: 'posts_with_media', video: 'posts_with_video' });
 
 // Known posters first (the device's register, js/media-posters.js), in the
 // order given; then everyone else in the scope's order. A cold device asks in
@@ -30,14 +30,32 @@ export function orderMembers(members, known) {
 }
 
 // Continuations first: a member who answered with frames and still has a
-// cursor is the surest next frame. Then fresh members from `at`. Never more
-// than `size` asks in one wave.
-export function nextWave({ order, at, cursors }, size) {
+// cursor is the surest next frame. Then fresh members from `at`, then the ones
+// whose first page held nothing. Never more than `size` asks in one wave.
+export function nextWave({ order, at, cursors, again = {} }, size) {
   const asks = [];
   for (const [did, cursor] of Object.entries(cursors)) { if (asks.length < size) asks.push({ did, cursor }); }
   let i = at;
   while (asks.length < size && i < order.length) asks.push({ did: order[i++] });
+  for (const [did, cursor] of Object.entries(again)) { if (asks.length < size) asks.push({ did, cursor }); }
   return { asks, at: i, done: asks.length === 0 };
+}
+
+// Who is asked again after a wave. A member whose page held nothing of the type gets one
+// more: a page is their last 25 posts with anything attached, and three in four held none
+// (measured 2026-12-23). A second empty page ends it, or a wave would be spent on people
+// who never post any.
+export function carryOn(answers, again = {}) {
+  const left = { ...again };
+  const cursors = {};
+  for (const { did, ok, posts, cursor } of answers) {
+    const second = did in left;
+    delete left[did];
+    if (!ok || !cursor) continue;
+    if (posts.length) cursors[did] = cursor;
+    else if (!second) left[did] = cursor;
+  }
+  return { cursors, again: left };
 }
 
 export function encodeCursor(state) { return JSON.stringify(state); }

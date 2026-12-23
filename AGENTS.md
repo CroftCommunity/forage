@@ -174,19 +174,25 @@ everything*). Its number is the reader's *Posts per page* on `/me` (`js/page-siz
 25 or 50), and there is none under Hot or Top or on a people reel, where a tap cannot
 promise a count of posts.
 
-**A board has three VIEW MODES** (plan 2026-09-14-plan-clips; owner 2026-09-16): *Forum*
-(rows), *Clip* (its videos, one per screen) and *Gram* (its picture posts) — `js/view-mode.js`,
-keys `forage.viewdefault` (Preferences › Default view, forum unless chosen — what a visit
+**A board has two VIEW MODES** (plans 2026-09-14-plan-clips, 2026-12-23-plan-formats-and-types):
+*Forum* (rows) and *Gram* (one post per screen, its words and buttons laid over the picture, the
+video, or the words themselves) — `js/view-mode.js`; a stored `clip`, the mode that went on
+2026-12-23, reads as `gram`. **Which posts** is the TYPE FILTER's business (`js/type-filter.js`:
+all, text, photo or video, beside the sort and over Gram's frames; a GIF is video, a link card is
+text), for the visit, on this device, never on a mix, and it never asks the network. Keys `forage.viewdefault` (Preferences › Default view, forum unless chosen — what a visit
 opens in) and `forage.view` (sessionStorage, the visit's own choice), a `<select>` in the masthead — a kind, one at a time, so a dropdown and
 not the ring's gradient pill (D7, owner 2026-09-21) — the reel
 `js/ui/reel.js` mounted by `renderBoard` AFTER the ring, the posture, the language filter
 and the sort, so a frame is a row by another layout and never a row the forum would not
-show; each frame carries the post's own compact row, so the writes table below is
+show; each frame carries the post's own compact row, laid over it, so the writes table below is
 untouched. The code says `view` because `js/mode.js` already means the population (D8). At a people
-stop on a board the ring scopes, the reel is the scope's PEOPLE: `lens.reel()` fans out over
+stop on a board the ring scopes, Gram on Photo or Video is the scope's PEOPLE (on All and Text it
+is the board's own posts, as rows are): `lens.reel(type, scope)` fans out over
 the members with `getAuthorFeed?filter=posts_with_video|posts_with_media` (a READ — no new
 write), eight a wave, the next wave only when the reader reaches the end (`js/reel-plan.js`;
-the device remembers who answered, `js/media-posters.js`). Autoplay in Clip mode is muted, in
+someone whose page held none is asked once more; the device remembers who answered, by type,
+`js/media-posters.js`). A video in Gram has no browser controls (its words lie over them): a tap
+or its two buttons pause it and turn its sound on. Autoplay is muted, in
 view only, never a labeled frame, never before the session has settled (`js/clip-autoplay.js`).
 **With the Beta switch on the reel's content comes from the DATA SERVERS** (Phase 6, owner
 2026-09-25): `createLens({ postsSource })` → `js/substrates/pds-posts.js` (`listRecords` over

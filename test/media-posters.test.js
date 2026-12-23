@@ -1,5 +1,5 @@
 // The media-posters register (plan 2026-09-14-plan-clips, Phase 1, § B bound 2):
-// who has answered a reel with a frame before, per mode, on this device — so
+// who has answered a reel with a frame before, per type, on this device — so
 // the next cold wave asks known posters first. Device-local, a hint only:
 // nothing here decides who is IN a scope, only who is asked first.
 import { test } from 'node:test';
@@ -19,42 +19,51 @@ function withStorage(seed = {}, fn) {
 
 test('the key, and nothing known on a fresh device', () => {
   assert.equal(KEY, 'forage.media-posters');
-  withStorage({}, () => { assert.deepEqual([...known('clip')], []); assert.deepEqual([...known('gram')], []); });
+  withStorage({}, () => { assert.deepEqual([...known('video')], []); assert.deepEqual([...known('photo')], []); });
 });
 
-test('remembering posters per mode; the other mode is untouched; a second remember adds', () => {
+test('remembering posters per type; the other type is untouched; a second remember adds', () => {
   withStorage({}, (store) => {
-    remember('clip', ['did:plc:a', 'did:plc:b']);
-    remember('clip', ['did:plc:b', 'did:plc:c']);
-    remember('gram', ['did:plc:z']);
-    assert.deepEqual([...known('clip')].sort(), ['did:plc:a', 'did:plc:b', 'did:plc:c']);
-    assert.deepEqual([...known('gram')], ['did:plc:z']);
+    remember('video', ['did:plc:a', 'did:plc:b']);
+    remember('video', ['did:plc:b', 'did:plc:c']);
+    remember('photo', ['did:plc:z']);
+    assert.deepEqual([...known('video')].sort(), ['did:plc:a', 'did:plc:b', 'did:plc:c']);
+    assert.deepEqual([...known('photo')], ['did:plc:z']);
     assert.ok(store[KEY].includes('did:plc:a'));
   });
 });
 
 test('a corrupt store reads as nothing known, and the next remember heals it', () => {
   withStorage({ [KEY]: '{not json' }, () => {
-    assert.deepEqual([...known('clip')], []);
-    remember('clip', ['did:plc:a']);
-    assert.deepEqual([...known('clip')], ['did:plc:a']);
+    assert.deepEqual([...known('video')], []);
+    remember('video', ['did:plc:a']);
+    assert.deepEqual([...known('video')], ['did:plc:a']);
   });
 });
 
-test('the register is bounded: the newest 500 per mode survive', () => {
+test('the register is bounded: the newest 500 per type survive', () => {
   withStorage({}, () => {
-    remember('clip', Array.from({ length: 600 }, (_, i) => `did:plc:n${i}`));
-    assert.equal(known('clip').size, 500);
-    assert.ok(known('clip').has('did:plc:n599'));
-    assert.ok(!known('clip').has('did:plc:n0'));
+    remember('video', Array.from({ length: 600 }, (_, i) => `did:plc:n${i}`));
+    assert.equal(known('video').size, 500);
+    assert.ok(known('video').has('did:plc:n599'));
+    assert.ok(!known('video').has('did:plc:n0'));
   });
 });
 
-test('an unknown mode refuses by name; clear forgets', () => {
+test('an unknown type refuses by name; clear forgets', () => {
   withStorage({}, () => {
     assert.throws(() => remember('shorts', ['x']), /shorts/);
-    remember('clip', ['did:plc:a']);
+    assert.throws(() => known('text'), /text/, 'nobody is asked for words');
+    remember('video', ['did:plc:a']);
     clear();
-    assert.deepEqual([...known('clip')], []);
+    assert.deepEqual([...known('video')], []);
+  });
+});
+
+test('what was kept for Clip and Gram is not read, and goes at the next write', () => {
+  withStorage({ [KEY]: JSON.stringify({ clip: ['did:plc:old'], gram: ['did:plc:old'] }) }, (store) => {
+    assert.deepEqual([[...known('video')], [...known('photo')]], [[], []]);
+    remember('photo', ['did:plc:a']);
+    assert.deepEqual(JSON.parse(store[KEY]), { photo: ['did:plc:a'] });
   });
 });

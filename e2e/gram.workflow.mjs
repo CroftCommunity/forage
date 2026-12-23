@@ -1,0 +1,158 @@
+// Gram, one post per screen (plan 2026-12-23-plan-formats-and-types, phase 2): the picture,
+// the video or the words are the whole screen, and the post's row lies over the foot of it.
+//   1. a device that had chosen Clip opens in Gram
+//   2. every control on a frame can be pressed: nothing lies over it, at 320 and at 390
+//   3. a frame says everything once: words, a link's name, what is quoted, reachable at 320×568
+//   4. a video has no browser controls; a tap or its buttons pause it and turn its sound on
+//   5. YouTube's player goes away with its frame
+//   6. another type starts at its first frame, and the toolbar agrees
+//   7. white words over a white picture can be read, in every skin that restyles a row
+//   8. the dots of a carousel are small to look at and a thumb's width to press
+import assert from 'node:assert/strict';
+import { scenario } from './harness/scenario.mjs';
+import { FAKE_SIGNED_IN } from './harness/mock-mix.mjs';
+import { RESPONSES, BOARD_PATH, WIDE, YT, PLAIN, PICTURE } from './harness/mock-topics.mjs';
+import { inMode, defaultMode, HLS_DOUBLE, CLIP_URIS } from './harness/mock-reel.mjs';
+
+const frame = (uri) => `.reel-item[data-post="${uri}"]`;
+const quote = RESPONSES.getFeed.feed[0].post;
+const at = async (p, uri) => {
+  await p.evaluate((s) => { const i = document.querySelector(s); i.parentNode.scrollTop = i.offsetTop; }, frame(uri));
+  await p.waitForFunction((s) => document.querySelector(s).dataset.active === '1', frame(uri));
+};
+async function open(size, scripts, fn) {
+  const s = await scenario('first-visit', { mode: 'bluesky', initScripts: [FAKE_SIGNED_IN, HLS_DOUBLE, ...scripts], responses: RESPONSES });
+  try {
+    await s.page.setViewportSize(size);
+    await s.page.goto(s.origin + BOARD_PATH);
+    await s.page.waitForSelector('.reel-item', { timeout: 15000 });
+    await s.page.waitForTimeout(400); // the sign-in repaints have landed
+    await fn(s.page, s);
+  } finally { await s.close(); }
+}
+
+async function clipIsGram() {
+  await open({ width: 390, height: 844 }, [defaultMode('clip')], async (p) => {
+    assert.equal(await p.locator('.masthead [data-view-select]').inputValue(), 'gram');
+  });
+}
+
+async function pressable() {
+  for (const size of [{ width: 320, height: 568 }, { width: 390, height: 844 }]) {
+    await open(size, [inMode('gram')], async (p) => {
+      for (const uri of [PICTURE, WIDE, PLAIN, quote.uri, YT]) {
+        await at(p, uri);
+        const covered = await p.evaluate((s) => [...document.querySelectorAll(`${s} .reel-row :is(a.replies, button), ${s} .gram-note, ${s} .gram-btn, .reel-bar select`)]
+          .filter((b) => { const r = b.getBoundingClientRect(); const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+            return !(r.height >= 44 && r.width >= 44 && r.right <= innerWidth && (hit === b || b.contains(hit))); }).map((b) => `${b.className} ${b.getAttribute('aria-label')}`), frame(uri));
+        assert.deepEqual(covered, [], `${size.width}px, ${uri}`);
+      }
+      await at(p, PICTURE);
+      await p.locator(`${frame(PICTURE)} a.replies`).click();
+      await p.waitForURL(/\/p\?uri=/);
+    });
+  }
+}
+
+async function saidOnce() {
+  await open({ width: 320, height: 568 }, [inMode('gram')], async (p) => {
+    const text = (uri) => p.locator(frame(uri)).innerText();
+    const times = (all, part) => all.split(part).length - 1;
+    assert.equal(times(await text(PLAIN), 'Pneumatic Pie Tube'), 1, 'the words are the screen and not in the row as well');
+    assert.equal(times(await text(YT), 'Principal Skeleton'), 1, 'the link says its name');
+    assert.equal(times(await text(quote.uri), quote.embed.record.value.text.slice(0, 20)), 1, 'what is quoted is there');
+    for (const uri of [PLAIN, quote.uri]) {
+      await at(p, uri);
+      const words = await p.evaluate((s) => { const w = document.querySelector(`${s} .gram-words`); w.scrollTop = 0;
+        const top = w.querySelector('.gram-page > *').getBoundingClientRect().top; w.scrollTop = w.scrollHeight;
+        return { top, first: document.querySelector('.reel-bar select').getBoundingClientRect().bottom,
+          last: w.querySelector('.gram-page').lastElementChild.getBoundingClientRect().bottom,
+          row: document.querySelector(`${s} .reel-row .byline`).getBoundingClientRect().top, wide: w.scrollWidth - w.clientWidth }; }, frame(uri));
+      assert.ok(words.top >= words.first && words.last <= words.row && words.wide <= 0, `all of it can be read: ${JSON.stringify(words)}`);
+    }
+    await p.locator(`${frame(quote.uri)} .gram-page > .posttext`).click({ position: { x: 4, y: 4 } });
+    await p.waitForURL(/\/p\?uri=/);
+  });
+}
+
+async function videoHolds() {
+  await open({ width: 390, height: 844 }, [inMode('gram')], async (p) => {
+    await at(p, WIDE);
+    const video = p.locator(`${frame(WIDE)} video`);
+    await video.waitFor();
+    const reads = () => video.evaluate((v) => [v.controls, v.paused, v.muted]);
+    const names = () => p.locator(`${frame(WIDE)} .gram-btn`).evaluateAll((bs) => bs.map((b) => b.getAttribute('aria-label')));
+    // the fixture has no bytes to play, so it stands paused until something asks
+    assert.deepEqual([await reads(), await names()], [[false, true, true], ['Play', 'Turn sound on']]);
+    await p.locator(`${frame(WIDE)} [data-video-pause]`).click();
+    await p.locator(`${frame(WIDE)} [data-video-sound]`).click();
+    await p.waitForTimeout(50);
+    assert.deepEqual([await reads(), await names()], [[false, false, false], ['Pause', 'Turn sound off']]);
+    await video.click({ position: { x: 100, y: 300 } });
+    await p.waitForTimeout(50);
+    assert.deepEqual([(await reads())[1], (await names())[0]], [true, 'Play'], 'a tap on the picture pauses');
+  });
+}
+
+async function youtubeGoes() {
+  await open({ width: 390, height: 844 }, [inMode('gram')], async (p, s) => {
+    await at(p, YT);
+    await p.locator(`${frame(YT)} [data-play]`).click();
+    await p.locator(`${frame(YT)} iframe`).waitFor({ state: 'attached' });
+    await at(p, PLAIN);
+    await p.waitForFunction(() => !document.querySelector('.reel iframe'));
+    assert.equal(await p.locator(`${frame(YT)} [data-play]`).count(), 1, 'and can be started again');
+    s.consoleErrors(); // the fence refuses YouTube
+  });
+}
+
+async function typeTurns() {
+  await open({ width: 390, height: 844 }, [inMode('gram')], async (p) => {
+    await at(p, WIDE);
+    await p.locator('.reel [data-type-select]').selectOption('video');
+    await p.waitForFunction(() => document.querySelector('.reel').dataset.type === 'video');
+    assert.equal(await p.locator('.reel').evaluate((r) => r.scrollTop), 0);
+    assert.equal(await p.locator('.reel-item').first().getAttribute('data-post'), RESPONSES.getFeed.feed.find((it) => CLIP_URIS.includes(it.post.uri)).post.uri);
+    assert.equal(await p.locator('.sortbar [data-type-select]').inputValue(), 'video');
+  });
+}
+
+async function readable() {
+  for (const skin of ['default', 'phpbb', 'bluesky', 'nebula-dark']) {
+    await open({ width: 390, height: 844 }, [inMode('gram'), `localStorage.setItem('forage.skin', '${skin}')`], async (p) => {
+      await at(p, YT);
+      const words = await p.evaluate((s) => {
+        const item = document.querySelector(s);
+        item.querySelector('.reel-stage').innerHTML = '<div style="height:100%;background:#fff"></div>';
+        return [...item.querySelectorAll('.reel-row :is(.who, .posttitle, .gram-note, .actions .n)')].map((n) => {
+          const r = n.getBoundingClientRect(); const color = getComputedStyle(n).color; n.style.visibility = 'hidden';
+          return { what: n.className, color, x: Math.floor(r.x), y: Math.floor(r.y), w: Math.ceil(r.width), h: Math.ceil(r.height) };
+        });
+      }, frame(YT));
+      assert.ok(words.length >= 6, `${skin}: ${words.length} pieces of text to look at`);
+      const png = (await p.screenshot()).toString('base64');
+      const worst = await p.evaluate(async ({ png: b, words: ws }) => {
+        const img = new Image(); img.src = `data:image/png;base64,${b}`; await img.decode();
+        const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+        const lum = (r, gr, bl) => { const f = (v) => { const x = v / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(gr) + 0.0722 * f(bl); };
+        return ws.map((w) => { const d = g.getImageData(w.x, w.y, w.w, w.h).data; const ink = lum(...w.color.match(/\d+/g).slice(0, 3).map(Number));
+          let least = 99; for (let i = 0; i < d.length; i += 4) { const l = lum(d[i], d[i + 1], d[i + 2]); least = Math.min(least, (Math.max(l, ink) + 0.05) / (Math.min(l, ink) + 0.05)); }
+          return { what: w.what, least: Math.round(least * 100) / 100 }; });
+      }, { png, words });
+      assert.deepEqual(worst.filter((w) => w.least < 4.5), [], `${skin}: white on white`);
+    });
+  }
+}
+
+async function dots() {
+  await open({ width: 390, height: 844 }, [inMode('gram')], async (p) => {
+    const dot = await p.locator('.dots button').first().evaluate((b) => { const c = getComputedStyle(b); return { press: b.offsetWidth, look: b.offsetWidth - parseFloat(c.paddingLeft) * 2, clip: c.backgroundClip }; });
+    assert.deepEqual(dot, { press: 44, look: 10, clip: 'content-box' });
+  });
+}
+
+const CLAIMS = { clipIsGram, pressable, saidOnce, videoHolds, youtubeGoes, typeTurns, readable, dots };
+export async function run() {
+  const only = process.env.CLAIM ? { [process.env.CLAIM]: CLAIMS[process.env.CLAIM] } : CLAIMS;
+  for (const claim of Object.values(only)) await claim();
+}

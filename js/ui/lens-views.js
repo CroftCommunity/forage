@@ -38,9 +38,10 @@ import { density, densityDial } from '../board-density.js';
 import { sortBar, TIMEFRAMES, WALK_TIMEFRAMES, nearestTimeframe } from './sortbar.js';
 import * as viewMode from '../view-mode.js';
 import { reel } from './reel.js';
+import * as typeFilter from '../type-filter.js';
 import * as clipAutoplay from '../clip-autoplay.js';
 import * as mediaPosters from '../media-posters.js';
-import { originWords } from '../reel-plan.js';
+import { originWords, FILTER as REEL_FILTER } from '../reel-plan.js';
 import { refreshControl } from './refresh-control.js';
 import * as boardCache from '../board-cache.js';
 import { planFollows, planUnfollows, CHUNK_SIZE } from '../follow-all.js';
@@ -622,7 +623,9 @@ function verifiedBadge(p) {
 
 // 3i: media in card mode — images as lazy thumbs (fullsize behind a click),
 // video as its thumbnail linking out (playback is bsky.app's job for now).
-function mediaNode(p, { altCaption = altText.shown() } = {}) {
+// `inGram`: the picture is the screen, with the post's words over it.
+function mediaNode(p, { inGram = false } = {}) {
+  const altCaption = !inGram && altText.shown();
   if (!p.media) return null;
   if (p.media.kind === 'images') {
     // board-cards decision 4: every picture stands on a stage (js/ui/stage.js).
@@ -657,9 +660,9 @@ function mediaNode(p, { altCaption = altText.shown() } = {}) {
         el('a', { href: link, target: '_blank', rel: 'noopener noreferrer', title: 'Video — plays on bsky.app' }, el('span', { class: 'tag' }, '▶ video')));
     }
     return stage({ kind: 'video', thumb: p.media.thumb || '', alt: '[video]', aspect: p.media.aspect, playLabel: 'Play video',
-      onPlay: (node) => mountVideo(node, { playlist: p.media.playlist, poster: p.media.thumb, fallback: link }) });
+      onPlay: (node) => mountVideo(node, { playlist: p.media.playlist, poster: p.media.thumb, fallback: link, inGram }) });
   }
-  if (p.media.kind === 'gif') return gifCard(p);
+  if (p.media.kind === 'gif') return gifCard(p, altCaption);
   if (p.media.kind === 'external') return externalCard(p);
   return null;
 }
@@ -682,8 +685,7 @@ function altCaptionNode(items) {
       // numbered only when there is more than one picture to tell apart
       many ? el('span', { class: 'muted' }, `${n + 1}. `) : null, alt)));
 }
-// The reader's setting, on rows. A reel passes `altCaption: false`: its picture is the
-// screen, and in this wrapper it stood 0 px high (2026-12-23). The ALT badge says it is there.
+// The reader's setting, on rows. Not in Gram: its picture is the screen, and in this wrapper it stood 0 px high (2026-12-23). The ALT badge says it is there.
 function withAltCaption(picture, items) {
   const caption = altCaptionNode(items);
   return caption ? el('div', { class: 'stages' }, picture, caption) : picture;
@@ -706,12 +708,11 @@ function withAltCaption(picture, items) {
 //
 // D7 still holds: `<img alt>` / the player's accessible name are written in
 // both states — this governs a VISIBLE caption only.
-function gifCard(p) {
+function gifCard(p, captionOn = altText.shown()) {
   const { uri, thumb, title, alt, player, sources, src, aspect } = p.media;
   const host = domainOf(uri) || '';
   const name = title || host || 'GIF';
   const linkAttrs = { target: '_blank', rel: 'noopener noreferrer' };
-  const captionOn = altText.shown();
   const altIsTitle = !!alt && alt.trim() === (title || '').trim();
   const altLine = captionOn && !!alt && !altIsTitle;
   return el('div', { class: 'extcard', 'data-extcard': '1', 'data-gifcard': '1', 'data-provider': 'gif',
@@ -820,8 +821,37 @@ function nativeHlsFirst(video) {
   return 'ManagedMediaSource' in window || !mseHlsSupported();
 }
 
-function mountVideo(node, { playlist, poster, fallback, muted = false, loop = false }) {
-  const video = el('video', { class: 'stage-video', controls: '', autoplay: '', playsinline: '', poster: poster || '', 'data-playlist': playlist, preload: 'metadata' });
+// Gram's words lie over the foot of the video, where the browser's own controls would be. So
+// a tap on the picture pauses and resumes, and two buttons do that and the sound: for a
+// keyboard, and for whoever would not think to tap.
+const icon = (paths) => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
+const SPEAKER = '<path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/>';
+const VIDEO_ICONS = Object.freeze({
+  pause: icon('<path d="M8 5v14M16 5v14" stroke-width="4"/>'), play: icon('<path d="M7 4l13 8-13 8z" fill="currentColor"/>'),
+  silent: icon(`${SPEAKER}<path d="M17 9l5 6M22 9l-5 6"/>`), loud: icon(`${SPEAKER}<path d="M17 8.5a5 5 0 0 1 0 7M19.5 6a8.5 8.5 0 0 1 0 12"/>`),
+});
+function videoButtons(video) {
+  const turn = () => (video.paused ? video.play()?.catch?.(() => {}) : video.pause());
+  const button = (name, press) => {
+    const b = el('button', { type: 'button', class: 'gram-btn', [`data-video-${name}`]: '1' });
+    b.addEventListener('click', press);
+    return b;
+  };
+  const pause = button('pause', turn);
+  const sound = button('sound', () => { video.muted = !video.muted; });
+  const wear = (b, picture, words) => { b.innerHTML = VIDEO_ICONS[picture]; b.setAttribute('aria-label', words); b.title = words; };
+  const draw = () => {
+    wear(pause, video.paused ? 'play' : 'pause', video.paused ? 'Play' : 'Pause');
+    wear(sound, video.muted ? 'silent' : 'loud', video.muted ? 'Turn sound on' : 'Turn sound off');
+  };
+  for (const e of ['play', 'pause', 'volumechange']) video.addEventListener(e, draw);
+  video.addEventListener('click', turn);
+  draw();
+  return [el('div', { class: 'gram-btns' }, pause, sound)];
+}
+
+function mountVideo(node, { playlist, poster, fallback, muted = false, inGram = false }) {
+  const video = el('video', { class: 'stage-video', ...(inGram ? {} : { controls: '' }), autoplay: '', playsinline: '', poster: poster || '', 'data-playlist': playlist, preload: 'metadata' });
   // The reel's autoplay (D3): muted is the only way a browser starts a video
   // nobody pressed, and the property must be set before play() is asked for —
   // the attribute alone is not honoured everywhere (js/ui/stage.js, GIFs).
@@ -829,8 +859,8 @@ function mountVideo(node, { playlist, poster, fallback, muted = false, loop = fa
   // The reel's clip loops (owner, 2026-09-25 — the device look found an ended
   // clip sitting at its last frame): the browser's own loop, no timer of ours,
   // and a row's clip still plays once as it always did.
-  if (loop) { video.loop = true; video.setAttribute('loop', ''); }
-  node.replaceChildren(video);
+  if (inGram) { video.loop = true; video.setAttribute('loop', ''); }
+  node.replaceChildren(video, ...(inGram ? videoButtons(video) : []));
   const viaHls = () => loadHls().then((Hls) => {
     if (!Hls.isSupported()) throw new Error('this browser cannot play HLS video');
     const hls = new Hls();
@@ -889,7 +919,8 @@ function ringName(kind) {
   return el('span', { class: 'chip', 'data-board-ring': '1', title: 'Your ring: only posts by these people are here' }, scopeFor(ringScope.scope()).pill);
 }
 
-function boardToolbar(onChange, { kind, timeframes = TIMEFRAMES, refresh = null } = {}) {
+// `onType` draws again: a type narrows what is loaded and is never a question for the network.
+function boardToolbar(onChange, { kind, timeframes = TIMEFRAMES, refresh = null, onType = onChange } = {}) {
   boardTimeframe = nearestTimeframe(boardTimeframe, timeframes);
   // Phase 11c: the same bar the memory board has. Sorts the LOADED posts —
   // the feed itself is ranked by its generator (DL-010); Hot is engagement
@@ -908,7 +939,7 @@ function boardToolbar(onChange, { kind, timeframes = TIMEFRAMES, refresh = null 
     // feed-position D13: refresh sits OUTBOARD of the two display dials. It
     // acts on content where they act on presentation, and the outermost slot
     // is the one a thumb reaches — so it is last, at the column's right edge.
-    extra: [ringName(kind), el('span', { class: 'grow' }), densityDial(el, () => onChange()), cardSizeDial(el),
+    extra: [typeFilter.typeSelect(el, { onPicked: onType }), ringName(kind), el('span', { class: 'grow' }), densityDial(el, () => onChange()), cardSizeDial(el),
       ...(refresh ? [refresh.live, refresh.node] : [])],
   }));
   drawBar();
@@ -938,7 +969,7 @@ const moreLabel = (rs) => (countsPosts(rs) ? `More · ${pageSize.active()}` : 'M
 function showsOnBoard() {
   const prefs = lang.active();
   const mode = viewMode.active();
-  return (p) => !isGone(p.id) && lang.matches(p, prefs) && viewMode.ofKind([p], mode).length > 0;
+  return (p) => !isGone(p.id) && lang.matches(p, prefs) && typeFilter.matches(p) && viewMode.ofKind([p], mode).length > 0;
 }
 
 // What decided which posts a page of this kind of board could hold: the account's mutes,
@@ -1031,12 +1062,13 @@ function moreControl({ holds, hasMore, fetchMore, label }) {
   const node = el('div', { class: 'more' });
   const button = el('button', { type: 'button', class: 'btn primary' });
   let state = null;
+  let short = null; // what a search that stopped short found, until the board is drawn anew
   const show = (next, reason = '') => {
     state = next;
     if (next === null) { delete node.dataset.moreState; node.replaceChildren(); return; }
     node.dataset.moreState = next;
     if (next === 'end') { node.replaceChildren(el('p', { class: 'muted', role: 'status' }, 'That\u2019s everything')); return; }
-    button.textContent = { idle: label(), busy: 'Loading\u2026', failed: 'Retry' }[next];
+    button.textContent = { idle: short ?? label(), busy: 'Loading\u2026', failed: 'Retry' }[next];
     if (next === 'busy') button.setAttribute('aria-disabled', 'true'); else button.removeAttribute('aria-disabled');
     if (next === 'failed') node.replaceChildren(el('p', { class: 'more-why', role: 'alert' }, `Could not load more. ${reason}`), button);
     else if (node.lastChild !== button || node.childNodes.length > 1) node.replaceChildren(button);
@@ -1044,22 +1076,26 @@ function moreControl({ holds, hasMore, fetchMore, label }) {
   const settle = () => show(!holds() ? null : hasMore() ? 'idle' : 'end');
   const ask = () => {
     if (state !== 'idle' && state !== 'failed') return;
+    short = null;
     show('busy');
     fetchMore().then((got) => {
-      settle();
       // it looked as far as it will on one tap, and there is further to look
-      if (got?.stoppedShort) button.textContent = `Found ${got.found || 'none'} — look further?`;
+      if (got?.stoppedShort) short = `Found ${got.found || 'none'} — look further?`;
+      settle();
     }, (e) => show('failed', e.message));
   };
   button.addEventListener('click', ask);
   // a redraw (a new sort, a font size) is not an answer: a wait or a failure stands
-  return { node, ask, sync: () => { if (state !== 'busy' && state !== 'failed') settle(); } };
+  const sync = () => { if (state !== 'busy' && state !== 'failed') settle(); };
+  return { node, ask, sync, drawn: () => { short = null; sync(); } };
 }
 
 const langHiddenWords = (n, what, prefs) => `${n} ${what}${n === 1 ? '' : 's'} hidden by your content languages (${prefs.join(', ')}). `;
 
 // One board renderer: applies the window sort and the view mode.
-function renderBoard(card, loaded, { wholeCorpus = false, reelOrigin = null, onNearEnd = null } = {}) {
+// `hasMore` is whether a further page can be asked for, for the words under a short board;
+// `onType` is what choosing a type over Gram's frames does, the same as in the toolbar.
+function renderBoard(card, loaded, { wholeCorpus = false, reelOrigin = null, onNearEnd = null, hasMore = false, onType = rerender } = {}) {
   const view = boardView();
   const posts = loaded.filter((p) => !isGone(p.id));
   reelStops.get(card)?.();
@@ -1085,41 +1121,48 @@ function renderBoard(card, loaded, { wholeCorpus = false, reelOrigin = null, onN
   // 4e: when the SERVER ranked the whole corpus (a /h/ board), the posts arrive
   // already ordered — re-sorting locally would shuffle a ranking we did not
   // compute, and the window has already been applied at the query.
-  const ordered = wholeCorpus ? visible : sortWindow(visible, boardSort, boardTimeframe, Date.now());
+  const type = typeFilter.active();
+  const typed = visible.filter((p) => typeFilter.matches(p, type));
+  const few = reelOrigin ? null : typeFilter.fewWords({ type, found: typed.length, loaded: visible.length, more: hasMore });
+  const fewNode = () => (few ? [el('div', { class: 'xs muted', style: 'padding:10px', 'data-type-few': '1', role: 'status' }, few)] : []);
+  const ordered = wholeCorpus ? typed : sortWindow(typed, boardSort, boardTimeframe, Date.now());
   // Top + a narrow timeframe can legitimately empty the board — say why
   // rather than showing a blank card (the journey caught this).
-  if (!wholeCorpus && !ordered.length && visible.length) {
+  if (!wholeCorpus && !ordered.length && typed.length) {
     card.replaceChildren(el('div', { class: 'xs muted', style: 'padding:10px' },
       `Nothing in the loaded posts falls within “${boardTimeframe === 'all' ? 'all time' : boardTimeframe}”. Try a wider timeframe, or load More.`));
     return;
   }
-  // View modes (plan 2026-09-14-plan-clips): clip and gram show the SAME posts
+  for (const s of document.querySelectorAll('[data-type-select]')) s.value = type; // the toolbar's and Gram's are one choice
+  // View modes (plan 2026-09-14-plan-clips): gram shows the SAME posts
   // as frames instead of rows — the language filter, the window sort and the
   // ring have all applied above this line, so a frame is a row by another
   // layout and never a row the forum would not have shown. The previous
   // reel's observer is disconnected before the next is built.
   const mode = viewMode.active();
-  if (mode !== 'forum') {
+  if (mode === 'gram') {
     const prev = card.querySelector('.reel');
     const link = (p) => `https://bsky.app/profile/${p.author}/post/${p.id.split('/').pop()}`;
     let items = [];
     const node = reel({ el, posts: ordered, mode, origin: reelOrigin,
+      ...(reelOrigin ? { none: hasMore ? 'None from the people asked so far. More asks the next ones.' : 'None from the people asked. Widen your ring, or choose another type.' } : {}),
+      tools: typeFilter.typeSelect(el, { onPicked: onType }),
       // A labeled frame (the posture said warn) is veiled — the label and a
       // press to show, the media closed behind it — and never autoplays. On a
       // row a miss is a blurred thumbnail; on a frame it would be a screen.
       media: (p) => (p.warnLabels
         ? el('details', { class: 'reel-veil', 'data-warn': p.warnLabels.join(',') },
             el('summary', {}, el('span', { class: 'tag' }, `content warning: ${p.warnLabels.join(', ')}`), ' press to show'),
-            mediaNode(p, { altCaption: false }))
-        : mediaNode(p, { altCaption: false })),
-      row: (p) => lensRow(p, 'compact', { media: false }),
-      // D3: in Clip mode the frame on screen plays by itself — muted, the
+            gramStage(p))
+        : gramStage(p)),
+      row: (p) => lensRow(p, 'compact', { inGram: true }),
+      // D3: a video's frame on screen plays by itself — muted, the
       // reader's switch permitting, never a labeled one, never before it is on
       // screen — and rests when it leaves. Nothing is fetched for a frame the
       // reader has not reached, and nothing at all with the switch off.
       activate: (p, item) => {
         if (items.length && item === items[items.length - 1] && onNearEnd) onNearEnd(items.length);
-        if (mode !== 'clip' || !clipAutoplay.enabled() || p.warnLabels || !p.media?.playlist) return;
+        if (!clipAutoplay.enabled() || p.warnLabels || !p.media?.playlist) return;
         // Not before we know who is reading: the first paint runs while the
         // session is still restoring, and is replaced the moment it lands — a
         // player mounted on that paint is a playlist fetched for nobody
@@ -1132,10 +1175,14 @@ function renderBoard(card, loaded, { wholeCorpus = false, reelOrigin = null, onN
         const settled = manager === 'unavailable' || (auth && auth !== 'unknown' && (auth !== 'signed-in' || !!session));
         if (!settled) return;
         const st = item.querySelector('.reel-stage .stage[data-stage="video"]');
-        if (st && !st.querySelector('video')) mountVideo(st, { playlist: p.media.playlist, poster: p.media.thumb, fallback: link(p), muted: true, loop: true });
+        if (st && !st.querySelector('video')) mountVideo(st, { playlist: p.media.playlist, poster: p.media.thumb, fallback: link(p), muted: true, inGram: true });
         else st?.querySelector('video')?.play?.()?.catch?.(() => {});
       },
-      rest: (p, item) => { item.querySelector('video')?.pause(); },
+      rest: (p, item) => {
+        item.querySelector('video')?.pause();
+        // YouTube's player takes no word from us: put the picture back
+        if (item.querySelector('iframe')) item.querySelector('.reel-stage').replaceChildren(gramStage(p));
+      },
     });
     items = [...node.querySelectorAll('.reel-item')];
     if (node._cleanup) reelStops.set(card, node._cleanup);
@@ -1147,13 +1194,15 @@ function renderBoard(card, loaded, { wholeCorpus = false, reelOrigin = null, onN
     // the same scroll offset shows the same frame.
     // read BEFORE the swap: a detached scroller reports 0 (the first More in a
     // reel snapped the reader back to the first frame, 2026-09-21)
-    const prevTop = prev ? prev.scrollTop : null;
-    card.replaceChildren(node);
+    // Another type is another set of frames: it starts at its first.
+    const prevTop = prev ? (prev.dataset.type === type ? prev.scrollTop : 0) : null;
+    node.dataset.type = type;
+    card.replaceChildren(node, ...fewNode());
     if (prevTop !== null) node.scrollTop = prevTop;
     else if (typeof node.scrollIntoView === 'function') requestAnimationFrame(() => node.scrollIntoView({ block: 'start' }));
     return;
   }
-  card.replaceChildren(...ordered.map((p) => lensRow(p, view)));
+  card.replaceChildren(...ordered.map((p) => lensRow(p, view)), ...fewNode());
   if (hidden > 0) {
     card.append(el('div', { class: 'xs muted', style: 'padding:6px', 'data-lang-hidden': String(hidden) },
       langHiddenWords(hidden, 'post', prefs), el('a', { href: '/me' }, 'change that ›')));
@@ -1196,17 +1245,43 @@ function kindContext(p) {
   return null;
 }
 
-// `media: false` is the reel's row (js/ui/reel.js): the frame above it IS the
-// media, so the row under it carries the words and the actions and not a
-// second copy of the picture. Nowhere else passes it.
-const lensRow = (p, view = 'card', { media = true } = {}) => {
+// Gram's screen for a post with no picture or video of its own: its words, large, and
+// under them the link or the post it quotes.
+const isWordsOnly = (p) => typeFilter.typeOf(p) === 'text' && !(p.media?.kind === 'external' && p.media.thumb);
+function gramStage(p) {
+  if (!isWordsOnly(p)) return mediaNode(p, { inGram: true });
+  const long = (p.body || '').length > 140;
+  // it scrolls when the words outgrow a small screen, so a keyboard has to reach it
+  const node = el('div', { class: 'gram-words', 'data-long': long ? '1' : null, tabindex: long || p.media || p.quoted ? '0' : null },
+    el('div', { class: 'gram-page' }, el('div', { class: 'posttext' }, ...headWords(p)),
+      p.media ? mediaNode(p) : null, p.quoted ? quotedContext(p.quoted) : null));
+  node.addEventListener('click', (e) => { // the words open the thread, as they do on a row
+    if (e.target.closest('a, button, video, iframe') || window.getSelection?.()?.toString()) return;
+    node.closest('.reel-item')?.querySelector('.actions a.replies')?.click();
+  });
+  return node;
+}
+// What a picture's frame has no room to draw: where a link goes, and what a post quotes.
+function gramNote(p) {
+  if (isWordsOnly(p)) return null;
+  const line = (attrs, ...kids) => el('a', { class: 'gram-note', ...attrs }, ...kids);
+  if (p.media.kind === 'external') {
+    return line({ href: p.media.uri, target: '_blank', rel: 'noopener noreferrer' }, p.media.title || domainOf(p.media.uri), ` · ${domainOf(p.media.uri)} ↗`);
+  }
+  if (!p.quoted || p.quoted.unavailable) return null;
+  return line({ href: `/p?uri=${encodeURIComponent(p.quoted.uri)}` }, `❝ ${p.quoted.authorName || p.quoted.author}: ${p.quoted.excerpt || 'a post'}`);
+}
+
+// `inGram` is the reel's row (js/ui/reel.js), laid over a frame that already IS the media,
+// or the words: it does not say either a second time.
+const lensRow = (p, view = 'card', { inGram = false } = {}) => {
   // feed-row v1 (2026-08-30): the picture shows in BOTH densities. Compact
   // tightens the row — padding, byline, no body preview, no tag chips — but
   // does not take the post's content out of it. The owner's phone runs the
   // phpBB skin, which prefers compact, and showed a feed with no pictures
   // beside a thread page with them; the 40px title-thumb that stood in for a
   // placeholder-titled compact row went with the rule.
-  const showsMedia = media && !!p.media && !p.maskedRemoved;
+  const showsMedia = !inGram && !!p.media && !p.maskedRemoved;
   // quote-embed (owner, 2026-09-01, on a quote of a video): the row shows what
   // the post QUOTES. Until now p.quoted rendered on the post page alone, so a
   // quote-post's row was the quoter's sentence over nothing — the reader had to
@@ -1214,7 +1289,7 @@ const lensRow = (p, view = 'card', { media = true } = {}) => {
   // post is entirely about never appeared at all. Same rule as feed-row v1's
   // picture: it shows in BOTH densities, because compact tightens a row without
   // taking the post's content out of it, and a quote's content is the quote.
-  const showsQuote = !!p.quoted && !p.maskedRemoved;
+  const showsQuote = !inGram && !!p.quoted && !p.maskedRemoved;
   const threadPath = `/p?uri=${encodeURIComponent(p.id)}`;
   // v13 (E, H): a post's words are TEXT — faceted, so its #tags, links and
   // mentions are live in place (owner: "I don't love how we extract every
@@ -1222,6 +1297,7 @@ const lensRow = (p, view = 'card', { media = true } = {}) => {
   // external post's words are text too; the card under them is the link. A
   // title with no words (the alt-derived one) stays plain.
   const titleNode = p.maskedRemoved ? undefined
+    : inGram && (isWordsOnly(p) || p.placeholderTitle || p.titleFromAlt) ? null
     // alt-title (owner, 2026-09-16): with the picture on the row, neither
     // stand-in prints above it — not "[image]", not the alt. bsky.app shows a
     // text-less post as its picture alone (the alt is a corner badge, and the
@@ -1256,7 +1332,7 @@ const lensRow = (p, view = 'card', { media = true } = {}) => {
       ? el('div', { class: 'rowbody' },
         showsMedia ? mediaNode(p) : null,
         showsQuote ? quotedContext(p.quoted) : null)
-      : null,
+      : inGram ? gramNote(p) : null,
     ...(titleNode !== undefined ? { titleNode } : {}),
     // a Bluesky post's text is body text, a link post's included (v13)
     textPost: true,
@@ -1530,15 +1606,18 @@ const hiddenFeedState = () => emptyState('This feed is hidden by your moderation
 // while feeds are exempt), the board's own posts are the reel, narrowed. At a
 // people-scope on a board the ring DOES scope — a mix, or a feed once the
 // reader turned the exemption off — the scope's people are the source, and
-// lens.reel() fans out over them. Null means "the board is the reel".
+// lens.reel() fans out over them. Null means "the board is the reel": also for All and
+// Text, which nobody's author feed can be asked for whole (plan 2026-12-23, phase 3).
 function reelScopeFor(feedKind) {
-  const mode = viewMode.active();
-  if (mode === 'forum' || !session) return null;
+  const type = typeFilter.active();
+  if (viewMode.active() !== 'gram' || !session || !(type in REEL_FILTER)) return null;
   const scope = ringScope.scope();
   if (scope === 'world') return null;
   if (ringScope.exemptsFeeds() && ringScope.EXEMPT_KINDS.includes(feedKind)) return null;
-  return { mode, scope };
+  return { type, scope };
 }
+// So a new type can mean other people's posts, and then the board is built again.
+const afterType = (kind, rs, repaint) => () => (JSON.stringify(reelScopeFor(kind)) === JSON.stringify(rs) ? repaint() : rerender());
 // the count line's source sentence is js/reel-plan.js's originWords — pure,
 // unit-tested, and the one place the +1 cap is said out loud. Phase 6 adds where
 // the frames were READ from and whether their counts are known: a page from the
@@ -1550,8 +1629,8 @@ function reelOriginLine(rs, m) {
 }
 // One fetch shape for both roads: a page of the board, or a wave of the reel.
 function reelPage(rs, { cursor = null, title = null } = {}) {
-  return lens.reel(rs.mode, rs.scope, { cursor, known: [...mediaPosters.known(rs.mode)], title })
-    .then((r) => { if (r.posters.length) mediaPosters.remember(rs.mode, r.posters); return r; });
+  return lens.reel(rs.type, rs.scope, { cursor, known: [...mediaPosters.known(rs.type)], title })
+    .then((r) => { if (r.posters.length) mediaPosters.remember(rs.type, r.posters); return r; });
 }
 
 function feedBoardView(entry, preInfo) {
@@ -1574,7 +1653,7 @@ function feedBoardView(entry, preInfo) {
   // have drawn a skeleton it is about to replace.
   // a reel over the scope's people is a different board from the feed's rows,
   // so it remembers itself under its own key (and forgets with the scope)
-  const cacheKey = rs ? `${boardCache.keyOf(entry)}:reel:${rs.mode}:${rs.scope}` : boardCache.keyOf(entry);
+  const cacheKey = rs ? `${boardCache.keyOf(entry)}:reel:${rs.type}:${rs.scope}` : boardCache.keyOf(entry);
   const kind = rs ? 'reel' : entry.source.kind;
   const ring = filteredBy(kind);
   const cached = boardCache.read(cacheKey, { ring });
@@ -1590,7 +1669,7 @@ function feedBoardView(entry, preInfo) {
   const card = el('div', { class: 'card' });
   const more = moreControl({
     label: () => moreLabel(rs),
-    holds: () => allPosts.length > 0,
+    holds: () => allPosts.length > 0 || !!rs, // a ring's people are asked a few at a time, and the first few may have none
     hasMore: () => !!nextCursor || ahead.length > 0,
     fetchMore: () => paged.tap(),
   });
@@ -1616,11 +1695,12 @@ function feedBoardView(entry, preInfo) {
     },
   });
   const askAtEnd = nearEnd(() => more.ask());
+  const onType = afterType(entry.source.kind, rs, () => repaint());
   const repaint = () => {
     renderBoard(card, allPosts, { reelOrigin: rs ? reelOriginLine(rs, reelMembers) : null,
       // backpressure: reaching the last frame is the ask for the next wave
-      onNearEnd: askAtEnd });
-    more.sync();
+      onNearEnd: askAtEnd, hasMore: !!nextCursor || ahead.length > 0, onType });
+    more.drawn();
   };
   const headerHost = el('div', {});
   // feed-position Phase 5: what changed while you were gone. The check reads
@@ -1739,8 +1819,8 @@ function feedBoardView(entry, preInfo) {
         el('h1', {}, lastInfo?.title || entry.title)), // the DL chips are gone (feed-row v4)
       headerHost,
       // this board widens by walking, so it offers what a walk can tell apart
-      boardToolbar(() => { repaint(); deepen(); }, { kind, timeframes: WALK_TIMEFRAMES, refresh }),
-      allPosts.length ? card : emptyState('Nothing here', 'This source returned no posts.'),
+      boardToolbar(() => { repaint(); deepen(); }, { kind, timeframes: WALK_TIMEFRAMES, refresh, onType }),
+      allPosts.length || rs ? card : emptyState('Nothing here', 'This source returned no posts.'),
       deepNote,
       more.node);
     repaint();
@@ -1857,7 +1937,7 @@ export function lensMixView(params) {
   // reel is the scope's people (plan 2026-09-14-plan-clips, D1 (a))
   const rs = reelScopeFor('mix');
   let reelMembers = { total: 0, pool: 0 };
-  const cacheKey = rs ? `mix:${slug}:reel:${rs.mode}:${rs.scope}` : `mix:${slug}`;
+  const cacheKey = rs ? `mix:${slug}:reel:${rs.type}:${rs.scope}` : `mix:${slug}`;
   const kind = rs ? 'reel' : 'mix'; // a mix is never exempt from the ring (E159)
   const ring = filteredBy(kind);
   // a redraw or a Back shows what was loaded; following a link to the mix asks again
@@ -1912,7 +1992,7 @@ export function lensMixView(params) {
   const infoHost = el('div', {});
   const more = moreControl({
     label: () => moreLabel(rs),
-    holds: () => allPosts.length > 0,
+    holds: () => allPosts.length > 0 || !!rs, // a ring's people are asked a few at a time, and the first few may have none
     hasMore: () => Object.keys(cursors).length > 0 || ahead.length > 0,
     fetchMore: () => paged.tap(),
   });
@@ -1945,19 +2025,20 @@ export function lensMixView(params) {
     },
   });
   const askAtEnd = nearEnd(() => more.ask());
+  const onType = afterType('mix', rs, () => repaint());
   const repaint = () => {
     renderBoard(card, allPosts, { reelOrigin: rs ? reelOriginLine(rs, reelMembers) : null,
-      onNearEnd: askAtEnd });
+      onNearEnd: askAtEnd, hasMore: Object.keys(cursors).length > 0 || ahead.length > 0, onType });
     infoHost.replaceChildren(rs ? '' : mixInfoLine({ sourceCount: rows.length, failures, sort: boardSort }));
-    more.sync();
+    more.drawn();
   };
   const paint = () => {
     main.replaceChildren(
       el('div', { class: 'row spread wrap' }, el('h1', {}, meta.name),
         el('a', { class: 'btn sm', href: `/mixes/${encodeURIComponent(slug)}` }, 'Tune this mix')),
-      boardToolbar(() => repaint(), { kind }),
+      boardToolbar(() => repaint(), { kind, onType }),
       infoHost,
-      allPosts.length ? card : emptyState('Nothing came back', 'Every source in this mix answered with nothing, or did not answer.'),
+      allPosts.length || rs ? card : emptyState('Nothing came back', 'Every source in this mix answered with nothing, or did not answer.'),
       more.node);
     repaint();
   };
@@ -2889,7 +2970,7 @@ export function lensUserView(params) {
   Promise.all([lens.profile(handle), lens.feed({ kind: 'author', actor: handle }, { title: `@${handle}` })])
     .then(([p, board]) => {
       const card = el('div', { class: 'card' });
-      const repaint = () => renderBoard(card, board.posts);
+      const repaint = () => renderBoard(card, board.posts, { onType: () => repaint() });
       // A profile board is ONE page and has no More: its window is neither a
       // server query nor a walk, it is the loaded posts. All five rungs stay,
       // because on a quiet account one page of 30 spans years and each of them
@@ -4170,6 +4251,7 @@ export function lensHashtagView(params) {
   // searchPosts takes sort and since server-side, so a hashtag board's "Top ·
   // this week" ranks every post that matched — the one place DL-010's
   // limitation genuinely lifts. The loaded-window caveat must not follow it.
+  const draw = (board) => renderBoard(card, board.posts, { wholeCorpus: board.wholeCorpus, onType: () => draw(board) });
   const load = (first) => {
     if (!first) card.replaceChildren(skeleton(3));
     lens.stream({ kind: 'hashtag', key: tag, sort: boardSort, timeframe: boardTimeframe, nowMs: Date.now() })
@@ -4180,11 +4262,11 @@ export function lensHashtagView(params) {
             // the one board with a REAL window: searchPosts takes since/until
             // server-side, so all five rungs are five different queries over
             // the whole corpus rather than five names for one page (4e)
-            boardToolbar(() => load(false), { kind: 'hashtag', timeframes: TIMEFRAMES }),
+            boardToolbar(() => load(false), { kind: 'hashtag', timeframes: TIMEFRAMES, onType: () => draw(board) }),
             board.posts.length ? card : emptyState('A quiet tag', `No recent posts carry #${tag}.`),
             note);
         }
-        renderBoard(card, board.posts, { wholeCorpus: board.wholeCorpus });
+        draw(board);
         note.replaceChildren(boardSort === 'top'
           ? `Bluesky ranked every #${tag} post${boardTimeframe === 'all' ? '' : ` from the last ${boardTimeframe}`} — not only the ones loaded here. Its “top” weighs engagement, not likes alone.`
           : '');
