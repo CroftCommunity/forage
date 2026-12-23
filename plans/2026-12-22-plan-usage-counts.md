@@ -199,8 +199,9 @@ early "off" survives into phase 4; accessibility and 320px width under every ski
 
 ## Risks
 
-1. **Another session is editing Forage.** Told on 2026-12-22. Phases land small, each from a
-   fresh `origin/main`.
+1. **Another session is editing Forage.** Told on 2026-12-22. Phases 1 to 3 land as one pull
+   request, since none sends anything and each would take a cache name of its own; phase 4 is
+   separate.
 2. **Double counting on redraw.** The hook's whole job; tested on real redraws in the browser.
 3. **The service worker serves the old code once after a deploy.** Old code counts nothing or an
    earlier list, which the receiver already knows. Safe because the receiver learns first.

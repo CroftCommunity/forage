@@ -54,6 +54,8 @@ import { cardSizeDial } from '../card-size.js';
 import * as pageSize from '../page-size.js';
 import * as boardBuffer from '../board-buffer.js';
 import { settingsView } from './views.js';
+import * as usage from '../usage/app.js';
+import { countingLens } from '../usage/actions.js';
 import { tagSubs, subscribeTag, normalizeTag } from '../tagsubs.js';
 // P5: the published half. Where a subscription is STORED is that module's
 // business — every surface below asks the same question ("am I subscribed?")
@@ -90,7 +92,8 @@ let postsSource = null;
 const betaPostsSource = (args) => (postsSource ? postsSource(args) : null);
 export function setPostsSource(fn) { postsSource = fn; }
 export function forgetRings() { lens.forgetRings(); }
-let lens = createLens({ hiddenUris, graphSource: betaGraphSource, postsSource: betaPostsSource });
+const newLens = (options) => countingLens(createLens(options), usage.action); // counts the writes that go through
+let lens = newLens({ hiddenUris, graphSource: betaGraphSource, postsSource: betaPostsSource });
 // feed-index Phase 2: the index that ships with the app, read once per page
 // load and then from memory (js/feed-index-store.js). D-own: the forager's
 // own file folds in through js/index-prefs.js; the settings page reloads it.
@@ -407,7 +410,7 @@ async function adoptSession(s) {
   // Following has no creator to put in an address, so the page must know it by
   // name — now, not when the saved feeds land: `/` may be about to return there.
   registerSource(FOLLOWING);
-  lens = createLens({ session, hiddenUris, graphSource: betaGraphSource, postsSource: betaPostsSource });
+  lens = newLens({ session, hiddenUris, graphSource: betaGraphSource, postsSource: betaPostsSource });
   // Your discovery index on the account (plan 2026-09-21): read the record and
   // the file it names, then the store starts from HER index with HER mode.
   // Fire-and-forget for the same reason the ring warm-up is: a failure here
@@ -1274,7 +1277,7 @@ function sessionCard() {
     out.addEventListener('click', async () => {
       try { await manager.signOut(); } catch (e) { toast(e.message, 'err'); }
       session = null;
-      lens = createLens({ hiddenUris });
+      lens = newLens({ hiddenUris });
       savedFeedUris.clear();
       pinnedFeedUris.clear();
       savedFeedsPromise = null; publishedMixesPromise = null;
@@ -1364,6 +1367,7 @@ export function currentBoardId(path) {
   if (f) return decodeURIComponent(f[1]);
   if (path === '/feeds') return 'feeds';
   if (path === '/trending') return DIRECTORY;
+  if (path === '/usage') return 'usage';
   if (path.startsWith('/hashtags')) return 'hashtags';
   return DIRECTORY;
 }
@@ -1721,6 +1725,7 @@ function feedBoardView(entry, preInfo) {
     nextCursor = cached.cursor ?? null;
     ahead = cached.ahead ?? [];
     paint(cached.info);
+    usage.shown('board', main);
     paged.join();
     // On return to board (owner, 2026-09-02, choosing among three candidate
     // triggers). A cache hit means you have been here before, so this mount is
@@ -1750,7 +1755,8 @@ function feedBoardView(entry, preInfo) {
         paint(info);
         remember();
         paged.schedule();
-      }).catch((e) => main.replaceChildren(emptyState('Lens fetch failed', e.message)));
+      }).catch((e) => main.replaceChildren(emptyState('Lens fetch failed', e.message)))
+        .finally(() => usage.shown('board', main));
     }
   }
   // the board's identity travels with the view, so main.js can ask scroll memory
@@ -1943,7 +1949,8 @@ export function lensMixView(params) {
     paint();
     remember();
     paged.schedule();
-  }).catch((e) => main.replaceChildren(emptyState('Could not build this mix', e.message)));
+  }).catch((e) => main.replaceChildren(emptyState('Could not build this mix', e.message)))
+    .finally(() => usage.shown('board', main));
   if (cached) {
     cursors = cached.cursor || {};
     ahead = cached.ahead || [];
@@ -1952,6 +1959,7 @@ export function lensMixView(params) {
     reelMembers = cached.info?.members || { total: 0, pool: 0 };
     allPosts = cached.posts;
     paint();
+    usage.shown('board', main);
     paged.join();
     // the rows are needed for More, which waits for them; resolve them quietly
     rowsReady = readerSubscriptions().then((subs) => { rows = mixesPds.effectiveEnabledRows(session?.did, slug, subs); });
@@ -2827,7 +2835,7 @@ export function accountMenu() {
     const did = session?.did;
     try { await manager.signOut(); } catch (e) { toast(e.message, 'err'); }
     if (did) roster.forget(did);
-    session = null; lens = createLens({ hiddenUris }); savedFeedUris.clear(); pinnedFeedUris.clear(); savedFeedsPromise = null; publishedMixesPromise = null;
+    session = null; lens = newLens({ hiddenUris }); savedFeedUris.clear(); pinnedFeedUris.clear(); savedFeedsPromise = null; publishedMixesPromise = null;
     indexStore.reload(indexPds.effective(null)).catch(() => {});
     toast('Signed out.', 'ok');
     rerender();
@@ -3548,7 +3556,7 @@ function starterPackFollowPage(params, direction) {
       };
       try {
         if (direction === 'follow') {
-          settle(await lens.followAll(batch.map((e) => e.m.did), { via, onProgress }));
+          settle(await lens.followAll(batch.map((e) => e.m.did), { via, onProgress, wholePack: true }));
         } else {
           await lens.unfollowAll(batch.map((e) => e.followingUri), { onProgress });
           for (const e of batch) e.followingUri = null;
@@ -4150,7 +4158,8 @@ export function lensHashtagView(params) {
       .catch((e) => {
         if (first) main.replaceChildren(el('h1', {}, `#${tag}`), emptyState('Hashtag fetch failed', e.message));
         else card.replaceChildren(emptyState('Hashtag fetch failed', e.message));
-      });
+      })
+      .finally(() => usage.shown('board', main));
   };
   load(true);
   return { main, side: el('div', { class: 'side' }, ...lensRail()) };
@@ -4452,7 +4461,10 @@ export function lensProfileView() {
           'Your social tree — the Mutuals and Follows your ring is built from — is normally read from Bluesky’s worldwide view. On, it is queried directly from the PDSs that hold the follow records (the pds-walker library), which keeps working when that view is down and remembers what it learned on this device. It changes where the tree comes from and nothing else: boards still come from the worldwide view, and World is that view by definition. Mutuals means the people you follow who follow you back — the same set either way.'),
         el('label', { class: 'seccheck', for: 'pref-pdswalker', style: 'display:flex;align-items:center;gap:8px' }, sw, el('span', {}, 'Direct social tree PDS query'))));
   };
-  const prefs = () => el('div', { 'data-prefs': '1' }, settingsView().main, advanced(), betaCard());
+  const usageCard = () => el('div', { class: 'card', 'data-usage-door': '1' },
+    el('a', { href: '/usage' }, 'Usage data'),
+    el('div', { class: 'xs muted' }, 'What Forage counts about its use, and the switch for sharing it.'));
+  const prefs = () => el('div', { 'data-prefs': '1' }, settingsView().main, advanced(), betaCard(), usageCard());
   if (!session) {
     return { main: el('div', {}, el('h1', {}, 'Your account'),
       el('p', { class: 'muted small' }, 'Sign in and this page carries your session and your moderation mirror.'),
@@ -4746,7 +4758,8 @@ export function lensThreadView(params, query) {
     const threadRing = threadRingBar();
     main.replaceChildren(...[bar, threadRing, head, t.comments.length ? commentsCard : emptyState('No replies', 'Nothing below this post yet.')].filter(Boolean));
     muteEmptyStops(membersP, t.authors);
-  }).catch((e) => main.replaceChildren(emptyState('Lens fetch failed', e.message)));
+  }).catch((e) => main.replaceChildren(emptyState('Lens fetch failed', e.message)))
+    .finally(() => usage.shown('thread', main));
   };
   load();
   return { main, side: el('div', { class: 'side' }, ...lensRail()) };

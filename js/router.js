@@ -61,8 +61,12 @@ export function dispatch(rawPath = currentPath()) {
 // two answers, and js/scroll-memory.js keys on this to tell them apart. A pushed
 // entry gets a fresh id; a REPLACED one keeps the id it had, since replaceState
 // rewrites the current entry rather than making a new one.
+//
+// The browser keeps an entry's id across a reload, and `seq` starts again, so each load marks
+// its own ids. Without the mark the first link after a reload got the id of the page it left.
+const load = Math.random().toString(36).slice(2, 10);
 let seq = 0;
-export function nextEntryKey() { return `e${++seq}`; }
+export function nextEntryKey() { return `e${load}-${++seq}`; }
 
 // WHY this render is happening, which several decisions turn on and none of them
 // can get from the URL: a store change and a re-click on the current link produce
