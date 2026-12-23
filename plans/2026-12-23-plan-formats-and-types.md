@@ -145,14 +145,14 @@ always runs them all.
 ### Phase 0: What is broken on the live site
 **Goal:** five bugs a reader meets today are gone, before anything is built on them.
 **Changes:** each behind a journey that fails on `4767dbd`.
-- [ ] A reel stops asking after a tap or an arrival that found nothing new; the next page then
+- [x] A reel stops asking after a tap or an arrival that found nothing new; the next page then
   waits for a press.
-- [ ] "Hide for me" and deleting your own post take the row off a board and keep it off: hidden
+- [x] "Hide for me" and deleting your own post take the row off a board and keep it off: hidden
   posts are filtered when a board is drawn, not only when it is fetched.
-- [ ] A like, and an unlike, stand after a repaint: `lensVote` keeps `myVote` and `likes` too.
-- [ ] Each row builds its thread link right the first time (`/p?uri=`), in a reel as in rows.
-- [ ] A view that is no longer on the page neither stops the live reel nor draws.
-- [ ] Gram never wraps a picture with its alt text, whatever the alt-text setting (F6).
+- [x] A like, and an unlike, stand after a repaint: `lensVote` keeps `myVote` and `likes` too.
+- [x] Each row builds its thread link right the first time (`/p?uri=`), in a reel as in rows.
+- [x] A view that is no longer on the page neither stops the live reel nor draws.
+- [x] Gram never wraps a picture with its alt text, whatever the alt-text setting (F6).
 **Call chain:** board → `renderBoard` → `lensRow` / `reel`.
 **Wiring test:** `e2e/board-actions.workflow.mjs`: requests counted with one match on an endless board;
 hide, then More, and the row stays gone; like, More, unlike gives one like record and one delete;
@@ -164,18 +164,18 @@ held; a photo with alt text fills its frame with the setting off and on.
 ### Phase 1: The type filter
 **Goal:** any board shows only Text, Photo or Video.
 **Changes:**
-- [ ] `test/type-filter.test.js` first: images are photo; video and gif are video; link card with
+- [x] `test/type-filter.test.js` first: images are photo; video and gif are video; link card with
   and without a picture, quote-only and bare text are text; an unknown stored value reads as all;
   `set` refuses an unknown id; storage that throws reads as all.
-- [ ] A gallery embed is shaped as pictures, in `js/substrates/lens.js` and `js/pds-posts.js`.
-- [ ] `js/type-filter.js`: the ids, `active`, `set`, `typeOf`, `matches`, the `<select>`.
-- [ ] `js/ui/lens-views.js`: the select in `boardToolbar`; `renderBoard` filters after language;
+- [x] A gallery embed is shaped as pictures, in `js/substrates/lens.js` and `js/pds-posts.js`.
+- [x] `js/type-filter.js`: the ids, `active`, `set`, `typeOf`, `matches`, the `<select>`.
+- [x] `js/ui/lens-views.js`: the select in `boardToolbar`; `renderBoard` filters after language;
   `showsOnBoard` counts matching posts. A type change repaints and does not refetch, on a
   hashtag board too (its toolbar callback queries again today).
-- [ ] After a tap that stopped short, "Found 3 — look further?" outlasts the look-ahead.
-- [ ] The sentence under the posts when fewer than 8 match: "3 video posts in the 30 loaded so
+- [x] After a tap that stopped short, "Found 3 — look further?" outlasts the look-ahead.
+- [x] The sentence under the posts when fewer than 8 match: "3 video posts in the 30 loaded so
   far. More looks further." Without More (hashtag, profile, or at the end) the second half goes.
-- [ ] `css/app.css`: at 480 px and under, the select stands with sort and refresh on line one.
+- [x] `css/app.css`: at 480 px and under, the select stands with sort and refresh on line one.
 **Call chain:** route → `feedBoardView`/mix/hashtag/profile → `boardToolbar` + `renderBoard`.
 **Wiring test:** `e2e/types.workflow.mjs`: pick Video, only the fixture's video posts remain (compared
 as a set of ids); More adds 25 matching; one fetch count before and after a type change on a
@@ -189,21 +189,21 @@ the journey passes. **Validation:** moderate; captures at 390 and 1280.
 ### Phase 2: Gram over the picture, and Clip gone
 **Goal:** one post fills the screen, whatever its type; Clip no longer exists.
 **Changes:**
-- [ ] `test/view-mode.test.js`, `test/reel.test.js` first: modes are forum, gram; a stored `clip`
+- [x] `test/view-mode.test.js`, `test/reel.test.js` first: modes are forum, gram; a stored `clip`
   (default or this visit) reads as `gram`; Gram frames every post except a masked one.
-- [ ] `js/view-mode.js`, `js/ui/reel.js`, `js/ui/lens-views.js`: the stage, words as a frame, the
+- [x] `js/view-mode.js`, `js/ui/reel.js`, `js/ui/lens-views.js`: the stage, words as a frame, the
   row laid over it, the type select over the frame. The forced alt caption goes (F6; reverses
   the clips plan's D10); the ALT badge stays.
-- [ ] Video in Gram plays muted when the switch allows. Native controls do not show under the
+- [x] Video in Gram plays muted when the switch allows. Native controls do not show under the
   words: a tap on the picture pauses and resumes, and two 44 px buttons (Pause, Sound) do the
   same for a keyboard. Pressing play yourself starts with sound, as on a row.
-- [ ] Changing the type goes back to the first frame.
-- [ ] Every string that names Clip: `js/ui/views.js:763-790`, `js/view-mode.js:107`,
+- [x] Changing the type goes back to the first frame.
+- [x] Every string that names Clip: `js/ui/views.js:763-790`, `js/view-mode.js:107`,
   `js/ui/reel.js:62-63`, and ledger DL-041. `feature_clip_view` leaves the registry,
   `tally-registry.json` and their test (99 names).
-- [ ] Gram (photo, video, words) joins `e2e/a11y-skins.workflow.mjs` and
+- [x] Gram (photo, video, words) joins `e2e/a11y-skins.workflow.mjs` and
   `e2e/mobile-fit.workflow.mjs` (320, 360, 390 px; 44 px targets).
-- [ ] The mock gains v3: Pause and Sound are not in the approved frames, so the owner sees them,
+- [x] The mock gains v3: Pause and Sound are not in the approved frames, so the owner sees them,
   captured from the build, before PR 1 lands.
 **Call chain:** masthead select → `viewMode.set` → `renderBoard` → `reel` → `lensRow`.
 **Wiring test:** `e2e/view-modes.workflow.mjs` rewritten: a photo with alt text has a stage as
@@ -223,14 +223,14 @@ and Clip do today; with All or Text it shows the board's own posts, as Forum and
 **Why not ask people for everything:** `posts_no_replies` is mostly reposts the ring then drops,
 and the data servers' answer has no link cards or quotes. The board already has those posts.
 **Changes:**
-- [ ] `test/lens-reel.test.js`, `test/media-posters.test.js`, `test/pds-posts.test.js` first (the
+- [x] `test/lens-reel.test.js`, `test/media-posters.test.js`, `test/pds-posts.test.js` first (the
   first two change with phase 2, since they name Clip).
-- [ ] `lens.reel(type, scope)`: photo asks `posts_with_media`, video `posts_with_video`, each
+- [x] `lens.reel(type, scope)`: photo asks `posts_with_media`, video `posts_with_video`, each
   narrowed by `matches`. A person whose page held nothing of the type is asked once more, not
   dropped. The register of who answered is kept by type; old lists are ignored.
-- [ ] The data-server page returns a cursor for the last post it kept (today it can skip the rest
+- [x] The data-server page returns a cursor for the last post it kept (today it can skip the rest
   of a hundred), and includes replies, as the network's own filter does.
-- [ ] The board key carries the type; a type change that switches source builds the view again.
+- [x] The board key carries the type; a type change that switches source builds the view again.
 **Call chain:** `reelScopeFor` → `reelPage` → `lens.reel` → `getAuthorFeed` or the data servers.
 **Wiring test:** `e2e/view-modes.workflow.mjs`: Photo and Video carry their filter, All and Text make
 no author requests; Photo to Video at Follows never shows the last type's frames; the same with
@@ -380,6 +380,27 @@ passed. **Observability:** failed reads keep the repo's `console.warn('forage: �
 **Confirmed ready:** yes.
 
 ## Execution Log
+
+### Phase 0 — 2026-12-23
+Landed as #108 (`5dcd7f2`), live as `forage-v97` at 9:41 AM (UTC-6). Seven claims in
+`e2e/board-actions.workflow.mjs`, each watched failing on `4767dbd` first.
+
+### Phases 1 to 3 — 2026-12-23
+Built from main's code, tests first; the prototype's product code was set aside (`e67bbae`).
+Mock v3 shows the built Gram. Differences from the plan:
+- **Found and fixed on the way.** When none of the first people asked had a photo, the board said
+  "This source returned no posts" and hid More, with most of the ring still unasked. The dots under
+  a set of pictures were 44 px white discs on every phone row, because the touch floor was painted.
+- **Added to the frame:** the name of a link, a line for a quoted post, a shade behind the buttons
+  (white numbers over a white picture measured under 4.5:1 without it).
+- **YouTube's player is taken away with its frame**; it cannot be told to pause.
+- **A data server's cursor** was probed before it was relied on: Bluesky's is the last key sent.
+  Where a server's is not, the whole page is handed over, so nothing is skipped either way.
+- The accessibility sweep runs its populations side by side (76 s to 31 s with Gram added).
+- **Live, signed in, this branch served locally, receiver blocked, no writes:** Discover gave 27
+  frames of four kinds; each type changed with no request; a video played muted and paused. At
+  Follows, Photo and Video asked the 4 people with their filter and All asked nobody; with the beta
+  on, both were read from data servers with no author-feed request, and no post came twice.
 
 ## Next pass
 

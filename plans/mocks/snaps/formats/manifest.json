@@ -61,7 +61,7 @@
       "viewport": "phone",
       "width": 390,
       "height": 844,
-      "baseline": "forage@7f3a0eb",
+      "baseline": "forage@d6468d4",
       "population": "lens:mock-topics"
     },
     {
@@ -70,7 +70,7 @@
       "viewport": "phone",
       "width": 390,
       "height": 844,
-      "baseline": "forage@7f3a0eb",
+      "baseline": "forage@d6468d4",
       "population": "lens:mock-topics"
     },
     {
@@ -79,7 +79,7 @@
       "viewport": "desktop",
       "width": 1280,
       "height": 900,
-      "baseline": "forage@7f3a0eb",
+      "baseline": "forage@d6468d4",
       "population": "lens:mock-topics"
     },
     {
@@ -88,7 +88,7 @@
       "viewport": "phone",
       "width": 390,
       "height": 844,
-      "baseline": "forage@7f3a0eb",
+      "baseline": "forage@d6468d4",
       "population": "lens:mock-topics"
     },
     {
@@ -97,7 +97,7 @@
       "viewport": "phone",
       "width": 390,
       "height": 844,
-      "baseline": "forage@7f3a0eb",
+      "baseline": "forage@d6468d4",
       "population": "lens:mock-topics"
     },
     {
@@ -106,7 +106,7 @@
       "viewport": "phone",
       "width": 390,
       "height": 844,
-      "baseline": "forage@7f3a0eb",
+      "baseline": "forage@d6468d4",
       "population": "lens:mock-topics"
     },
     {
@@ -144,6 +144,33 @@
       "height": 900,
       "baseline": "forage@4767dbd",
       "population": "lens:mock-topics"
+    },
+    {
+      "file": "fmt-gram-quote.phone.proposed.png",
+      "route": "fmt-gram-quote",
+      "viewport": "phone",
+      "width": 390,
+      "height": 844,
+      "baseline": "forage@d6468d4",
+      "population": "lens:mock-topics"
+    },
+    {
+      "file": "fmt-gram-four.phone.proposed.png",
+      "route": "fmt-gram-four",
+      "viewport": "phone",
+      "width": 390,
+      "height": 844,
+      "baseline": "forage@d6468d4",
+      "population": "lens:mock-topics"
+    },
+    {
+      "file": "view-clip-fol.phone.proposed.png",
+      "route": "view-clip-fol",
+      "viewport": "phone",
+      "width": 390,
+      "height": 844,
+      "baseline": "forage@d6468d4",
+      "population": "lens:mock-reel"
     }
   ]
 }
