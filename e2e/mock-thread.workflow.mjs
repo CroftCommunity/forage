@@ -318,6 +318,7 @@ export async function run() {
     assert.equal(quoteBody.record.embed?.$type, 'app.bsky.embed.record', 'that embeds the node — a quote post');
     assert.equal(quoteBody.record.embed?.record?.uri, leafId, 'the node I pressed ⟳ on');
     assert.equal(quoteBody.record.reply, undefined, 'and is not a reply');
+    await page.waitForSelector('#main .head-actions [data-vote]'); // posting a quote redraws the thread
     const pillH = await page.$eval('#main .head-actions [data-vote]', (b) => b.getBoundingClientRect().height);
     assert.ok(pillH <= 44, `the like pill was squeezed onto two lines by the row (height ${Math.round(pillH)}px)`);
     await headReply.click();
