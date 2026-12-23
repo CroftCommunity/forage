@@ -12,6 +12,19 @@ below are the landings of that month, and everything earlier is in `git log`.
   page, type a hashtag under *Hashtags* and press *Add*: it is switched on in that mix, with
   its *Less · Normal · More* ready to set. Before, you had to join the hashtag somewhere else
   first. Adding one joins it, so it also appears in your sidebar and in Home.
+- 2026-12-23 **Show only text, photos or videos, on any board; and a new Gram.** A control
+  beside the sort picks the type, in either view, for this visit. A GIF counts as video and a link
+  as text. *More* counts posts of the type, and a short board says how many it found. **Gram** is
+  now one post per screen whatever the post is: the picture, the video or the words fill it, with
+  the name and the buttons over them. A tap pauses a video, and it has buttons for that and for
+  sound. **Clip is gone**: choose Gram and Video. If Clip was your default, Gram is now. Following
+  a ring in Gram, Photo and Video still ask the people in it directly; All and Text show the
+  board's own posts. Someone with no photo or video among their latest posts is asked once more
+  before being passed over, replies with a picture or video are included when *Direct social tree
+  PDS query* is on, and that read no longer skips posts by people who post many. The people's
+  videos do not include GIFs, because Bluesky's own filter leaves them out. Posts with several
+  pictures sent the newer way show them, and the dots under a set of pictures are small again on
+  a phone.
 - 2026-12-23 **What you do to a post now sticks, and Gram shows its pictures.** *Hide for me*
   takes the post off the board (it said so and left it there), and your account page can show
   hidden posts again. A post you delete stays gone. A like is still there after *More*; before,

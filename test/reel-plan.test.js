@@ -5,12 +5,10 @@
 // handful of requests and never the whole scope. Pure: no session, no clock.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FILTER, orderMembers, nextWave, encodeCursor, decodeCursor, roundRobin, HOP_CAP, poolFor, originWords } from '../js/reel-plan.js';
+import { FILTER, orderMembers, nextWave, encodeCursor, decodeCursor, roundRobin, HOP_CAP, poolFor, originWords, carryOn } from '../js/reel-plan.js';
 
-test('each mode names the author-feed filter the network offers (lexicon-verified 2026-09-14)', () => {
-  assert.equal(FILTER.clip, 'posts_with_video');
-  assert.equal(FILTER.gram, 'posts_with_media');
-  assert.equal(FILTER.forum, undefined);
+test('photo and video name the author-feed filter the network offers (lexicon-verified 2026-09-14)', () => {
+  assert.deepEqual(FILTER, { photo: 'posts_with_media', video: 'posts_with_video' }, 'all and text have none: the board shows its own posts');
 });
 
 test('known posters go first, in the order given; everyone else follows in the scope order; nobody twice', () => {
@@ -75,4 +73,18 @@ test('the cursor carries the total so a later wave can still say how far it look
   const c = encodeCursor({ order: ['a'], at: 1, cursors: {}, total: 4812 });
   assert.equal(decodeCursor(c).total, 4812);
   assert.equal(decodeCursor(encodeCursor({ order: ['a'], at: 0, cursors: {} })).total, undefined, 'an older cursor without it still reads');
+});
+
+// Three people in four answered an ask of 25 with none of the type (the plan's probe): one
+// more page before they are let go, and no more than one.
+test('someone whose page held nothing is asked once more, after the people who have not been asked', () => {
+  const page = (did, posts, cursor) => ({ did, ok: true, posts: Array(posts).fill({}), cursor });
+  assert.deepEqual(carryOn([page('a', 0, 'a2'), page('b', 3, 'b2'), page('c', 0, null), { did: 'd', ok: false, posts: [], cursor: null }], {}),
+    { cursors: { b: 'b2' }, again: { a: 'a2' } });
+  assert.deepEqual(carryOn([page('a', 0, 'a3')], { a: 'a2', z: 'z2' }), { cursors: {}, again: { z: 'z2' } }, 'the second empty page ends it; one not yet asked again keeps its turn');
+  assert.deepEqual(carryOn([page('a', 1, 'a3')], { a: 'a2' }), { cursors: { a: 'a3' }, again: {} }, 'finding one starts it over');
+  const state = { order: ['a', 'b', 'c'], at: 2, cursors: { b: 'b2' }, again: { a: 'a2' } };
+  assert.deepEqual(nextWave(state, 3).asks, [{ did: 'b', cursor: 'b2' }, { did: 'c' }, { did: 'a', cursor: 'a2' }]);
+  assert.equal(nextWave({ order: ['a'], at: 1, cursors: {}, again: { a: 'a2' } }, 3).done, false);
+  assert.deepEqual(decodeCursor(encodeCursor(state)).again, { a: 'a2' });
 });

@@ -105,7 +105,7 @@ export async function run() {
     await page.locator('.themetoggle').click();
     await until(page, 'feature_changed_skin');
     all = await counted(page);
-    assert.deepEqual([all.feature_opened_shared_link, all.feature_gram_view, all.feature_clip_view], [1, 1, undefined]);
+    assert.deepEqual([all.feature_opened_shared_link, all.feature_gram_view], [1, 1]);
 
     // the page: through the drawer, this visit included
     await page.locator('.navburger').click();

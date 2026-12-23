@@ -12,7 +12,7 @@
 import assert from 'node:assert/strict';
 import { scenario } from './harness/scenario.mjs';
 import { RESPONSES as MIX, FAKE_SIGNED_IN } from './harness/mock-mix.mjs';
-import { RESPONSES as REEL, PEOPLE_RESPONSES, FEED, CLIP_URIS, BOARD_PATH, inMode, inScope, autoplay, HLS_DOUBLE } from './harness/mock-reel.mjs';
+import { RESPONSES as REEL, PEOPLE_RESPONSES, FEED, CLIP_URIS, BOARD_PATH, inMode, ofType, inScope, autoplay, HLS_DOUBLE } from './harness/mock-reel.mjs';
 
 const AT = '2026-08-26T10:00:00Z';
 const post = (page, n, did = 'did:plc:friend', handle = 'friend.test') => ({ post: {
@@ -41,7 +41,7 @@ async function reelStops() {
   // one clip, then text without end
   const pages = Object.fromEntries(Array.from({ length: 40 }, (_, i) => 40 - i).map((n) => [`cursor=k${n}z`, page(`t${n}x`, 3, `k${n + 1}z`)]));
   const first = { feed: [clip], cursor: 'k1z' };
-  const s = await scenario('first-visit', { mode: 'bluesky', initScripts: [FAKE_SIGNED_IN, inMode('clip'), autoplay(false), HLS_DOUBLE],
+  const s = await scenario('first-visit', { mode: 'bluesky', initScripts: [FAKE_SIGNED_IN, inMode('gram'), ofType('video'), autoplay(false), HLS_DOUBLE],
     responses: { ...pages, ...REEL, 'getFeed?': first, getFeed: first } });
   try {
     const { page: p } = s;
@@ -111,7 +111,7 @@ async function liked() {
 async function threadLink() {
   const uri = clip.post.uri;
   await onMix(mixOf(page('first', 2, null, [clip]), { getPostThread: { thread: { $type: 'app.bsky.feed.defs#threadViewPost', post: clip.post, replies: [] } }, getQuotes: { posts: [] } }),
-    [inMode('clip'), autoplay(false), HLS_DOUBLE], async (p) => {
+    [inMode('gram'), ofType('video'), autoplay(false), HLS_DOUBLE], async (p) => {
       const replies = p.locator('.reel-item .actions a.replies').first();
       assert.equal(await replies.getAttribute('href'), `/p?uri=${encodeURIComponent(uri)}`);
       await replies.click();
@@ -125,19 +125,19 @@ async function leftBehind() {
     window.__hold = () => { gate = new Promise((r) => { open = r; }); }; window.__release = () => open();
     window.fetch = async (i, n) => { if (String(typeof i === 'string' ? i : i.url).includes('getAuthorFeed')) await gate; return answer(i, n); }; })()`;
   const s = await scenario('first-visit', { mode: 'bluesky', responses: PEOPLE_RESPONSES,
-    initScripts: [FAKE_SIGNED_IN, inMode('clip'), inScope('fol'), autoplay(false), HLS_DOUBLE, HOLD] });
+    initScripts: [FAKE_SIGNED_IN, inMode('gram'), ofType('video'), inScope('fol'), autoplay(false), HLS_DOUBLE, HOLD] });
   try {
     const { page: p } = s;
     await p.setViewportSize({ width: 390, height: 844 });
     await p.goto(`${s.origin}/m/home`);
     await p.waitForSelector('.reel-item:nth-of-type(2)', { timeout: 15000 });
     await p.waitForTimeout(400);
-    const pick = (v) => p.locator('.masthead select[data-view-select]').selectOption(v);
+    const pick = (v) => p.locator('.reel [data-type-select]').selectOption(v);
     await p.evaluate(() => window.__hold());
-    await pick('gram');
+    await pick('photo'); // these people have not been asked for photos, so this one waits
     await p.waitForTimeout(200);
-    await pick('clip');
-    await p.waitForSelector('.reel[data-reel="clip"] .reel-item');
+    await p.locator('[data-type-select]').first().selectOption('video');
+    await p.waitForSelector('.reel[data-type="video"] .reel-item');
     const lands = async (i) => {
       await p.evaluate((n) => document.querySelectorAll('.reel-item')[n].scrollIntoView(), i);
       await p.waitForFunction((n) => document.querySelectorAll('.reel-item')[n].dataset.active === '1', i, { timeout: 3000 })
@@ -154,7 +154,7 @@ async function leftBehind() {
 async function photoFills() {
   for (const setting of [null, 'on']) {
     const s = await scenario('first-visit', { mode: 'bluesky', responses: REEL,
-      initScripts: [FAKE_SIGNED_IN, inMode('gram'), ...(setting ? [`localStorage.setItem('forage.alttext', '${setting}')`] : [])] });
+      initScripts: [FAKE_SIGNED_IN, inMode('gram'), ofType('photo'), ...(setting ? [`localStorage.setItem('forage.alttext', '${setting}')`] : [])] });
     try {
       await s.page.setViewportSize({ width: 390, height: 844 });
       await s.page.goto(`${s.origin}${BOARD_PATH}`);

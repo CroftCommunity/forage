@@ -10,8 +10,8 @@
 // never dead buttons — the UI renders these as deferred, invariant 7).
 import { buildPost, withTag, IMAGE_LIMITS } from '../compose.js';
 import { RUNG_IDS, scopeMembers } from '../rings.js';
-import { FILTER as REEL_FILTER, orderMembers, nextWave, encodeCursor, decodeCursor, roundRobin, poolFor } from '../reel-plan.js';
-import { ofKind } from '../view-mode.js';
+import { FILTER as REEL_FILTER, orderMembers, nextWave, carryOn, encodeCursor, decodeCursor, roundRobin, poolFor } from '../reel-plan.js';
+import { matches as typeMatches } from '../type-filter.js';
 import { sortItems, mixWeight } from '../engines/rank.js';
 import { deal } from '../mix-deal.js';
 import { validateRecord } from '../lexicon.js';
@@ -266,6 +266,10 @@ function mediaOf(embedView) {
   const e = embedView?.$type === 'app.bsky.embed.recordWithMedia#view' ? embedView.media : embedView;
   if (e?.$type === 'app.bsky.embed.images#view') {
     return { kind: 'images', items: (e.images || []).map((i) => ({ thumb: i.thumb, full: i.fullsize, alt: i.alt || '', aspect: aspectOf(i.aspectRatio) })) };
+  }
+  // the newer way to post several pictures, with the same parts under other names
+  if (e?.$type === 'app.bsky.embed.gallery#view') {
+    return { kind: 'images', items: (e.items || []).map((i) => ({ thumb: i.thumbnail, full: i.fullsize, alt: i.alt || '', aspect: aspectOf(i.aspectRatio) })) };
   }
   // v13 decision 30: the playlist is what plays in place (HLS; Safari natively, elsewhere through vendored hls.js)
   if (e?.$type === 'app.bsky.embed.video#view') {
@@ -1547,24 +1551,22 @@ export function createLens({ session = null, transport = fetch, hiddenUris = new
     // The people-scope REEL (plan 2026-09-14-plan-clips, § B, D1 (a)): at me,
     // mutuals, follows or one hop out, the scope's members are the source
     // list. Each member in the wave is asked for their author feed with the
-    // mode's filter — the network's own `posts_with_video` / `posts_with_media`
+    // filter of the type the reader chose — the network's own `posts_with_video` / `posts_with_media`
     // — behind the mix's per-source timeout; the answers are shaped under a
     // 'reel' src (not an exempt kind, so the ring still tests authorship, which
     // is a no-op by construction: every author is a member), narrowed again by
-    // the client's kind filter (the media filter returns clips too), and dealt
+    // the client's type filter (the media filter returns videos too), and dealt
     // round-robin across people so a prolific poster does not own the reel.
     //
     // Feed-shaped on purpose: `posts` and a string `cursor`, so the board's
     // More and repaint need nothing new. The cursor is the wave state
-    // (js/reel-plan.js). A member who answered with no frames is never asked
-    // again on this cursor, even with a page cursor of their own: a page of
-    // text posts from someone who films nothing is the cost the plan exists to
-    // avoid. `known` (the device's register) is asked first on a cold wave.
+    // (js/reel-plan.js). A member who answered with no frames is asked once more,
+    // after everyone else, and then not again on this cursor. `known` (the device's register) is asked first on a cold wave.
     //
     // World is refused: there the board's own posts are the reel.
-    async reel(mode, scope, { cursor = null, waveSize = 8, timeoutMs = 8000, known = [], title = null } = {}) {
-      const filter = REEL_FILTER[mode];
-      if (!filter) throw new Error(`lens: ${mode} is not a reel mode`);
+    async reel(type, scope, { cursor = null, waveSize = 8, timeoutMs = 8000, known = [], title = null } = {}) {
+      const filter = REEL_FILTER[type];
+      if (!filter) throw new Error(`lens: a ring\u2019s people are not asked for ${type}`);
       if (scope === 'world') throw new Error('lens: at world the board is the reel — nothing to fan out over');
       const { members } = await this.scopeMembersFor(scope);
       // known posters first, THEN the cap: a poster the device has seen answer
@@ -1580,7 +1582,7 @@ export function createLens({ session = null, transport = fetch, hiddenUris = new
           const data = fromPds || await withTimeout(get('app.bsky.feed.getAuthorFeed', { actor: ask.did, filter, limit: 25, ...(ask.cursor ? { cursor: ask.cursor } : {}) }), timeoutMs);
           if (fromPds) await hydrateFromAppView(data);
           const shaped = shapeLensFeed(data, src, {}, posture);
-          const posts = ofKind(shaped.posts, mode).map((p) => (fromPds ? { ...p, viaPds: true, countsKnown: !!data.hydrated } : p));
+          const posts = shaped.posts.filter((p) => !p.maskedRemoved && typeMatches(p, type)).map((p) => (fromPds ? { ...p, viaPds: true, countsKnown: !!data.hydrated } : p));
           return { did: ask.did, ok: true, posts, cursor: data.cursor || null, via: fromPds ? 'pds' : 'appview', hydrated: fromPds ? !!data.hydrated : true };
         } catch (e) {
           return { did: ask.did, ok: false, error: e.message, posts: [], cursor: null };
@@ -1591,12 +1593,12 @@ export function createLens({ session = null, transport = fetch, hiddenUris = new
       const hydrated = answers.filter((a) => a.ok && a.via === 'pds').every((a) => a.hydrated);
       // one frame per person per round, in the order they were asked
       const queues = answers.map((a) => ({ id: a.did, posts: a.posts }));
-      const nextCursors = Object.fromEntries(answers.filter((a) => a.ok && a.posts.length && a.cursor).map((a) => [a.did, a.cursor]));
-      const more = wave.at < state.order.length || Object.keys(nextCursors).length > 0;
+      const next = carryOn(answers, state.again);
+      const more = wave.at < state.order.length || Object.keys(next.cursors).length > 0 || Object.keys(next.again).length > 0;
       return {
         ...src, scope: `lens:reel:${scope}`, sort: 'lens', timeframe: 'all', perms: LENS_PERMS,
         posts: roundRobin(queues),
-        cursor: more ? encodeCursor({ order: state.order, at: wave.at, cursors: nextCursors, total: state.total ?? members.length }) : null,
+        cursor: more ? encodeCursor({ order: state.order, at: wave.at, ...next, total: state.total ?? members.length }) : null,
         members: state.total ?? members.length, pool: state.order.length, asked: wave.asks.length,
         via, hydrated,
         posters: answers.filter((a) => a.posts.length).map((a) => a.did),

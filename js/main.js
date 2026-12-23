@@ -116,7 +116,7 @@ function masthead() {
       // folded in — collapsing it would put an extra press between a newcomer
       // and the authorize screen.
       // View (plan 2026-09-14-plan-clips, D7 — owner 2026-09-21): a dropdown,
-      // Forum · Clip · Gram, in the top bar on every board, so it is one press
+      // Forum · Gram, in the top bar on every board, so it is one press
       // away on a phone and the way back from a reel is always on screen. A
       // content-type choice, one at a time — the sort bar's select, not the
       // ring's segmented pill (the ring is a gradient; this is not).
@@ -336,7 +336,7 @@ viewMode.onChange((id) => { if (id !== 'forum') usage.action(`${id}_view`); rend
 const pdsGraph = createPdsGraphSource();
 lensViews.setGraphSource((args) => (beta.pdsWalker() ? pdsGraph(args) : null));
 // Phase 6 (plan 2026-09-14-plan-clips, owner 2026-09-25): the same switch serves the
-// people-scope reel's CONTENT from the data servers — clips and pictures read from the
+// people-scope reel's CONTENT from the data servers — videos and pictures read from the
 // members' own repos, counts and labels hydrated from the AppView when it answers.
 const pdsPosts = createPdsPostsSource();
 lensViews.setPostsSource((args) => (beta.pdsWalker() ? pdsPosts(args) : null));

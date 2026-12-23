@@ -967,8 +967,14 @@ hr.rule { border: none; border-top: 1px solid var(--border); margin: var(--s4) 0
 .stage-prev:hover, .stage-next:hover { background: rgba(0, 0, 0, .8); }
 .dots { position: absolute; left: 0; right: 0; bottom: 8px; z-index: 3; display: flex; justify-content: center; gap: 6px; }
 .dots button { width: 8px; height: 8px; padding: 0; border: 0; border-radius: var(--radius-round); background: rgba(255, 255, 255, .5); cursor: pointer; }
-.dots button[aria-current="true"] { background: #fff; }
-@media (max-width: 480px) { .dots button { width: 10px; height: 10px; } }
+.dots button[aria-current="true"] { background-color: #fff; }
+/* a thumb's 44px to press, and a 10px dot to look at; past six pictures they would not fit
+   beside each other, and the count, the arrows and the swipe are there */
+@media (max-width: 480px) {
+  .dots { gap: 0; bottom: -6px; }
+  .dots button { width: 44px; height: 44px; padding: 17px; background-clip: content-box; }
+  .dots:has(> :nth-child(7)) { display: none; }
+}
 /* alt-title (2026-09-16): bsky.app's corner badge — the word ALT, small, low
    corner, translucent; it says a description exists, it does not print it */
 .stage-alt { position: absolute; bottom: 8px; right: 8px; z-index: 3; font-size: 8px; font-weight: 700; line-height: 1;
@@ -1375,29 +1381,74 @@ dialog.authsheet::backdrop, dialog.sheet::backdrop { background: var(--scrim); }
    every width (the drawer's `top` uses the same number). */
 .reel { position: relative; height: calc(100dvh - 61px); overflow-y: auto; scroll-snap-type: y mandatory;
   scroll-margin-top: 61px; background: #000; border-radius: var(--radius-card); overscroll-behavior-y: contain; }
-/* above the mounted player (.stage-video is z-index 3 inside its stage): the
-   line saying where the frames came from must stay readable over a playing frame (v4 capture) */
-.reel-bar { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; justify-content: space-between;
-  gap: var(--s2); padding: var(--s2) var(--s3); color: #fff;
-  /* denser than it was, and the words carry their own shadow: on the Samsung
-     (2026-09-25) the line sat over a white frame and was barely legible */
-  background: linear-gradient(to bottom, rgba(0,0,0,.82) 0%, rgba(0,0,0,.55) 60%, rgba(0,0,0,0)); pointer-events: none; }
-.reel-bar > * { pointer-events: auto; }
-.reel-origin { color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.9), 0 0 6px rgba(0,0,0,.6); }
-.reel-item { scroll-snap-align: start; scroll-snap-stop: always; height: 100%; display: grid;
-  grid-template-rows: minmax(0, 1fr) auto; background: #000; }
-/* The frame: the row's own media node, freed of the row's caps. A picture
-   contain-fits over its blurred self exactly as on a row; a clip shows its
-   poster and its press. Nothing new is fetched for a frame. */
-.reel-stage { min-height: 0; display: grid; align-items: center; }
-.reel-stage .stage { max-height: none; height: 100%; aspect-ratio: auto; margin: 0; border: 0; border-radius: 0; }
-.reel-stage .stage[data-aspect="none"] { height: 100%; }
-.reel-stage .media-strip { padding: var(--s3); }
-/* The row under the frame is the forum's compact row on the card's own
-   ground, so every action a reader has on a row they have on a frame. */
-.reel-row { background: var(--card); }
-.reel-row .postrow { border-top: 0; }
-.reel-empty { padding: var(--s4); color: #fff; opacity: .85; }
+/* The board's own tools, over the frames and holding still while they turn: the type, and where
+   the frames came from. Above a mounted player (.stage-video is z-index 3 inside its stage).
+   Words over somebody's picture stand on .55 black at the least: 4.7:1 on a white one. */
+.reel-bar { position: sticky; top: 0; z-index: 6; height: 0; padding: 0 var(--s3); color: #fff; pointer-events: none; }
+.reel-bar > * { pointer-events: auto; margin-top: var(--s3); }
+.reel-bar > .typesel + .reel-origin { margin-top: 6px; }
+.reel-bar .typesel { background-color: rgba(0,0,0,.6); color: #fff; border-color: rgba(255,255,255,.35); }
+.reel-bar .typesel option { color: #000; background: #fff; }
+/* under the type and clear of a video's two buttons */
+.reel-origin { display: block; width: fit-content; max-width: calc(100% - 72px); padding: 2px 8px; border-radius: var(--radius-chip); background: rgba(0,0,0,.6); color: #fff; }
+/* A frame: the picture, video or words are the whole screen, and the post's row lies over
+   the foot of it. The row lets a press through to the picture except on what can be pressed. */
+.reel-item { scroll-snap-align: start; scroll-snap-stop: always; height: 100%; position: relative; overflow: hidden; background: #000; }
+.reel-stage { position: absolute; inset: 0; }
+.reel-stage > * { height: 100%; }
+.reel-stage > :is(.stage, .stage-grid), .reel-stage > .reel-veil > :is(.stage, .stage-grid), .reel-stage .extcard > .stage { max-height: none; height: 100%; aspect-ratio: auto; margin: 0; border: 0; border-radius: 0; }
+.reel-stage .extcard { height: 100%; margin: 0; border: 0; border-radius: 0; background: none; }
+.reel-stage > .extcard > .ext-caption, .reel-stage > .reel-veil > .extcard > .ext-caption { display: none; } /* the row names it */
+.reel-stage .media-strip { padding: 72px var(--s3) 0; }
+.reel-stage .ext-embed { inset: 0; margin: auto; height: auto; aspect-ratio: 16 / 9; } /* YouTube's own controls stay clear of the words */
+.reel-stage .dots { bottom: auto; top: 56px; }
+.reel-stage .stage-counter, .reel-stage .stage-alt { top: var(--s3); bottom: auto; }
+.reel-stage .stage-slide .stage-alt { top: 36px; }
+.reel-stage .stage-badge { bottom: auto; top: 64px; left: var(--s3); }
+.reel-row { position: absolute; inset: auto 0 0; z-index: 4; pointer-events: none; padding-top: 40px; color: #fff;
+  background: linear-gradient(to top, rgba(0,0,0,.85), rgba(0,0,0,.58) calc(100% - 40px), rgba(0,0,0,0)); }
+.reel-row :is(a, button, .actions, .posttitle) { pointer-events: auto; }
+.reel-row .postrow { position: static; border: 0; background: none; padding: 0 76px var(--s4) var(--s4); min-height: 56px; }
+.reel-row .postrow :is(.who, .who a, .posttitle, .posttitle a, .muted, .byline, .byline *, .reply-context, .reply-context a, .repost-context, .cbtn, .vote, .kebab) { color: #fff; }
+.reel-row .postrow .byline .av { width: 32px; height: 32px; font-size: 12px; }
+.reel-row .byline { font-size: var(--t-sm); align-items: center; }
+.reel-row .posttitle { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: var(--t-sm); }
+.reel-row .reply-context { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.reel-row .posttitle a { text-decoration: underline; }
+.gram-note { display: flex; align-items: center; min-height: 44px; margin-bottom: -8px; color: #fff; font-size: var(--t-sm); font-weight: 600; }
+.reel-row .actions { position: absolute; right: 0; bottom: 52px; width: 68px; display: flex; flex-direction: column; gap: 6px; align-items: center; margin: 0;
+  padding: 0; }
+/* the shade behind the buttons, which stand higher than the words do */
+.reel-row::before { content: ''; position: absolute; right: 0; bottom: 0; z-index: -1; width: 130px; height: 400px;
+  background: linear-gradient(to left, rgba(0,0,0,.58) 68px, rgba(0,0,0,0)); -webkit-mask: linear-gradient(to top, #000 calc(100% - 140px), transparent); mask: linear-gradient(to top, #000 calc(100% - 140px), transparent); }
+.reel-row .postrow.compact .actions > :is(.cbtn, .vote) { flex-direction: column; justify-content: center; align-items: center; min-height: 50px; min-width: 48px; gap: 2px;
+  padding: 0; margin: 0; background: none; border: 0; font-size: 12px; opacity: 1; }
+.reel-row .actions > * > :first-child { font-size: 24px; line-height: 1; }
+.reel-row .actions .glyph { width: 24px; height: 24px; }
+.reel-row .vote[aria-pressed="true"] .arrow { color: var(--boost-on-dark, #ffb35c); }
+.reel-row .postrow.compact .kebab { position: absolute; right: 12px; bottom: 6px; width: 44px; height: 44px; margin: 0; }
+.reel-item:has(.gram-words) .reel-row::before { display: none; } /* those frames are dark already */
+/* pause and sound, for a video that is playing */
+.gram-btns { position: absolute; top: var(--s3); right: var(--s3); z-index: 5; display: flex; gap: var(--s2); }
+.gram-btn { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: var(--radius-round);
+  background: rgba(0,0,0,.6); color: #fff; cursor: pointer; }
+.gram-btn svg { width: 22px; height: 22px; }
+/* the words as the screen: centred while they fit, and scrolling when they do not */
+.gram-words { height: 100%; overflow-y: auto; display: grid; background: linear-gradient(160deg, color-mix(in srgb, var(--brand) 55%, #0c0f0d), #14181d); color: #fff; cursor: pointer; }
+.gram-page { align-self: safe center; min-width: 0; padding: 72px 80px 132px var(--s4); }
+.gram-page > * + * { margin-top: var(--s3); }
+.gram-page > .posttext { font-size: 26px; line-height: 1.3; font-weight: 600; color: #fff; overflow-wrap: anywhere; }
+.gram-words[data-long] .gram-page > .posttext { font-size: 20px; font-weight: 500; }
+.gram-page > .posttext a { color: inherit; text-decoration: underline; }
+.gram-page .stage { max-height: 240px; }
+.gram-page :is(.extcard, .quoted) { margin-inline: 0; background: var(--card); color: var(--text); cursor: auto; }
+.reel-empty { padding: 72px var(--s4) var(--s4); color: #fff; }
+.reel:has(.reel-empty) { height: auto; }
+@media (max-width: 360px) { .gram-page > .posttext { font-size: 22px; } .gram-words[data-long] .gram-page > .posttext { font-size: 17px; } }
+@media (max-width: 800px) {
+  .main .card:has(> .reel) { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; }
+  .reel { border-radius: 0; }
+}
 @media (prefers-reduced-motion: reduce) { .reel { scroll-snap-type: none; } }
 @media (min-width: 801px) {
   /* Under a desktop's masthead the reel need not be the whole window: a
@@ -1412,4 +1463,12 @@ dialog.authsheet::backdrop, dialog.sheet::backdrop { background: var(--scrim); }
 .reel-veil > summary { list-style: none; cursor: pointer; text-align: center; padding: var(--s4); min-height: 44px; }
 .reel-veil > summary::-webkit-details-marker { display: none; }
 .reel-veil[open] { display: block; }
-.reel-veil[open] > summary { position: absolute; top: 48px; left: 0; right: 0; z-index: 2; }
+.reel-veil[open] > summary { position: absolute; top: 60px; left: 0; right: 0; z-index: 2; }
+
+/* What is on the board first, how it is drawn second: at phone width they are two lines. */
+@media (max-width: 480px) {
+  .sortbar:has(.typesel) > * { order: 1; }
+  .sortbar:has(.typesel) > :is([data-sort], [data-from], .typesel, .chip, .refresh) { order: 0; }
+  .sortbar:has(.typesel) > .refresh { margin-left: auto; }
+  .sortbar:has(.typesel) > .grow { flex: 0 0 100%; height: 0; margin-top: -8px; }
+}

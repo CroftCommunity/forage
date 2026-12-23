@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Forage Formats and Types v3</title>
+<meta name="mock-version" content="3">
+<meta name="mock-baseline" content="forage@4767dbd">
+<meta name="mock-proposal" content="forage@d6468d4">
+<style>
+:root{--page-bg:#EFE9DE;--page-card:#F8F4EC;--page-ink:#2B251C;--page-muted:#6B6252;--page-line:#DED5C4;--page-accent:#33623A;
+  --f-body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--f-display:ui-serif,Georgia,"Times New Roman",serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--page-bg:#1C1813;--page-card:#262019;--page-ink:#EFE7D9;--page-muted:#B5A88F;--page-line:#3D3527;--page-accent:#A5CD98}}
+:root[data-theme="dark"]{--page-bg:#1C1813;--page-card:#262019;--page-ink:#EFE7D9;--page-muted:#B5A88F;--page-line:#3D3527;--page-accent:#A5CD98}
+*{box-sizing:border-box}
+body{background:var(--page-bg);color:var(--page-ink);font-family:var(--f-body);line-height:1.55;margin:0;padding:32px 20px 72px}
+.wrap{max-width:1240px;margin:0 auto;display:flex;flex-direction:column;gap:30px}
+h1{font-family:var(--f-display);font-size:30px;font-weight:600;margin:0;letter-spacing:-.01em}
+h2{font-family:var(--f-display);font-size:22px;font-weight:600;margin:0}
+h3{font-family:var(--f-display);font-size:17px;margin:0 0 7px;font-weight:600}
+.sub{color:var(--page-muted);font-size:15px;max-width:78ch;margin:0}
+.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.10em;color:var(--page-muted);font-weight:600}
+section{display:flex;flex-direction:column;gap:14px}
+.device{display:flex;flex-direction:column;gap:9px;min-width:0}
+.device-label{font-size:11px;text-transform:uppercase;letter-spacing:.10em;color:var(--page-muted);font-weight:600}
+.phone{width:390px;max-width:100%}
+.desk{flex:1 1 460px;min-width:0}
+.shot{max-width:100%;display:block;border:1px solid var(--page-line);border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.10),0 8px 24px rgba(0,0,0,.06)}
+.callout{background:var(--page-card);border:1px solid var(--page-line);border-radius:8px;padding:16px 18px}
+.callout p,.callout li{margin:0;font-size:14px;color:var(--page-muted)}
+.callout b,.callout code,td b{color:var(--page-ink);font-weight:600}
+.callout ul,.callout ol{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
+table{border-collapse:collapse;font-size:14px;width:100%}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--page-line);vertical-align:top}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--page-muted)}
+.tablewrap{overflow-x:auto;background:var(--page-card);border:1px solid var(--page-line);border-radius:8px;padding:6px 8px}
+code{font-size:.92em}
+.small{font-size:13px;color:var(--page-muted)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:26px}
+@media (max-width:900px){.pair{grid-template-columns:1fr}}
+.row{display:flex;flex-wrap:wrap;gap:26px;align-items:flex-start}
+</style>
+</head>
+<body><div class="wrap">
+<header style="display:flex;flex-direction:column;gap:10px">
+<span class="eyebrow">Mock · v3 · 2026-12-23 · plan 2026-12-23-plan-formats-and-types</span>
+<h1>Forum as topics, Gram over the picture, and one type filter</h1>
+<p class="sub">Four proposals. Every frame is a capture of the app, not a drawing: Current is the code that was live when this began.
+<b>Sections 3 and 4 are now the finished build</b>, ready to go live. Sections 1 and 2 are still the prototype; they come in the release after it. Both show the same made-up posts, signed in, in the default skin. The coloured shapes stand in for photos and video.</p>
+</header>
+<section class="callout"><h3>Decided</h3><p class="sub">Owner, 2026-12-23: all three as recommended.</p><ol>
+<li><b>Replies in Forum wait for a tap</b> (section 2, option A).</li>
+<li><b>A link with a preview picture is Text.</b></li>
+<li><b>"Reposted by" stays</b> above a post that is there because of a repost.</li>
+</ol></section>
+<section><h2>1 · Forum: the original is the topic</h2>
+<p class="sub">Your own case. Today the first post is someone quoting Frost Warning. Proposed: Frost Warning's post is the topic and
+the quote is a comment under it. This needs no extra request, because a quote arrives with its original attached.</p>
+<div class="row"><div class="device phone"><span class="device-label">Current · main 4767dbd</span><img class="shot" src="snaps/formats/fmt-forum.phone.current.png" alt="Current · main 4767dbd"></div><div class="device phone"><span class="device-label">Proposed</span><img class="shot" src="snaps/formats/fmt-forum.phone.proposed.png" alt="Proposed"></div></div></section>
+<section><h2>2 · Forum: where replies come from</h2>
+<p class="sub">Few boards bring replies with them: of 197 topics on Discover, 2 had more than one post loaded. So replies have to be asked
+for. <b>A</b> asks for one topic when you tap. <b>B</b> asks for every topic as the board loads: about 25 more requests and 1.8 MB
+(before compression) for each 25 topics. Under both, "See all" opens the thread.</p>
+<div class="row"><div class="device phone"><span class="device-label">Current · main 4767dbd</span><img class="shot" src="snaps/formats/fmt-forum-tap.phone.current.png" alt="Current · main 4767dbd"></div><div class="device phone"><span class="device-label">A · replies on a tap (chosen)</span><img class="shot" src="snaps/formats/fmt-forum-tap.phone.proposed.png" alt="A · replies on a tap (chosen)"></div><div class="device phone"><span class="device-label">B · top replies already showing</span><img class="shot" src="snaps/formats/fmt-forum-mid.phone.proposed.png" alt="B · top replies already showing"></div></div>
+<div class="row"><div class="device desk"><span class="device-label">A · desktop</span><img class="shot" src="snaps/formats/fmt-forum-tap.desktop.proposed.png" alt="A · desktop"></div><div class="device desk"><span class="device-label">B · desktop</span><img class="shot" src="snaps/formats/fmt-forum-mid.desktop.proposed.png" alt="B · desktop"></div></div></section>
+<section><h2>3 · Gram: the post is the screen (built)</h2>
+<p class="sub">As you approved it, with these additions.</p>
+<div class="callout"><ol>
+<li><b>Pause and Sound</b>, top right on a video. A video starts muted. A tap anywhere on the picture also pauses. The browser's own controls are gone, because the words lie over them.</li>
+<li><b>A link's name</b> is a line under the words, and opens the link. The approved frame showed the picture and never said where it went.</li>
+<li><b>A quoted post</b> is shown under the quoter's words.</li>
+<li><b>A darker edge behind the buttons</b>, so white numbers can be read over a white picture.</li>
+</ol></div>
+<div class="row"><div class="device phone"><span class="device-label">Current · main 4767dbd</span><img class="shot" src="snaps/formats/fmt-gram-photo.phone.current.png" alt="Current · main 4767dbd"></div><div class="device phone"><span class="device-label">Built · photo</span><img class="shot" src="snaps/formats/fmt-gram-photo.phone.proposed.png" alt="Built · photo"></div><div class="device phone"><span class="device-label">Built · video, playing</span><img class="shot" src="snaps/formats/fmt-gram-video.phone.proposed.png" alt="Built · video, playing"></div></div>
+<div class="row"><div class="device phone"><span class="device-label">Built · link</span><img class="shot" src="snaps/formats/fmt-gram-link.phone.proposed.png" alt="Built · link"></div><div class="device phone"><span class="device-label">Built · quote</span><img class="shot" src="snaps/formats/fmt-gram-quote.phone.proposed.png" alt="Built · quote"></div><div class="device phone"><span class="device-label">Built · words</span><img class="shot" src="snaps/formats/fmt-gram-words.phone.proposed.png" alt="Built · words"></div></div>
+<div class="row"><div class="device phone"><span class="device-label">Built · several pictures</span><img class="shot" src="snaps/formats/fmt-gram-four.phone.proposed.png" alt="Built · several pictures"></div><div class="device phone"><span class="device-label">Built · Follows, only video</span><img class="shot" src="snaps/formats/view-clip-fol.phone.proposed.png" alt="Built · Follows, only video"></div></div>
+<div class="row"><div class="device desk"><span class="device-label">Current · desktop</span><img class="shot" src="snaps/formats/fmt-gram-photo.desktop.current.png" alt="Current · desktop"></div><div class="device desk"><span class="device-label">Built · desktop</span><img class="shot" src="snaps/formats/fmt-gram-photo.desktop.proposed.png" alt="Built · desktop"></div></div></section>
+<section><h2>4 · Types (built), and Chirp</h2>
+<p class="sub">All types, Text, Photo or Video, beside the sort control, in every format. On a phone it makes the control row two lines.
+Chirp is today's Forum under its new name, unchanged; it comes with the new Forum.</p>
+<div class="row"><div class="device phone"><span class="device-label">Built · Forum, only video</span><img class="shot" src="snaps/formats/fmt-type-video.phone.proposed.png" alt="Built · Forum, only video"></div><div class="device phone"><span class="device-label">Proposed · Chirp</span><img class="shot" src="snaps/formats/fmt-chirp.phone.proposed.png" alt="Proposed · Chirp"></div></div></section>
+<section class="callout"><h3>Known gaps in the prototype (sections 1 and 2)</h3><ul>
+<li>With Video chosen, a text comment on a video is left out; the build will keep the topic because its original is a video.</li>
+<li>The one-line note about Forum's change is not drawn.</li></ul></section>
+<section><h2>Revisions</h2><div class="tablewrap"><table><tr><th>Version</th><th>What changed</th><th>Commit</th></tr>
+<tr><td>v3</td><td>Gram and the type filter are captured from the finished build, with Pause and Sound, a link's name, a quoted post, and the darker edge.</td><td><code>d6468d4</code></td></tr>
+<tr><td>v2</td><td>The three decisions, answered. The frames are the same.</td><td><code>7f3a0eb</code></td></tr>
+<tr><td>v1</td><td>First captures: topics, replies both ways, Gram, the type filter, Chirp.</td><td><code>7f3a0eb</code></td></tr></table></div></section>
+</div></body></html>

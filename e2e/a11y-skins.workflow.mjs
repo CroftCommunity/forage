@@ -25,6 +25,9 @@
 // Hermetic: the shim-backed harness, no network, safe for push CI.
 import assert from 'node:assert/strict';
 import { scenario } from './harness/scenario.mjs';
+import { FAKE_SIGNED_IN } from './harness/mock-mix.mjs';
+import { RESPONSES as GRAM, BOARD_PATH as GRAM_BOARD, PICTURE, WIDE } from './harness/mock-topics.mjs';
+import { inMode, HLS_DOUBLE } from './harness/mock-reel.mjs';
 import { SKINS } from '../js/skins.js';
 import axePkg from '@axe-core/playwright';
 
@@ -169,10 +172,14 @@ export async function run() {
     // card floating over a dimmed one, so the sheet is scanned OPEN on every
     // skin, not once on the default.
     { name: 'lens', state: 'first-visit', mode: 'bluesky', paths: LENS_SURFACES, sheet: true },
+    // Gram's words lie over the post itself: a photo, a video with its buttons, words with a quote
+    { name: 'gram', state: 'first-visit', mode: 'bluesky', paths: [GRAM_BOARD], frames: [PICTURE, WIDE, GRAM.getFeed.feed[0].post.uri],
+      opts: { responses: GRAM, initScripts: [FAKE_SIGNED_IN, inMode('gram'), HLS_DOUBLE] } },
   ];
 
-  for (const pop of populations) {
-    const s = await scenario(pop.state, pop.mode ? { mode: pop.mode } : {});
+  // side by side: each has its own browser and server
+  await Promise.all(populations.map(async (pop) => {
+    const s = await scenario(pop.state, { ...(pop.mode ? { mode: pop.mode } : {}), ...pop.opts });
     try {
       for (const id of Object.keys(SKINS)) {
         for (const path of pop.paths) {
@@ -185,9 +192,9 @@ export async function run() {
           if (SKINS[id].file) await s.page.waitForSelector('link#skin-sheet', { state: 'attached' });
 
           const scan = async (label) => {
-            const res = await new AxeBuilder({ page: s.page })
-              .withTags(['wcag2a', 'wcag2aa'])
-              .analyze();
+            const axe = new AxeBuilder({ page: s.page }).withTags(['wcag2a', 'wcag2aa']);
+            // one frame is the screen; the others are the same markup out of sight
+            const res = await (pop.frames ? axe.include('.reel-item[data-active="1"]').include('.reel-bar') : axe).analyze();
             for (const v of res.violations) {
               if (EXCLUDED_RULES.includes(v.id)) continue;
               for (const node of v.nodes) {
@@ -197,6 +204,15 @@ export async function run() {
             }
           };
 
+          if (pop.frames) {
+            for (const uri of pop.frames) {
+              await s.page.waitForSelector(`.reel-item[data-post="${uri}"]`);
+              await s.page.evaluate((u) => { const i = document.querySelector(`.reel-item[data-post="${u}"]`); i.parentNode.scrollTop = i.offsetTop; }, uri);
+              await s.page.waitForFunction((u) => document.querySelector(`.reel-item[data-post="${u}"]`)?.dataset.active === '1', uri);
+              await scan(`${path} ${uri.split('/').pop()}`);
+            }
+            continue;
+          }
           await scan(path);
 
           if (pop.sheet) {
@@ -211,7 +227,7 @@ export async function run() {
     } finally {
       await s.close();
     }
-  }
+  }));
 
   // ---- the surface sweep: every page, one skin ------------------------
   const sweep = async (label, state, opts, paths, persona) => {
@@ -240,8 +256,10 @@ export async function run() {
     }
   };
 
-  await sweep('sweep(memory)', 'seeded', {}, MEMORY_SWEEP, SWEEP_PERSONA);
-  await sweep('sweep(lens)', 'first-visit', { mode: 'bluesky', ...LENS_MEDIA }, LENS_SWEEP);
+  await Promise.all([
+    sweep('sweep(memory)', 'seeded', {}, MEMORY_SWEEP, SWEEP_PERSONA),
+    sweep('sweep(lens)', 'first-visit', { mode: 'bluesky', ...LENS_MEDIA }, LENS_SWEEP),
+  ]);
 
   assert.deepEqual(failures, [],
     `axe found ${failures.length} accessibility violation(s):\n  ${failures.join('\n  ')}`);

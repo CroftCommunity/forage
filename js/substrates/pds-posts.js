@@ -52,6 +52,7 @@ export function createPdsPostsSource({ fetchImpl = (...a) => fetch(...a), plcDir
     const who = await resolve(did);
     const out = [];
     let next = cursor;
+    let cuttable = false;
     for (let page = 0; page < MAX_PAGES && out.length < limit; page++) {
       const url = `${who.pds}/xrpc/com.atproto.repo.listRecords?repo=${encodeURIComponent(did)}&collection=${COLLECTION}&limit=${PAGE}` + (next ? `&cursor=${encodeURIComponent(next)}` : '');
       const body = await getJson(url);
@@ -61,8 +62,14 @@ export function createPdsPostsSource({ fetchImpl = (...a) => fetch(...a), plcDir
         out.push({ post: recordToView({ did, rkey, cid: rec.cid, record: rec.value, author: who }) });
       }
       next = typeof body.cursor === 'string' && body.cursor ? body.cursor : null;
+      cuttable = !!next && next === String(body.records?.at(-1)?.uri || '').split('/').pop();
       if (!next) break;
     }
-    return { feed: out.slice(0, limit), cursor: next };
+    // One page of a hundred can hold more than was asked for. Where the server's cursor is
+    // the last key it sent (Bluesky's are), stop at the last post kept and go on from there;
+    // elsewhere hand over the lot. Either way none is skipped.
+    if (out.length <= limit || !cuttable) return { feed: out, cursor: next };
+    const kept = out.slice(0, limit);
+    return { feed: kept, cursor: kept.at(-1).post.uri.split('/').pop() };
   };
 }
