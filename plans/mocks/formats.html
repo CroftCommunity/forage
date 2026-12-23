@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Forage Formats and Types v1</title>
-<meta name="mock-version" content="1">
+<title>Forage Formats and Types v2</title>
+<meta name="mock-version" content="2">
 <meta name="mock-baseline" content="forage@4767dbd">
 <meta name="mock-proposal" content="forage@7f3a0eb">
 <style>
@@ -43,15 +43,15 @@ code{font-size:.92em}
 </head>
 <body><div class="wrap">
 <header style="display:flex;flex-direction:column;gap:10px">
-<span class="eyebrow">Mock · v1 · 2026-12-23 · plan 2026-12-23-plan-formats-and-types</span>
+<span class="eyebrow">Mock · v2 · 2026-12-23 · plan 2026-12-23-plan-formats-and-types</span>
 <h1>Forum as topics, Gram over the picture, and one type filter</h1>
 <p class="sub">Four proposals. Every frame is a capture of the app, not a drawing: Current is today's released code, Proposed is a
 prototype on a branch. Both show the same made-up posts, signed in, in the default skin. The coloured shapes stand in for photos and video.</p>
 </header>
-<section class="callout"><h3>Open decisions</h3><ol>
-<li><b>Replies in Forum: wait for a tap, or show already?</b> Section 2 shows both. Recommended: a tap.</li>
-<li><b>A link with a preview picture: Text or Photo?</b> Recommended: Text. On the News feed 172 of 198 posts are links with a picture.</li>
-<li><b>A repost of a post nobody else brought:</b> keep "reposted by moss" above it? Recommended: yes, it says why the post is there.</li>
+<section class="callout"><h3>Decided</h3><p class="sub">Owner, 2026-12-23: all three as recommended.</p><ol>
+<li><b>Replies in Forum wait for a tap</b> (section 2, option A).</li>
+<li><b>A link with a preview picture is Text.</b></li>
+<li><b>"Reposted by" stays</b> above a post that is there because of a repost.</li>
 </ol></section>
 <section><h2>1 · Forum: the original is the topic</h2>
 <p class="sub">Your own case. Today the first post is someone quoting Frost Warning. Proposed: Frost Warning's post is the topic and
@@ -61,7 +61,7 @@ the quote is a comment under it. This needs no extra request, because a quote ar
 <p class="sub">Few boards bring replies with them: of 197 topics on Discover, 2 had more than one post loaded. So replies have to be asked
 for. <b>A</b> asks for one topic when you tap. <b>B</b> asks for every topic as the board loads: about 25 more requests and 1.8 MB
 (before compression) for each 25 topics. Under both, "See all" opens the thread.</p>
-<div class="row"><div class="device phone"><span class="device-label">Current · main 4767dbd</span><img class="shot" src="snaps/formats/fmt-forum-tap.phone.current.png" alt="Current · main 4767dbd"></div><div class="device phone"><span class="device-label">A · replies on a tap</span><img class="shot" src="snaps/formats/fmt-forum-tap.phone.proposed.png" alt="A · replies on a tap"></div><div class="device phone"><span class="device-label">B · top replies already showing</span><img class="shot" src="snaps/formats/fmt-forum-mid.phone.proposed.png" alt="B · top replies already showing"></div></div>
+<div class="row"><div class="device phone"><span class="device-label">Current · main 4767dbd</span><img class="shot" src="snaps/formats/fmt-forum-tap.phone.current.png" alt="Current · main 4767dbd"></div><div class="device phone"><span class="device-label">A · replies on a tap (chosen)</span><img class="shot" src="snaps/formats/fmt-forum-tap.phone.proposed.png" alt="A · replies on a tap (chosen)"></div><div class="device phone"><span class="device-label">B · top replies already showing</span><img class="shot" src="snaps/formats/fmt-forum-mid.phone.proposed.png" alt="B · top replies already showing"></div></div>
 <div class="row"><div class="device desk"><span class="device-label">A · desktop</span><img class="shot" src="snaps/formats/fmt-forum-tap.desktop.proposed.png" alt="A · desktop"></div><div class="device desk"><span class="device-label">B · desktop</span><img class="shot" src="snaps/formats/fmt-forum-mid.desktop.proposed.png" alt="B · desktop"></div></div></section>
 <section><h2>3 · Gram: the post is the screen</h2>
 <p class="sub">The picture or video fills the screen, with the name, two lines of words and the buttons over it. The Current frame is the black
@@ -78,5 +78,6 @@ Chirp is today's Forum under its new name, unchanged.</p>
 <li>Gram's play controls show faintly behind the words on a playing video.</li>
 <li>The one-line note about Forum's change is not drawn.</li></ul></section>
 <section><h2>Revisions</h2><div class="tablewrap"><table><tr><th>Version</th><th>What changed</th><th>Commit</th></tr>
+<tr><td>v2</td><td>The three decisions, answered. The frames are the same.</td><td><code>7f3a0eb</code></td></tr>
 <tr><td>v1</td><td>First captures: topics, replies both ways, Gram, the type filter, Chirp.</td><td><code>7f3a0eb</code></td></tr></table></div></section>
 </div></body></html>

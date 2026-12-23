@@ -1,8 +1,7 @@
 # Plan 2: formats and types — Forum as topics, Chirp, Gram, and one type filter
 
 date: 2026-12-23
-**Status:** PASS 1 DRAFTED; the mock (`plans/mocks/formats.html` v1) is waiting on the owner.
-Phases are not final until its open decisions are answered; the gap-analysis step follows.
+**Status:** PASS 1 COMPLETE (drafted, decisions walked, gap-analysis run). Next: Pass 2.
 repo: `CroftCommunity/forage` · base: `main` @ `4767dbd` · branch: `claude/video-review-formats`
 intake: `plans/2026-12-22-plan-video-review-changes.md` (F6–F9, F16, F17; decisions 1–4)
 
@@ -22,22 +21,44 @@ draws a black box for every picture whose author wrote alt text (F6).
 3. Forum is the default. The first visit after the change shows one dismissible line saying so.
 4. Type is separate from format: All, Text, Photo, Video, on every board in every format.
    Chosen on the device, never stored on a mix.
+5. With a type on, More counts matching posts and its search is bounded; when few match, one
+   sentence says how many and that More looks further (intake 7 and 8).
+6. On the mock (owner, 2026-12-23, "Accept all qs recommended"): **replies wait for a tap**;
+   **a link card is Text, picture or not**; **"reposted by" stays above a topic** that is on the
+   board because of a repost.
 
 ## Reasoning
 
 - **Grouping what is loaded does not make a forum by itself.** Measured below: on Discover, 2
   topics in 197 held more than one loaded post. What changes the page is (a) turning a quote
   inside out, which needs only what the feed already sent, and (b) showing replies, which
-  needs a request. So replies are part of this plan, and how they arrive is open question O1.
+  needs a request. So replies are part of this plan, and how they arrive is decision 6: on a tap, so a board costs what it costs today.
 - **The original comes from the copy attached to the quote or reply**, not from a fetch. It
   carries the author, words, media and counts. It is judged by the reader's mutes, blocks,
   labels and ring like any post; if they hide it, the quote stands as its own topic.
 - **Gram reuses the row.** The words and buttons over the picture are the same row the board
   draws, placed differently, so no action is added or lost (the promise `js/ui/reel.js` makes).
+- **Clip leaves with the new Gram, before Forum changes.** "Gram, only video" is what replaces
+  Clip, so the two belong in one change. The Chirp rename waits for the new Forum (decision 1).
+- **In Forum the filter judges the topic**, not each response: a text quote of a video belongs
+  under Video, because the video is what the reader came for.
 - **Rejected: a separate Gram video format.** Format and type were separated by the owner so
   that "Gram, only video" is one format with one filter.
 
 ## Verified Assumptions
+
+- Every feed-shaped board goes through `shapeLensFeed` (`js/substrates/lens.js:763`): feeds,
+  mixes, the people reel and hashtags. A hashtag's posts are bare, without the envelope, so a
+  reply there has no original attached and is its own topic; a quote still has one.
+- `getAuthorFeed` is asked with `posts_with_video` or `posts_with_media`
+  (`js/reel-plan.js` FILTER). The data-server path mirrors only those two and throws on any
+  other (`js/pds-posts.js:52`). Both exclude replies. A GIF is a link embed, so neither
+  filter is known to return one: *not observed live*.
+- `boardBuffer.fill` stops after 4 fetches and More then says "Found N — look further?"
+  (`js/board-buffer.js`, `moreControl`), so decision 5's bounded search exists already.
+- A board's posts are cached in memory only (`js/board-cache.js`); nothing stored changes shape.
+- `filteredBy` keys a cached page by the posture, so an original shaped under old mutes is
+  refetched when they change. "Hide for me" is not in that key.
 
 - Public feeds, up to 200 posts each, no account, 2026-12-23 14:14Z:
 
@@ -64,66 +85,210 @@ draws a black box for every picture whose author wrote alt text (F6).
 
 ## Documentation Impact
 
-- `AGENTS.md:177-190` (the three view modes), `docs/DEVICE-LOCAL.md:58-61` (`forage.view`,
-  `forage.viewdefault`, `forage.clipautoplay`, `forage.media-posters`; new `forage.type`),
-  `docs/adr/0006-beta-serves-content-from-data-servers.md` (names Clip), `CHANGELOG.md`,
-  `CroftC/.claude/MOCKS.md` (a row for this mock; another repo).
-- Files the change touches, by search for the view keys and names: `js/main.js`,
-  `js/media-posters.js`, `js/reel-plan.js`, `js/substrates/lens.js`, `js/ui/lens-views.js`,
-  `js/ui/reel.js`, `js/ui/views.js`, `js/usage/registry.js`, `js/view-mode.js`,
-  `js/clip-autoplay.js`, `sw.js`, `scripts/mock-snaps.mjs`, their tests, and the journeys
-  `view-modes`, `tagsub`, `usage`.
+- `AGENTS.md:177-190` (the three view modes): phases 2 and 5.
+- `docs/DEVICE-LOCAL.md:58-61`: `forage.type` (1); `forage.view`, `forage.viewdefault`,
+  `forage.clipautoplay` (2, 5); `forage.media-posters` (3); the note's key (5).
+- `README.md:340-342`: phases 2 and 5. `CHANGELOG.md`: one entry per pull request.
+- `docs/adr/0006-beta-serves-content-from-data-servers.md`: phase 3 (which posts it serves).
+- `plans/2026-12-22-plan-video-review-changes.md` (status) and
+  `plans/2026-12-22-plan-video-fixes-and-tidying.md` (its two document PRs landed, D2's
+  result): phase 7. `CroftC/.claude/MOCKS.md` (a row for this mock; another repo): phase 7.
 
 ## Delivery shape
 
-Three pull requests, merged with a merge commit when CI is green: types; Gram; then
-Forum and Chirp together with Clip's removal, so no name changes meaning alone. Gates: `npm test`,
-`npm run conformance`, `npm run reference-gate`, `npm run workflows`.
-**Another repo:** `js/usage/registry.js:48-49` counts `feature_clip_view` and
-`feature_gram_view`, and the usage receiver (croft-stack) holds its own copy of the list. A
-Chirp count is refused there until that copy changes and is deployed. The usage-counting
-session owns that repo's work today; coordinate before phase 5.
+Two pull requests from `claude/video-review-formats`, each merged with a merge commit when CI
+is green, under the `forage--landing-on-main` claim. A merge is a release (Pages).
+
+- **PR 1, phases 1 to 3:** the type filter, the new Gram, Clip gone.
+- **PR 2, phases 4 to 6:** Forum as topics, Chirp, replies on a tap.
+
+Each bumps `CACHE` in `sw.js` and lists new files there. Gates before each push: `npm test`,
+`npm run conformance`, `npm run reference-gate`, `npm run workflows`. Rollback is a revert of
+the merge commit; stored values that a revert would meet (`chirp`, `gram`) are repaired on
+read by today's code, which treats an unknown mode as the default.
+
+**Usage counts, another repo.** The receiver (croft-stack `tally/deploy/registries/forage.json`)
+must know a name before Forage sends it, and changing it is a production converge owned by the
+usage session. So this plan **does not count Chirp**: `js/main.js:331` sends only names the
+registry has. A `TODO.md` row hands the usage session the add (Chirp) and the removal (Clip).
 
 ## Concurrency Map
 
 All phases sequential: each edits `js/ui/lens-views.js`.
 
-## Phases (draft; each is test-first and gets its full fields after the mock is approved)
+## Phases
 
-The prototype on this branch (`aa01b14`..`7f3a0eb`) is `throwaway`: it exists for the
-captures, breaks existing tests on purpose, and is not merged.
+The prototype (`aa01b14`..`7f3a0eb`) is `throwaway`. Phase 1 opens by restoring `js`, `css` and
+`sw.js` to `origin/main` in one commit; the fixture, the capture routes, the mock and this plan
+stay. Its code may be consulted; each line comes back only behind a failing test.
 
-1. **The type filter.** `js/type-filter.js`, the control in the board's row and over Gram,
-   More counts matching posts, and one sentence when few match. In Forum a topic matches when
-   its original does (the prototype asks each post, which is wrong for a text quote of a video).
-2. **Gram over the picture.** Full screen, the row laid over it, every type included, words as
-   large text. F6 ends here: the caption goes, the ALT badge stays.
-3. **Gram for a ring's people** (`lens.reel`) asks for all their posts, or the type chosen.
-4. **Originals.** `shapeLensFeed` hands each quote and reply its original; `js/topics.js`.
-5. **Forum as topics, Chirp, Clip gone.** The default, the saved Clip choice, the one-line
-   note, the usage names.
-6. **Replies on a topic** as O1 decides.
-7. **Close-out.**
+Wiring tests are browser journeys (`e2e/*.workflow.mjs`), run with `npm run workflows`.
+
+### Phase 1: The type filter
+**Goal:** any board shows only Text, Photo or Video.
+**Changes:**
+- [ ] `test/type-filter.test.js` first: images are photo; video and gif are video; link card with
+  and without a picture, quote-only and bare text are text; an unknown stored value reads as all;
+  `set` refuses an unknown id; storage that throws reads as all.
+- [ ] `js/type-filter.js`: the ids, `active`, `set`, `typeOf`, `matches`, the `<select>`.
+- [ ] `js/ui/lens-views.js`: the select in `boardToolbar`; `renderBoard` filters after language;
+  `showsOnBoard` counts matching posts. A type change repaints and does not refetch, on a
+  hashtag board too (its toolbar callback queries again today).
+- [ ] The sentence under the posts when fewer than 8 match: "3 video posts in the 30 loaded so
+  far. More looks further." Without More (hashtag, profile, or at the end) the second half goes.
+- [ ] `css/app.css`: at 480 px and under, the select stands with sort and refresh on line one.
+**Call chain:** route → `feedBoardView`/mix/hashtag/profile → `boardToolbar` + `renderBoard`.
+**Wiring test:** `e2e/types.workflow.mjs`: pick Video, only the fixture's video posts remain (compared
+as a set of ids); More adds 25 matching; one fetch count before and after a type change on a
+hashtag board; the sentence, with and without More; the choice survives opening a post and Back.
+**Write-set:** the files above, `sw.js`, `docs/DEVICE-LOCAL.md`, `e2e/types.workflow.mjs`.
+**Risks:** `renderBoard`'s "nothing falls within" sentence must not blame the timeframe for an
+empty type.
+**Done when:** picking Video on a feed, a mix, a hashtag and a profile leaves only videos;
+`npm run workflows -- types` passes. **Validation:** moderate; captures at 390 and 1280.
+
+### Phase 2: Gram over the picture, and Clip gone
+**Goal:** one post fills the screen, whatever its type; Clip no longer exists.
+**Changes:**
+- [ ] `test/view-mode.test.js`, `test/reel.test.js` first: modes are forum, gram; a stored `clip`
+  (default or this visit) reads as `gram`; Gram frames every post except a masked one.
+- [ ] `js/view-mode.js`, `js/ui/reel.js`, `js/ui/lens-views.js`: the stage, words as a frame, the
+  row laid over it, the type select over the frame. The forced alt caption goes (F6; reverses
+  the clips plan's D10); the ALT badge stays.
+- [ ] Video in Gram plays muted when the switch allows. Native controls do not show under the
+  words: a tap on the picture pauses and resumes, and two 44 px buttons (Pause, Sound) do the
+  same for a keyboard. Pressing play yourself starts with sound, as on a row.
+- [ ] `js/ui/views.js`: the two preference texts say Gram, not Clip.
+**Call chain:** masthead select → `viewMode.set` → `renderBoard` → `reel` → `lensRow`.
+**Wiring test:** `e2e/view-modes.workflow.mjs` rewritten: a photo with alt text has a stage as
+tall as its frame (0 px on `4767dbd`); a video plays muted and only when on screen; a labeled
+frame stays veiled and still; words, link and quote frames show their text unclipped at 320×568;
+like, reply, share and ⋯ each work from the frame; a device with a saved `clip` opens in Gram.
+**Write-set:** the files above, `css/app.css`, `AGENTS.md`, `README.md`, `docs/DEVICE-LOCAL.md`,
+`e2e/more.workflow.mjs`, `e2e/usage.workflow.mjs`, `scripts/mock-snaps.mjs` (its Clip routes).
+**Risks:** white text over a light picture: the gradient must keep 4.5:1, measured over a white
+fixture. Skins restyle rows: check phpBB and Reddit as well as the default.
+**Done when:** the approved Gram frames are what the build draws; `npm run workflows --
+view-modes` passes. **Validation:** broad; captures in three skins, both sizes.
+
+### Phase 3: Gram for a ring's people
+**Goal:** at Mutuals or Follows, Gram asks people for the type chosen, or for all their posts.
+**Changes:**
+- [ ] `test/reel-plan.test.js`, `test/lens-reel.test.js`, `test/pds-posts.test.js`,
+  `test/media-posters.test.js` first.
+- [ ] `lens.reel(type, scope)`: photo asks `posts_with_media`, video `posts_with_video`, all and
+  text `posts_no_replies`; each answer is narrowed by `matches`. `js/pds-posts.js` mirrors the
+  third filter. The register of who answered is kept for photo and video only.
+- [ ] The board key carries the type, and a type change here builds the view again.
+**Call chain:** `reelScopeFor` → `reelPage` → `lens.reel` → `getAuthorFeed` or the data servers.
+**Wiring test:** `e2e/view-modes.workflow.mjs`: each type's requests carry its filter; a type change
+at Follows asks again and does not show the last type's frames; the same with the beta on.
+**Write-set:** `js/reel-plan.js`, `js/substrates/lens.js`, `js/pds-posts.js`, `js/media-posters.js`,
+`js/ui/lens-views.js`, their tests, ADR 0006, `docs/DEVICE-LOCAL.md`, `CHANGELOG.md`.
+**Risks:** a GIF will not be found by the video filter here; the changelog says so.
+**Done when:** the journey passes for all four types. **Validation:** broad; one signed-in live
+read with the test account, usage sharing off. **Then PR 1 lands.**
+
+### Phase 4: What a post is about
+**Goal:** each quote and reply carries its original, and posts group into topics.
+**Changes:**
+- [ ] `test/topics.test.js` first: the owner's case (original not loaded); two quotes of one
+  original; an original that is also loaded, before and after its quote; a quote of a quote; a
+  reply whose parent is loaded, and is not; two posts quoting each other; a post seen twice.
+  Every post comes out exactly once: compared as a set, over generated boards.
+- [ ] `test/lens-substrate` cases first: an original muted, blocked, labeled hide, hidden by the
+  reader, outside the ring, deleted or detached gives none, and the post is its own topic.
+- [ ] `js/topics.js` (pure) and `originalOf` in `js/substrates/lens.js`.
+**Call chain:** `shapeLensFeed` → `original` → `topicsOf`, drawn in phase 5. Phases 4 and 5 are
+one commit range and never land apart, since phase 4 alone has no reader.
+**Wiring test:** phase 5's. **Write-set:** those files and tests, `sw.js`.
+**Done when:** `node --test` on both passes and a mutation run on `js/topics.js` leaves only
+survivors named as equivalent. **Validation:** narrow, plus mutation testing.
+
+### Phase 5: Forum as topics, and Chirp
+**Goal:** Forum draws topics; Chirp draws today's rows; both names change at once.
+**Changes:**
+- [ ] `test/view-mode.test.js`: forum, chirp, gram.
+- [ ] `js/ui/lens-views.js`: `topicNode`. A response shows its own picture, and shows its quote
+  card unless the quote is the post it stands under. "Replying to" shows only when the parent is
+  not the post above; "reposted by" always shows. Indent stops at the third level.
+- [ ] A type keeps a topic when its original matches; More counts a post by its original.
+- [ ] The note, once per device, in Forum: "Forum now groups posts into topics. The old layout is
+  Chirp." with a Dismiss button. `forage.note.topics` remembers it.
+- [ ] `js/main.js:331` sends only names the usage registry has.
+**Call chain:** `renderBoard` → `topicsOf` → `topicNode` → `lensRow`.
+**Wiring test:** `e2e/topics.workflow.mjs`: the owner's case; a quote inside a reply still shows; every
+loaded post appears once; Video keeps a video topic with its text quote; liking the topic and a
+response each hit the right post; "Hide for me" on an original leaves its quote as its own topic;
+Chirp's rows equal the rows `4767dbd` drew for the fixture; the note appears, goes and stays gone.
+**Write-set:** the files above, `css/app.css`, `AGENTS.md`, `README.md`, `docs/DEVICE-LOCAL.md`, and
+the journeys that count rows on a board (found by running all of them).
+**Risks:** Forum is the default, so every journey that opens a board meets topics. A failing
+journey is read one at a time: its claim moves to Chirp only when it is about rows.
+**Done when:** the approved Forum frames are what the build draws; all journeys pass.
+**Validation:** broad; captures in the default, phpBB compact and Reddit skins, both sizes.
+
+### Phase 6: Replies on a tap
+**Goal:** "Show top replies · 270" opens the three best-liked replies in place.
+**Changes:**
+- [ ] `test/lens-thread` cases first for `lens.topReplies(uri)`: best-liked first, at most three,
+  hidden ones left out, one request.
+- [ ] The button (Loading, then "See all 270 replies ›"; on failure the reason and Try again).
+  Replies already on the board are not repeated. When nothing is left to show it says so and
+  still links to the thread.
+- [ ] Opened replies survive a repaint (More, a like, a sort) and a return from a thread, and are
+  dropped when the mutes, blocks or ring change.
+**Call chain:** `topicNode` button → `lens.topReplies` → `getPostThread` depth 1.
+**Wiring test:** `e2e/topics.workflow.mjs`: no thread request before the tap and one after; opened
+replies still there after More and after Back; a failure offers Try again and recovers.
+**Write-set:** `js/substrates/lens.js`, `js/ui/lens-views.js`, `css/app.css`, tests, `CHANGELOG.md`.
+**Done when:** the journey passes. **Validation:** broad; a live read of one Discover topic
+without an account, usage sharing off. **Then PR 2 lands.**
+
+### Phase 7: Close-out
+Outcome summary, status here and in the two 2026-12-22 plans, the usage hand-off row, the
+`MOCKS.md` row, the worktree and branch removed, and for each surprise: which pass should have
+caught it.
 
 ## Open Questions
 
-- **O1 (BLOCKING phase 6): do replies wait for a tap or show already?** Mock § 2.
-  Recommended: a tap.
-- **O2 (PHASE-GATED, 1): is a link card with a picture Text or Photo?** The intake settled
-  only cards with no picture (Text). Recommended: Text; on News, 172 of 198 posts are such
-  cards and Photo would mean nothing.
-- **O3 (PHASE-GATED, 5): a repost of a post nobody else brought.** The original is the topic;
-  does "reposted by moss" still show above it as the reason it is there? Recommended: yes.
+None are the owner's. Answered 2026-12-23: replies on a tap; link cards are Text; "reposted by"
+stays.
 
-Decided by agent, for the owner to override: a GIF is Video; a reply sits under its parent
-when that is loaded, else under the top of its thread; responses indent at most three levels; at phone
-width the filter makes the control row two lines; Gram plays video muted, as Clip does now;
-Gram shows the first two lines of the words.
+**Decided by agent, for the owner to override:**
+- A GIF is Video. A post is typed by its own media, not by what it quotes, except in Forum, where
+  the topic decides. (The intake's "a post with both shows under both" cannot arise: a Bluesky
+  post carries one kind of media.)
+- A reply stands under its parent when that is loaded, else under the top of its thread.
+- On a phone the control row is two lines, as in the mock.
+- On a person's page, Forum shows what they answered or quoted above their words.
+- Gram has no seek bar; opening the post does.
+- Chirp is not counted in the usage totals until the usage session's next change.
 
 ## Review Log
 
-- 2026-12-23: Pass 1 drafted, with probes and a prototype. Gap-analysis step not yet run.
+### Pass 1: Drafted — 2026-12-23
+Probes, prototype and mock; three decisions walked and answered the same day.
+
+### Pass 1: Gap-analysis step — 2026-12-23
+Reverse search terms: `view-mode`, `clip-autoplay`, `media-posters`, `reel-plan`, `lens.reel`,
+`renderBoard(`, `pagedBoard(`, `showsOnBoard`, `moreControl(`, `'clip'`, `'gram'`, `Clip`, in `js test
+e2e scripts docs AGENTS.md README.md sw.js`; `feature_clip_view` in croft-stack. Base:
+`origin/main` `4767dbd`.
+**Found:** the data-server path throws on a third filter; a hashtag board queries again on any
+toolbar change; two boards have no More, so the sentence cannot promise it; a reply that also
+quotes lost its quote in the prototype; opened replies would vanish on a repaint; the README
+names Clip; counting Chirp needs another repo's deploy.
+**Concurrency:** no changes; map confirmed. No open pull requests; `usage-measurement` holds
+a docs branch only.
+**Changed:** two pull requests instead of three, with Clip leaving in the first; Chirp uncounted.
+**Confirmed:** decision 2 against the published definitions; the bounded search exists.
 
 ## Next pass
 
-Answer O1–O3 on the mock, revise it, finish the phase fields, run the gap-analysis step.
+Pass 2, independent review. Plan: this file. Base: `origin/main` `4767dbd` (`git rev-parse
+origin/main`). Worktree: `/Users/cpettet/git/chasemp/CroftC/worktrees/video-review/forage`, branch
+`claude/video-review-formats`. Locked: every item under "Decided already". Commit OK: local
+commits, pushes and pull requests; merges when CI is green. Attack first: phase 5's effect on
+existing journeys and on readers mid-visit; an original's life across hide, mute, like and cache;
+phase 2's video controls; whether each phase's test can fail.
