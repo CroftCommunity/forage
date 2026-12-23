@@ -1,7 +1,11 @@
 # Usage counts in Forage (tally, roadmap M9)
 
-**Status:** READY 2026-12-22. Two independent reviews folded in (§ What the reviews changed).
-Phase 0's pin move is forage #103.
+**Status:** COMPLETE 2026-12-23. Phase 0 is forage #103, phases 1 to 3 #104, phase 4 #106.
+The receiver learned the 100 names first (croft-stack #79, converged 2026-12-22). The owner
+approved the `/about` words 2026-12-23. One supervised visit: two reports, both 200, 16 names
+added, none dropped. Two visits with sharing off, one per engine: no request, totals unchanged.
+Not seen by the agent: Forage on the overview page, which needs the owner's sign-in. Two
+independent reviews were folded in before the build (§ What the reviews changed).
 
 Parent: discovery `alpha/plans/2026-11-29-plan-usage-measurement-roadmap.md` (M9; R23, R24, R29,
 R30). Contract: croft-pwa `docs/TALLY-CONTRACT.md`, version 3. Worked example: fun
