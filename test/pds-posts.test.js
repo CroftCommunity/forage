@@ -41,7 +41,7 @@ test('matchesFilter mirrors the AppView’s author-feed filters over a raw recor
   assert.equal(matchesFilter(images, 'posts_with_media'), true);
   assert.equal(matchesFilter(video, 'posts_with_media'), true, 'the network’s media filter returns clips too (0f)');
   assert.equal(matchesFilter(text, 'posts_with_media'), false);
-  assert.equal(matchesFilter(reply, 'posts_with_video'), false, 'the author-feed filters exclude replies');
+  assert.equal(matchesFilter(reply, 'posts_with_video'), true, 'a reply with a video is one of their videos, as the network\u2019s filter has it');
   assert.throws(() => matchesFilter(video, 'posts_and_author_threads'), /posts_and_author_threads/);
 });
 

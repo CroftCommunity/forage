@@ -1,6 +1,6 @@
 // View modes (plan 2026-09-14-plan-clips, owner 2026-09-16): a board can be
-// shown as FORUM (rows, today), CLIP (video-centred, one clip per screen) or
-// GRAM (picture-centred). One device-local preference, read by the nav pill
+// shown as FORUM (rows) or GRAM (one post per screen); CLIP went on 2026-12-23, and what
+// it showed is Gram with the type filter on Video. One device-local preference, read by the nav pill
 // and by the board renderer, on the ring-scope tenet: every read is a repair,
 // every write refuses by name.
 //
@@ -30,8 +30,8 @@ const fakeEl = (tag, attrs = {}, ...kids) => ({ tag, attrs, kids: kids.flat().fi
 const walk = (n, out = []) => { if (n && n.tag) { out.push(n); (n.kids || []).forEach((k) => walk(k, out)); } return out; };
 const inputs = (pill) => walk(pill).filter((n) => n.tag === 'input');
 
-test('three modes, forum first and the default; the live key is forage.view, the default key forage.viewdefault', () => {
-  assert.deepEqual(MODE_IDS, ['forum', 'clip', 'gram']);
+test('two modes, forum first and the default; the live key is forage.view, the default key forage.viewdefault', () => {
+  assert.deepEqual(MODE_IDS, ['forum', 'gram']);
   assert.equal(DEFAULT_MODE, 'forum');
   assert.equal(KEY, 'forage.view');
   assert.equal(DEFAULT_KEY, 'forage.viewdefault');
@@ -41,7 +41,7 @@ test('three modes, forum first and the default; the live key is forage.view, the
 test('nothing chosen anywhere reads as forum; the default is a device preference; the live choice wins for the visit', () => {
   withStorage({}, () => { assert.equal(defaultMode(), 'forum'); assert.equal(active(), 'forum'); });
   withStorage({ 'forage.viewdefault': 'gram' }, () => { assert.equal(defaultMode(), 'gram'); assert.equal(active(), 'gram', 'a fresh visit opens in the default'); });
-  withStorage({ 'forage.viewdefault': 'gram' }, () => assert.equal(active(), 'clip', 'the visit\'s own choice wins'), { 'forage.view': 'clip' });
+  withStorage({ 'forage.viewdefault': 'gram' }, () => assert.equal(active(), 'forum', 'the visit\'s own choice wins'), { 'forage.view': 'forum' });
   withStorage({ 'forage.viewdefault': 'reels' }, () => assert.equal(active(), 'forum', 'garbage reads as forum'), { 'forage.view': 'shorts' });
 });
 
@@ -49,13 +49,13 @@ test('set writes the LIVE key (this visit) and notifies; setDefault writes the d
   withStorage({}, (store, sess) => {
     const seen = [];
     const off = onChange((m) => seen.push(m));
-    set('clip');
-    assert.equal(sess['forage.view'], 'clip');
+    set('gram');
+    assert.equal(sess['forage.view'], 'gram');
     assert.equal(store['forage.view'], undefined, 'the live choice does not touch the device store');
-    assert.deepEqual(seen, ['clip']);
-    setDefault('gram');
-    assert.equal(store['forage.viewdefault'], 'gram');
-    assert.equal(active(), 'clip', 'changing the default does not change this visit');
+    assert.deepEqual(seen, ['gram']);
+    setDefault('forum');
+    assert.equal(store['forage.viewdefault'], 'forum');
+    assert.equal(active(), 'gram', 'changing the default does not change this visit');
     off();
     assert.throws(() => set('shorts'), /shorts/);
     assert.throws(() => setDefault('shorts'), /shorts/);
@@ -86,10 +86,9 @@ const posts = [
   { id: 'e', media: { kind: 'gif' } },
   { id: 'f', media: { kind: 'video' }, maskedRemoved: true },
 ];
-test('ofKind: forum is every post; clip is the videos; gram is the picture posts AND GIF cards (D9); a removed post is never a frame', () => {
+test('ofKind: forum is every post; gram is every post but a removed one, which has nothing to fill a screen with', () => {
   assert.deepEqual(ofKind(posts, 'forum').map((p) => p.id), ['a', 'b', 'c', 'd', 'e', 'f']);
-  assert.deepEqual(ofKind(posts, 'clip').map((p) => p.id), ['a']);
-  assert.deepEqual(ofKind(posts, 'gram').map((p) => p.id), ['b', 'e']);
+  assert.deepEqual(ofKind(posts, 'gram').map((p) => p.id), ['a', 'b', 'c', 'd', 'e']);
   assert.throws(() => ofKind(posts, 'shorts'), /shorts/);
 });
 
@@ -105,10 +104,10 @@ test('the control is one select with an option per mode, the active one selected
     assert.equal(sel.attrs['data-view-select'], '1');
     assert.match(sel.attrs.class, /pillsel/, 'the sort bar\'s dressing');
     assert.ok(sel.attrs['aria-label'], 'named for a screen reader');
-    assert.deepEqual(options(sel).map((o) => o.attrs.value), ['forum', 'clip', 'gram']);
-    assert.deepEqual(options(sel).map((o) => o.kids.join('')), ['Forum', 'Clip', 'Gram']);
-    assert.deepEqual(options(sel).filter((o) => o.attrs.selected).map((o) => o.attrs.value), ['clip']);
-  }, { 'forage.view': 'clip' });
+    assert.deepEqual(options(sel).map((o) => o.attrs.value), ['forum', 'gram']);
+    assert.deepEqual(options(sel).map((o) => o.kids.join('')), ['Forum', 'Gram']);
+    assert.deepEqual(options(sel).filter((o) => o.attrs.selected).map((o) => o.attrs.value), ['gram']);
+  }, { 'forage.view': 'gram' });
 });
 
 test('the settings control picks the DEFAULT, forum unless chosen, and writes the device preference', () => {
@@ -116,8 +115,8 @@ test('the settings control picks the DEFAULT, forum unless chosen, and writes th
     const sel = viewSelect(fakeEl, { which: 'default', onPicked: (id) => setDefault(id) });
     assert.equal(sel.attrs['data-view-default'], '1');
     assert.deepEqual(options(sel).filter((o) => o.attrs.selected).map((o) => o.attrs.value), ['forum']);
-    sel.attrs.onchange({ target: { value: 'clip' } });
-    assert.equal(store['forage.viewdefault'], 'clip');
+    sel.attrs.onchange({ target: { value: 'gram' } });
+    assert.equal(store['forage.viewdefault'], 'gram');
   });
 });
 
@@ -130,4 +129,11 @@ test('choosing reports the mode and writes nothing itself (the caller decides)',
     assert.equal(store['forage.view'], undefined);
     assert.equal(store['forage.viewdefault'], undefined);
   });
+});
+
+// Owner, 2026-12-22: Clip is gone. A device that had chosen it keeps one post per screen.
+test('a stored Clip, for the visit or as the default, opens as Gram; nobody can choose it anew', () => {
+  withStorage({ 'forage.viewdefault': 'clip' }, () => { assert.equal(defaultMode(), 'gram'); assert.equal(active(), 'gram'); });
+  withStorage({}, () => assert.equal(active(), 'gram'), { 'forage.view': 'clip' });
+  withStorage({}, () => { assert.throws(() => set('clip'), /clip/); assert.throws(() => setDefault('clip'), /clip/); });
 });

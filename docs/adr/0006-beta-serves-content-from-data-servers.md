@@ -65,3 +65,11 @@ and loses nothing either way.
   apply. Recorded on the count line.
 - `e2e/view-modes.workflow.mjs` claim 11 runs the path against a faked data server both
   with the AppView answering and with it down.
+
+## Amendment, 2026-12-23
+
+Clip is gone; the reel is Gram on Photo or Video (plan `2026-12-23-plan-formats-and-types`). The
+data-server read changed in two ways. It includes replies, because the network's own media filters
+do. And it no longer skips posts: when a page of a hundred records holds more of the type than were
+asked for, it goes on from the last one it kept, or, where a server's cursor is not the last key it
+sent, hands over the whole page.

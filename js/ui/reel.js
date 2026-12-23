@@ -1,9 +1,9 @@
 // The reel — a board shown one post per screen (plan 2026-09-14-plan-clips,
-// Phase 2). Clip mode frames the board's videos, gram mode its picture posts;
-// js/view-mode.js says which posts those are, this file only lays them out.
+// Phase 2; Gram for every kind of post, plan 2026-12-23-plan-formats-and-types).
+// js/type-filter.js says which posts those are, this file only lays them out.
 //
-// WHAT A FRAME IS. The post's media, at screen height, with the post's own
-// ROW under it — byline, words, the like / reply / repost / share row, the ⋯
+// WHAT A FRAME IS. The post's media, or its words, at screen height, with the post's own
+// ROW laid over the foot of it — byline, words, the like / reply / repost / share row, the ⋯
 // menu — exactly the row the forum shows, compact. That is deliberate: the
 // reel adds no action of its own, so nothing about what a reader can do to a
 // post changes with how the board is shown, and the writes table in AGENTS.md
@@ -14,9 +14,9 @@
 // second control for one job is the shape the nav strip died of. A line saying
 // where the frames came from, when it was not the board itself. An observer that marks the
 // frame on screen active and rests the others; what "active" does (play a
-// clip, or nothing) is the caller's, through the injected observe(), and the
+// video, or nothing) is the caller's, through the injected observe(), and the
 // browser tier holds it (e2e/view-modes.workflow.mjs). Nothing here fetches:
-// the media node is the row's own (a poster and a press for a clip, a stage or
+// the media node is the row's own (a poster and a press for a video, a stage or
 // a carousel for pictures), so a frame costs exactly what its row costs.
 //
 // Pure over an injected el() so the structure is unit-testable (test/reel.test.js);
@@ -44,8 +44,10 @@ export function viewportObserver(items, onActive) {
 // `rest(post, item)` when it stops being — the caller decides what that means
 // (mount a muted player, pause one). `origin` names where the frames came from
 // when the board did not supply them itself (a people-scope reel: "from 701
-// people you follow"), so D1's difference from rows is visible on the surface.
-export function reel({ el, posts, mode, media, row, observe = viewportObserver, activate = null, rest = null, origin = null }) {
+// people you follow"), so D1's difference from rows is visible on the surface. `tools` is
+// the board's own control, laid over the frames because its toolbar has scrolled away.
+export function reel({ el, posts, mode, media, row, observe = viewportObserver, activate = null, rest = null, origin = null, tools = null,
+  none = 'None in the loaded posts. Ask for more below, widen your ring, or choose All types.' }) {
   const m = modeFor(mode);
   if (!m || mode === 'forum') throw new Error(`reel: ${mode} is not a reel mode`);
   const frames = ofKind(posts, mode);
@@ -53,14 +55,13 @@ export function reel({ el, posts, mode, media, row, observe = viewportObserver, 
   // How many frames of how many posts is ours to look into, not a reader's to read over
   // the picture (owner, 2026-12-22): attributes. Where the frames came from is said.
   const attrs = { class: 'reel', 'data-reel': mode, 'data-reel-frames': String(frames.length), 'data-reel-loaded': String(posts.length) };
-  const bar = origin && el('div', { class: 'reel-bar' },
-    el('span', { class: 'xs reel-origin' }, origin[0].toUpperCase() + origin.slice(1)));
+  const bar = (origin || tools) && el('div', { class: 'reel-bar' }, tools,
+    origin && el('span', { class: 'xs reel-origin' }, origin[0].toUpperCase() + origin.slice(1)));
 
   if (!frames.length) {
     return el('div', attrs, bar,
       el('div', { class: 'reel-empty muted' },
-        mode === 'clip' ? 'No clips in the loaded posts.' : 'No picture posts in the loaded posts.',
-        ' Ask for more below, widen your ring, or choose Forum in the top bar for the rows.'));
+        none));
   }
 
   const items = frames.map((p) => el('section', { class: 'reel-item', 'data-post': p.id, 'data-active': '0' },

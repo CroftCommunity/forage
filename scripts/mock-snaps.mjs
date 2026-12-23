@@ -22,6 +22,7 @@
 //        starter-pack-follow starter-pack-follow-done starter-pack-unfollow starter-pack-follow-guest
 //        fmt-forum fmt-forum-open fmt-forum-mid fmt-forum-tap fmt-chirp fmt-type-video
 //        fmt-gram-photo fmt-gram-video fmt-gram-words fmt-gram-link
+//        fmt-gram-quote fmt-gram-four
 //        view-clip view-gram view-nav view-clip-fol view-clip-veil view-clip-pds)
 //   node scripts/mock-snaps.mjs --as current --serve ../../forage
 //       # the same script and fixtures, rendering ANOTHER checkout (main): the
@@ -58,8 +59,8 @@
 //                    because the delete hazard only exists for them.
 //   lens:mock-reel   e2e/harness/mock-reel.mjs — the view-modes load: the board
 //                    fixture plus two more clips (a landscape and a square with
-//                    alt text and the longest words on the board), so clip mode
-//                    frames three aspect ratios and gram mode frames a single
+//                    alt text and the longest words on the board), so Gram
+//                    frames three aspect ratios on Video, and on Photo a single
 //                    picture and the four-picture carousel.
 //   lens:mock-newspost e2e/harness/mock-newspost.mjs — the post-text load: a
 //                    verbatim news record (three blocks split by \n\n, a #link
@@ -767,7 +768,7 @@ for (const [name, vp] of Object.entries(VIEWPORTS)) {
 }
 
 // ---- view modes (plan 2026-09-14-plan-clips, mock v3): the board arriving in
-// clip mode and in gram mode, signed in, and the nav with the View pill under
+// Gram on Video (view-clip, named for the mode it was until 2026-12-23) and on Photo, signed in, and the nav with the View pill under
 // the ring pill — on the phone that is the drawer, opened by the burger; on the
 // desktop the nav is in view on every board, so the frame is the forum board.
 // A Current capture serves main, where the key is unknown and the board is
@@ -787,9 +788,10 @@ for (const [name, vp] of Object.entries(VIEWPORTS)) {
     if (!wanted(route)) continue;
     const people = route === 'view-clip-fol' || route === 'view-clip-veil' || route === 'view-clip-pds';
     const pds = route === 'view-clip-pds';
-    const mode = route === 'view-gram' ? 'gram' : route === 'view-nav' ? 'forum' : 'clip';
+    const mode = route === 'view-gram' ? 'gram' : route === 'view-nav' ? 'forum' : 'gram';
+    const type = route === 'view-gram' ? 'photo' : 'video';
     const vx = await scenario('first-visit', { root: SERVE, mode: 'bluesky',
-      initScripts: [...SKIN_INIT, FAKE_SIGNED_IN, reelMode(mode), REEL_HLS, ...(people ? [reelScope('fol'), RING_UNEXEMPT] : []), ...(pds ? [REEL_BETA] : [])],
+      initScripts: [...SKIN_INIT, FAKE_SIGNED_IN, reelMode(mode), ...(mode === 'gram' ? [FMT.ofType(type)] : []), REEL_HLS, ...(people ? [reelScope('fol'), RING_UNEXEMPT] : []), ...(pds ? [REEL_BETA] : [])],
       responses: pds ? REEL_PDS : people ? REEL_PEOPLE : REEL });
     await vx.page.setViewportSize({ width: vp.width, height: vp.height });
     await vx.page.goto(`${vx.origin}${REEL_BOARD}`);
@@ -815,7 +817,8 @@ for (const [name, vp] of Object.entries(VIEWPORTS)) {
 const FMT_ROUTES = { 'fmt-forum': ['forum'], 'fmt-forum-open': ['forum', { open: true }], 'fmt-forum-mid': ['forum', { open: true, to: FMT.PLAIN }], 'fmt-forum-tap': ['forum', { to: FMT.PLAIN }],
   'fmt-chirp': ['chirp'], 'fmt-type-video': ['forum', { type: 'video' }],
   'fmt-gram-photo': ['gram', { to: FMT.PICTURE }], 'fmt-gram-video': ['gram', { to: FMT.WIDE }],
-  'fmt-gram-words': ['gram', { to: FMT.PLAIN }], 'fmt-gram-link': ['gram', { to: FMT.YT }] };
+  'fmt-gram-words': ['gram', { to: FMT.PLAIN }], 'fmt-gram-link': ['gram', { to: FMT.YT }],
+  'fmt-gram-quote': ['gram', { to: FMT.QUOTE }], 'fmt-gram-four': ['gram', { to: FMT.FOUR }] };
 await Promise.all(Object.entries(VIEWPORTS).map(async ([name, vp]) => {
   for (const [route, [mode, { open = false, type = null, to = null } = {}]] of Object.entries(FMT_ROUTES)) {
     if (!wanted(route)) continue;
@@ -831,6 +834,9 @@ await Promise.all(Object.entries(VIEWPORTS).map(async ([name, vp]) => {
       document.querySelector(`[data-uri="${id}"]`)?.scrollIntoView({ block: 'start' }); scrollBy(0, -75);
     }, to);
     await f.page.waitForTimeout(500);
+    // the fixture has no bytes to play: draw the frame's buttons as they are while it does
+    await f.page.evaluate(() => { const v = document.querySelector('.reel-item[data-active="1"] video'); if (!v) return;
+      Object.defineProperty(v, 'paused', { value: false }); v.dispatchEvent(new Event('play')); });
     await shoot(f.page, route, 'lens:mock-topics', name, vp);
     await f.close();
   }

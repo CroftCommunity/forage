@@ -51,6 +51,8 @@ export const RESPONSES = { ...BOARD_RESPONSES, 'getFeed?': FEED, 'getFeed': FEED
 // A page arriving already in a mode — the reader's stored choice, the way
 // the skin and the ring stop arrive.
 export const inMode = (mode) => `try { sessionStorage.setItem('forage.view', '${mode}'); } catch {}`;
+// the kind of post chosen for the visit (js/type-filter.js)
+export const ofType = (type) => `try { sessionStorage.setItem('forage.type', '${type}'); } catch {}`;
 // the DEFAULT view — the account-page setting (owner, 2026-09-21), a device preference
 export const defaultMode = (mode) => `try { localStorage.setItem('forage.viewdefault', '${mode}'); } catch {}`;
 

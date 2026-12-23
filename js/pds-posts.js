@@ -50,10 +50,10 @@ function mediaOf(record) {
 }
 
 // The AppView's author-feed filters, over a raw record. Only the two the reel uses are
-// mirrored; the rest refuse by name rather than quietly matching everything.
+// mirrored; the rest refuse by name rather than quietly matching everything. A reply that
+// carries media counts: the network's filter returns them (probed 2026-12-23).
 export function matchesFilter(record, filter) {
   if (filter !== 'posts_with_video' && filter !== 'posts_with_media') throw new Error(`pds-posts: ${filter} is not a filter this path mirrors`);
-  if (record?.reply) return false; // both filters exclude replies (the network's behaviour, lexicon: "posts_with_*")
   const m = mediaOf(record);
   if (!m) return false;
   if (filter === 'posts_with_video') return m.$type === 'app.bsky.embed.video';

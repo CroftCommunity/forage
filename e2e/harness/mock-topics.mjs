@@ -2,9 +2,9 @@
 // posts, plus what topics are judged under. The owner's own case leads (R2, 2026-12-22):
 // a quote whose original is not in the feed. A second person quotes the same original, a
 // reply arrives with the top of its thread, and a post the feed also holds is quoted.
-import { FEED as REEL_FEED, RESPONSES as REEL_RESPONSES } from './mock-reel.mjs';
+import { FEED as REEL_FEED, RESPONSES as REEL_RESPONSES, ofType } from './mock-reel.mjs';
 import { BOARD_PATH, img, images } from './mock-board.mjs';
-export { BOARD_PATH };
+export { BOARD_PATH, ofType };
 
 const by = (rkey) => REEL_FEED.feed.find((it) => it.post.uri.endsWith(`/${rkey}`));
 const quote = by('quote');
@@ -30,6 +30,8 @@ export const PICTURE = picture.uri;
 export const PLAIN = plain.post.uri;
 export const WIDE = by('wide').post.uri;
 export const YT = by('yt').post.uri;
+export const QUOTE = quote.post.uri;
+export const FOUR = by('four').post.uri;
 
 const thread = (post, ...replies) => ({ thread: { post, replies: replies.map((r) => ({ post: r })) } });
 const quoted = quote.post.embed.record;
@@ -49,4 +51,3 @@ export const RESPONSES = {
   ...Object.fromEntries(Object.entries(answers).map(([uri, t]) => [`getPostThread?uri=${encodeURIComponent(uri)}`, t])),
   ...REEL_RESPONSES, 'getFeed?': FEED, 'getFeed': FEED };
 export const REPLIES_OPEN = `try { sessionStorage.setItem('forage.proto.replies', 'open'); } catch {}`;
-export const ofType = (type) => `try { sessionStorage.setItem('forage.type', '${type}'); } catch {}`;

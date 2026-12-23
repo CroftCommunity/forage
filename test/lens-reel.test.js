@@ -48,7 +48,7 @@ const GRAPH = { follows: ['did:plc:a', 'did:plc:b', 'did:plc:c', 'did:plc:d'], f
 
 test('world is refused — the board itself is the source there', async () => {
   const { session } = reelSession({}, GRAPH);
-  await assert.rejects(createLens({ session }).reel('clip', 'world'), /world/);
+  await assert.rejects(createLens({ session }).reel('video', 'world'), /world/);
 });
 
 // Every rung contains ME (js/rings.js: the chain starts at 'me'), so a Follows
@@ -62,7 +62,7 @@ test('fol: every member of the scope is asked — me included — with the mode�
   };
   const { session, calls } = reelSession(feeds, GRAPH);
   const lens = createLens({ session });
-  const r = await lens.reel('clip', 'fol', { waveSize: 8 });
+  const r = await lens.reel('video', 'fol', { waveSize: 8 });
   const asks = calls.filter((c) => c.name === 'app.bsky.feed.getAuthorFeed');
   assert.deepEqual(asks.map((c) => c.q.actor).sort(), [ME, 'did:plc:a', 'did:plc:b', 'did:plc:c', 'did:plc:d'].sort());
   assert.ok(asks.every((c) => c.q.filter === 'posts_with_video'), 'the video filter rides every ask');
@@ -83,46 +83,53 @@ test('a wave is bounded, and the cursor carries the rest: the next call asks the
   const { session, calls } = reelSession(feeds, GRAPH);
   const lens = createLens({ session });
   // the scope order is me, a, b, c, d (the chain), so wave one is me and a
-  const one = await lens.reel('clip', 'fol', { waveSize: 2 });
+  const one = await lens.reel('video', 'fol', { waveSize: 2 });
   assert.deepEqual(calls.filter((c) => c.name === 'app.bsky.feed.getAuthorFeed').map((c) => c.q.actor), [ME, 'did:plc:a']);
   assert.deepEqual(one.posts.map((p) => p.id.split('/').pop()), ['a1']);
   assert.equal(typeof one.cursor, 'string', 'more to ask');
   calls.length = 0;
-  const two = await lens.reel('clip', 'fol', { waveSize: 2, cursor: one.cursor });
+  const two = await lens.reel('video', 'fol', { waveSize: 2, cursor: one.cursor });
   const asked = calls.filter((c) => c.name === 'app.bsky.feed.getAuthorFeed').map((c) => [c.q.actor, c.q.cursor || null]);
   assert.deepEqual(asked, [['did:plc:a', 'a-next'], ['did:plc:b', null]], 'a continues with its cursor, then b is fresh');
   assert.deepEqual(two.posts.map((p) => p.id.split('/').pop()), ['a2', 'b1']);
-  const three = await lens.reel('clip', 'fol', { waveSize: 2, cursor: two.cursor });
+  const three = await lens.reel('video', 'fol', { waveSize: 2, cursor: two.cursor });
   assert.deepEqual(three.posts.map((p) => p.id.split('/').pop()), ['c1', 'd1']);
   assert.equal(three.cursor, null, 'everyone asked, nobody left with a cursor');
 });
 
-test('a member who answered with no frames is not asked again, even with a cursor', async () => {
+test('a member whose page held none of the type is asked once more, and then let go', async () => {
   const feeds = {
-    'did:plc:a': page([textPost('did:plc:a', 'a1')], 'a-next'),
-    'did:plc:b': page([clipPost('did:plc:b', 'b1')]),
+    'did:plc:a': (q) => page([textPost('did:plc:a', `t${q.cursor || 0}`)], `${q.cursor || ''}n`), // words without end
+    'did:plc:b': (q) => (q.cursor ? page([clipPost('did:plc:b', 'b2')]) : page([textPost('did:plc:b', 'b1')], 'b-next')),
   };
   const { session, calls } = reelSession(feeds, { follows: ['did:plc:a', 'did:plc:b'], followers: [] });
   const lens = createLens({ session });
-  const one = await lens.reel('clip', 'fol', { waveSize: 2 }); // me, a
-  assert.equal(typeof one.cursor, 'string', 'b is still unasked');
-  const two = await lens.reel('clip', 'fol', { waveSize: 2, cursor: one.cursor });
-  assert.deepEqual(calls.filter((c) => c.name === 'app.bsky.feed.getAuthorFeed').map((c) => c.q.actor), [ME, 'did:plc:a', 'did:plc:b'], 'a is asked once — its cursor was dropped with its empty answer');
-  assert.equal(two.cursor, null);
+  const found = [];
+  let cursor = null;
+  for (let i = 0; i < 6 && (i === 0 || cursor); i++) { const r = await lens.reel('video', 'fol', { waveSize: 3, cursor }); found.push(...r.posts); cursor = r.cursor; }
+  assert.deepEqual(calls.filter((c) => c.name === 'app.bsky.feed.getAuthorFeed').map((c) => [c.q.actor, c.q.cursor || null]),
+    [[ME, null], ['did:plc:a', null], ['did:plc:b', null], ['did:plc:a', 'n'], ['did:plc:b', 'b-next']]);
+  assert.deepEqual(found.map((p) => p.id.split('/').pop()), ['b2'], 'b\'s video was on the second page');
+  assert.equal(cursor, null);
+});
+
+test('all and text are refused: there the board shows its own posts', async () => {
+  const { session } = reelSession({}, GRAPH);
+  for (const type of ['all', 'text', 'gram']) await assert.rejects(createLens({ session }).reel(type, 'fol'), new RegExp(type));
 });
 
 test('known posters are asked first', async () => {
   const feeds = Object.fromEntries(GRAPH.follows.map((d) => [d, page([clipPost(d, d.split(':').pop() + '1')])]));
   const { session, calls } = reelSession(feeds, GRAPH);
-  await createLens({ session }).reel('clip', 'fol', { waveSize: 2, known: ['did:plc:d'] });
+  await createLens({ session }).reel('video', 'fol', { waveSize: 2, known: ['did:plc:d'] });
   assert.deepEqual(calls.filter((c) => c.name === 'app.bsky.feed.getAuthorFeed').map((c) => c.q.actor), ['did:plc:d', ME], 'd is known, so d leads; then the scope order (me first)');
 });
 
-test('gram asks with the media filter and keeps picture posts (and GIF cards), not clips', async () => {
+test('photo asks with the media filter and keeps the picture posts, not the videos', async () => {
   const pic = { ...clipPost('did:plc:a', 'p1'), embed: { $type: 'app.bsky.embed.images#view', images: [{ thumb: 'https://cdn.test/t.jpg', fullsize: 'https://cdn.test/f.jpg', alt: 'a bog', aspectRatio: { width: 4, height: 3 } }] } };
   const feeds = { 'did:plc:a': page([pic, clipPost('did:plc:a', 'v1')]) };
   const { session, calls } = reelSession(feeds, { follows: ['did:plc:a'], followers: [] });
-  const r = await createLens({ session }).reel('gram', 'fol');
+  const r = await createLens({ session }).reel('photo', 'fol');
   assert.ok(calls.filter((c) => c.name === 'app.bsky.feed.getAuthorFeed').every((c) => c.q.filter === 'posts_with_media'));
   assert.deepEqual(r.posts.map((p) => p.id.split('/').pop()), ['p1']);
 });
@@ -130,7 +137,7 @@ test('gram asks with the media filter and keeps picture posts (and GIF cards), n
 test('a member that hangs or fails is reported with words and the wave paints what answered', async () => {
   const feeds = { 'did:plc:a': 'hang', 'did:plc:b': new Error('boom'), 'did:plc:c': page([clipPost('did:plc:c', 'c1')]) };
   const { session } = reelSession(feeds, { follows: ['did:plc:a', 'did:plc:b', 'did:plc:c'], followers: [] });
-  const r = await createLens({ session }).reel('clip', 'fol', { timeoutMs: 30 });
+  const r = await createLens({ session }).reel('video', 'fol', { timeoutMs: 30 });
   assert.deepEqual(r.posts.map((p) => p.id.split('/').pop()), ['c1']);
   assert.deepEqual(r.failures.map((f) => f.did).sort(), ['did:plc:a', 'did:plc:b']);
   assert.ok(r.failures.every((f) => typeof f.error === 'string' && f.error.length));
@@ -140,10 +147,10 @@ test('mut narrows to the mutuals; me is just me', async () => {
   const feeds = Object.fromEntries([...GRAPH.follows, ME].map((d) => [d, page([clipPost(d, d.split(':').pop() + '1')])]));
   const { session, calls } = reelSession(feeds, GRAPH);
   const lens = createLens({ session });
-  await lens.reel('clip', 'mut');
+  await lens.reel('video', 'mut');
   assert.deepEqual(calls.filter((c) => c.name === 'app.bsky.feed.getAuthorFeed').map((c) => c.q.actor).sort(), [ME, 'did:plc:a', 'did:plc:b'].sort());
   calls.length = 0;
-  await lens.reel('clip', 'me');
+  await lens.reel('video', 'me');
   assert.deepEqual(calls.filter((c) => c.name === 'app.bsky.feed.getAuthorFeed').map((c) => c.q.actor), [ME]);
 });
 
@@ -171,7 +178,7 @@ test('hop: the reel asks at most HOP_CAP people across every wave, and reports t
   const lens = createLens({ session: { did: ME, handle: 'me.test', fetchHandler } });
   let cursor = null; let asked = 0; let last = null;
   for (let i = 0; i < 200; i++) {
-    const r = await lens.reel('clip', 'hop', { waveSize: 8, cursor });
+    const r = await lens.reel('video', 'hop', { waveSize: 8, cursor });
     asked += r.asked; last = r; cursor = r.cursor;
     if (!cursor) break;
   }
@@ -198,7 +205,7 @@ test('a postsSource answers the wave from the data servers; the AppView author f
     return { feed: [{ post: pdsView(did, `${did.slice(-1)}1`) }], cursor: null };
   };
   const lens = createLens({ session, postsSource });
-  const r = await lens.reel('clip', 'fol');
+  const r = await lens.reel('video', 'fol');
   assert.deepEqual(asked.map((a) => a.did).sort(), [ME, 'did:plc:a', 'did:plc:b'].sort());
   assert.ok(asked.every((a) => a.filter === 'posts_with_video'));
   assert.equal(calls.filter((c) => c.name === 'app.bsky.feed.getAuthorFeed').length, 0, 'the AppView author feed was never asked');
@@ -222,13 +229,13 @@ test('counts and labels are hydrated from the AppView when it answers (getPosts,
     }
     return session.fetchHandler(path);
   } });
-  const r = await createLens({ session: withPosts({}), postsSource }).reel('clip', 'fol');
+  const r = await createLens({ session: withPosts({}), postsSource }).reel('video', 'fol');
   assert.equal(r.hydrated, true);
   assert.deepEqual(calls.filter((c) => c.name === 'app.bsky.feed.getPosts').map((c) => c.q.uris), [['at://did:plc:a/app.bsky.feed.post/a1']]);
   assert.equal(r.posts[0].likes, 42);
   assert.equal(r.posts[0].commentCount, 3);
   calls.length = 0;
-  const down = await createLens({ session: withPosts({ fail: true }), postsSource }).reel('clip', 'fol');
+  const down = await createLens({ session: withPosts({ fail: true }), postsSource }).reel('video', 'fol');
   assert.equal(down.hydrated, false);
   assert.equal(down.posts.length, 1, 'the frame is still there');
   assert.equal(down.posts[0].countsKnown, false, 'and says its counts are not known');
@@ -238,7 +245,7 @@ test('a postsSource answering null for a member falls through to the AppView for
   const feeds = { 'did:plc:b': page([clipPost('did:plc:b', 'b1')]) };
   const { session, calls } = reelSession(feeds, { follows: ['did:plc:a', 'did:plc:b'], followers: [] });
   const postsSource = async ({ did }) => (did === 'did:plc:a' ? { feed: [{ post: pdsView(did, 'a1') }], cursor: null } : null);
-  const r = await createLens({ session, postsSource }).reel('clip', 'fol');
+  const r = await createLens({ session, postsSource }).reel('video', 'fol');
   assert.deepEqual(calls.filter((c) => c.name === 'app.bsky.feed.getAuthorFeed').map((c) => c.q.actor).sort(), [ME, 'did:plc:b'].sort());
   assert.deepEqual(r.posts.map((p) => p.id.split('/').pop()).sort(), ['a1', 'b1']);
   assert.equal(r.via, 'mixed');

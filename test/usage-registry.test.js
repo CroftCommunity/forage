@@ -16,17 +16,17 @@ test('the names, by kind: this is the list the receiver has to hold', () => {
     'page_about', 'page_usage']);
   assert.deepEqual(namesOf('feature'), [
     'feature_liked', 'feature_reposted', 'feature_saved', 'feature_replied', 'feature_followed',
-    'feature_followed_starter_pack', 'feature_clip_view', 'feature_gram_view', 'feature_opened_shared_link',
+    'feature_followed_starter_pack', 'feature_gram_view', 'feature_opened_shared_link',
     'feature_changed_skin']);
   assert.deepEqual(namesOf('timing'), ['time_load', 'time_fcp', 'time_lcp', 'time_board', 'time_thread']);
   assert.deepEqual(namesOf('move'), [
     'nav_trending__to__board', 'nav_board__to__thread', 'nav_mix__to__thread', 'nav_hashtag__to__thread']);
 });
 
-test('it comes to 100 names on the wire, and a receiver will load it', () => {
+test('it comes to 99 names on the wire, and a receiver will load it', () => {
   const wire = expandRegistry(REGISTRY);
-  assert.equal(wire.size, 16 + 10 + 5 * 7 + 4 + 17 + 5 + 4 + 6 + 3);
-  assert.equal(wire.size, 100);
+  assert.equal(wire.size, 16 + 9 + 5 * 7 + 4 + 17 + 5 + 4 + 6 + 3);
+  assert.equal(wire.size, 99);
   assert.equal(registryProblem(REGISTRY), null);
   for (const name of wire.keys()) { assert.match(name, NAME_RE); assert.ok(name.length <= LIMITS.nameMaxLength, name); }
 });

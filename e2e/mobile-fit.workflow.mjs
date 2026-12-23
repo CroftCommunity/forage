@@ -5,6 +5,8 @@
 import assert from 'node:assert/strict';
 import { scenario } from './harness/scenario.mjs';
 import { RESPONSES as MIX, FAKE_SIGNED_IN } from './harness/mock-mix.mjs';
+import { RESPONSES as GRAM, BOARD_PATH as GRAM_BOARD } from './harness/mock-topics.mjs';
+import { inMode, HLS_DOUBLE } from './harness/mock-reel.mjs';
 
 const WIDTHS = [320, 360, 390];
 const LONG_WORD = 'Supercalifragilisticexpialidocious'.repeat(4);
@@ -117,8 +119,22 @@ async function ringNamed() {
   } finally { await s.close(); }
 }
 
+// Gram, whatever the post is (plan 2026-12-23-plan-formats-and-types)
+async function gramFits() {
+  const s = await scenario('first-visit', { mode: 'bluesky', initScripts: [FAKE_SIGNED_IN, inMode('gram'), HLS_DOUBLE], responses: GRAM });
+  try {
+    for (const width of WIDTHS) {
+      await s.page.setViewportSize({ width, height: 640 });
+      await s.page.goto(`${s.origin}${GRAM_BOARD}`);
+      await s.page.waitForSelector('.reel-item');
+      await assertBoth(s.page, `Gram @${width}`); // every frame is on the page
+    }
+  } finally { await s.close(); }
+}
+
 export async function run() {
   await ringNamed();
+  await gramFits();
   // ---- the bluesky population, guest surfaces ----
   // NB: replies must come from a DIFFERENT author than the root — same-author
   // chains hoist into the post body (3i self-threads), leaving no comments.
