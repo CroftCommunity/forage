@@ -1,0 +1,13 @@
+# Per-repo extension to the workspace secret-scanning baseline, which lives in croft-pwa
+# .github/workflows/security-reusable.yml. It is appended to, never replaced.
+#
+# vendor/pds-walker/VENDORED.json lists each vendored file with its SHA-256. The usage-count
+# library has a file called keys.js, and the entropy rule reads "keys" beside 64 hex digits as
+# a credential. Both conditions must hold: this file, and that exact shape of line. Anything
+# else in the manifest is still scanned.
+[[allowlists]]
+description = "SHA-256 of a vendored file whose name is keys"
+condition = "AND"
+regexTarget = "line"
+paths = ['''^vendor/pds-walker/VENDORED\.json$''']
+regexes = ['''^\s*"tally/keys\.(d\.)?[jt]s": "[0-9a-f]{64}",?\s*$''']
