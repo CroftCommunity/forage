@@ -8,6 +8,8 @@ below are the landings of that month, and everything earlier is in `git log`.
 
 ## 2026-12
 
+- 2026-12-22 **The shared library is brought up to date**, and it now carries the code for
+  usage counts. Nothing in Forage uses that part yet: nothing is counted and nothing is sent.
 - 2026-12-23 **"Jumpstart" is now "starter pack".** Forage had its own word for what Bluesky
   calls a starter pack; now it uses the same one everywhere. The pages moved with the word:
   the list is at `/starter-packs` and a pack at `/sp/…`. **Old links stop working** — a
