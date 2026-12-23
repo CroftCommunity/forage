@@ -16,8 +16,12 @@
 // silently repaired — a malformed record of ours is our bug to see.
 import {
   HOME, mixes, mix, composeMix, enabledRows, toRecord, fromRecord, importMix, clearLocal,
-  WEIGHTS, DEFAULT_WEIGHT,
+  WEIGHTS, DEFAULT_WEIGHT, setRow, sourceId, subscriptions,
 } from './mixes.js';
+import { normalizeTag, subscribeTag } from './tagsubs.js';
+import { isEffectivelySubscribed } from './tagsubs-pds.js';
+import { validateRecord } from './lexicon.js';
+import { TAGSUB_RECORD } from './lexicons.js';
 
 export const PDS_CACHE_KEY = 'forage.mixes.pds';
 
@@ -186,4 +190,32 @@ export function effectiveEnabledRows(did, slug, subs = []) {
   const r = published(did, slug);
   if (r) return composeMix({ slug, name: r.name, home: r.home, rows: r.rows }, subs).rows.filter((x) => x.on && x.subscribed);
   return enabledRows(slug, subs);
+}
+
+/** Add a hashtag to a mix by name, from the mix's own page. A mix is rows over
+ *  the reader's SUBSCRIPTIONS, so adding one joins it (on this device, as the
+ *  board's Join does: publishing a tag stays a separate choice) and switches
+ *  its row on here. A tag already joined is only switched on, at the weight it
+ *  was left with; one the reader had dropped comes back the same way.
+ *
+ *  The row is written BEFORE the join: on a published mix that write can be
+ *  refused, and a refusal must leave nothing half done. Home stores overrides
+ *  only, so a tag that is already on there by default writes no row. */
+export async function addHashtag(lens, did, slug, input) {
+  const tag = normalizeTag(input);
+  if (tag === null) throw new Error('Type a hashtag to add.');
+  if (/[\s#]/.test(tag)) throw new Error('A hashtag is one word. Add them one at a time.');
+  const v = validateRecord(TAGSUB_RECORD, { tag, createdAt: new Date().toISOString() });
+  if (!v.ok) throw new Error(`That is not a hashtag Forage can keep: ${v.errors.map((e) => e.message).join('; ')}`);
+  const id = sourceId({ kind: 'hashtag', tag });
+  const joined = isEffectivelySubscribed(did, tag);
+  const m = effectiveMix(did, slug, subscriptions({ tags: joined ? [tag] : [] }));
+  const row = m.rows.find((r) => r.id === id);
+  const on = row ? row.on : m.home;
+  if (!on) {
+    if (m.published) await setPublishedRow(lens, did, slug, id, { on: true });
+    else setRow(slug, id, { on: true });
+  }
+  if (!joined) subscribeTag(tag);
+  return { id, tag, added: !(joined && on) };
 }

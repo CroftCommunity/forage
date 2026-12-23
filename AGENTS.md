@@ -144,7 +144,8 @@ the rule ·
 `/` redirects away from it · `/m/:slug` a **mix** — one board dealt from several
 of your subscriptions, weighted per row (`js/mixes.js`, `js/mix-deal.js`,
 `lens.mix()`; plan 2026-09-08); `/mixes` your mixes and New mix; `/mixes/:slug`
-one mix's rows — a switch and a three-notch weight per subscription. A mix is
+one mix's rows — a switch and a three-notch weight per subscription, and a field that adds a
+hashtag by name (it JOINS the tag and switches it on: `addHashtag`, `js/mixes-pds.js`). A mix is
 NEVER exempt from the ring (E159): every constituent is re-shaped under the
 mix's own src. Rungs are not addresses (`/r/:rung` retired 2026-09-03) ·
 `/f/@creator/:rkey` feed board (the SHAREABLE form) ·
