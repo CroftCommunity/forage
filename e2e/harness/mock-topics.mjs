@@ -50,4 +50,3 @@ const answers = {
 export const RESPONSES = {
   ...Object.fromEntries(Object.entries(answers).map(([uri, t]) => [`getPostThread?uri=${encodeURIComponent(uri)}`, t])),
   ...REEL_RESPONSES, 'getFeed?': FEED, 'getFeed': FEED };
-export const REPLIES_OPEN = `try { sessionStorage.setItem('forage.proto.replies', 'open'); } catch {}`;

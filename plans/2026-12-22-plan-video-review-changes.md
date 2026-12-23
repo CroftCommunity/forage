@@ -4,8 +4,9 @@ date: 2026-12-22
 **Status:** INTAKE — decisions walked 2026-12-22 (ten, § Decisions made). This file is the
 shared record three plans cite: the findings (F1–F18), the evidence, and the owner's
 decisions. It is not itself executed. Plan 1 (fixes and tidying,
-`plans/2026-12-22-plan-video-fixes-and-tidying.md`) has finished Pass 1; Plan 2
-(formats and types) and Plan 3 (the ring) are not yet written.
+`plans/2026-12-22-plan-video-fixes-and-tidying.md`) and Plan 2 (formats and types,
+`plans/2026-12-23-plan-formats-and-types.md`) are DONE, 2026-12-23. Plan 3 (the ring, F18) is
+not written.
 repo: `CroftCommunity/forage`
 baseline: `main` @ `a11eae5`
 branch: `claude/video-review`

@@ -1,8 +1,8 @@
 # Plan 1: fixes and tidying from the 2026-12-22 recordings
 
 date: 2026-12-22
-**Status:** EXECUTING since 2026-12-22 (§ Execution Log). All three passes done; D1
-resolved; Q1–Q10 answered. PR A (steps 1–4b) SHIPPED (`4b2f061`), PR B (5–8b) SHIPPED (`06df284`), PR C (9a–12) SHIPPED (`6dfefd9`), PR D (13a–13e) SHIPPED (`2eb2f24`). Close-out written (Phase 14); open: the owner's phone check (D2) and the two document pull requests in other repos.
+**Status:** DONE 2026-12-23 (§ Execution Log). All three passes done; D1
+resolved; Q1–Q10 answered. PR A (steps 1–4b) SHIPPED (`4b2f061`), PR B (5–8b) SHIPPED (`06df284`), PR C (9a–12) SHIPPED (`6dfefd9`), PR D (13a–13e) SHIPPED (`2eb2f24`). Close-out written (Phase 14). The owner checked signing in (D2): it lands on the Home mix, and that stays. The two document pull requests landed: croft-pwa #52, CroftC #98.
 repo: `CroftCommunity/forage`
 baseline: `origin/main` @ `a11eae5`
 branch: `claude/video-review`, worktree `CroftC/worktrees/video-review/forage`

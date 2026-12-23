@@ -20,7 +20,7 @@
 //        mix-board mix-tune mix-board-current mix-tune-current
 //        feeds-index starter-packs-lens starter-pack-lens
 //        starter-pack-follow starter-pack-follow-done starter-pack-unfollow starter-pack-follow-guest
-//        fmt-forum fmt-forum-open fmt-forum-mid fmt-forum-tap fmt-chirp fmt-type-video
+//        fmt-forum fmt-forum-tap fmt-forum-replies fmt-chirp fmt-type-video
 //        fmt-gram-photo fmt-gram-video fmt-gram-words fmt-gram-link
 //        fmt-gram-quote fmt-gram-four
 //        view-clip view-gram view-nav view-clip-fol view-clip-veil view-clip-pds)
@@ -814,20 +814,24 @@ for (const [name, vp] of Object.entries(VIEWPORTS)) {
 
 // ---- lens:mock-topics — formats and types (plan 2026-12-23-plan-formats-and-types) ----
 // `current` renders the same posts in the same mode on main, which has Forum and Gram only.
-const FMT_ROUTES = { 'fmt-forum': ['forum'], 'fmt-forum-open': ['forum', { open: true }], 'fmt-forum-mid': ['forum', { open: true, to: FMT.PLAIN }], 'fmt-forum-tap': ['forum', { to: FMT.PLAIN }],
+const FMT_ROUTES = { 'fmt-forum': ['forum'], 'fmt-forum-tap': ['forum', { to: FMT.PLAIN }], 'fmt-forum-replies': ['forum', { to: FMT.PLAIN, tap: true }],
   'fmt-chirp': ['chirp'], 'fmt-type-video': ['forum', { type: 'video' }],
   'fmt-gram-photo': ['gram', { to: FMT.PICTURE }], 'fmt-gram-video': ['gram', { to: FMT.WIDE }],
   'fmt-gram-words': ['gram', { to: FMT.PLAIN }], 'fmt-gram-link': ['gram', { to: FMT.YT }],
   'fmt-gram-quote': ['gram', { to: FMT.QUOTE }], 'fmt-gram-four': ['gram', { to: FMT.FOUR }] };
 await Promise.all(Object.entries(VIEWPORTS).map(async ([name, vp]) => {
-  for (const [route, [mode, { open = false, type = null, to = null } = {}]] of Object.entries(FMT_ROUTES)) {
+  for (const [route, [mode, { tap = false, type = null, to = null } = {}]] of Object.entries(FMT_ROUTES)) {
     if (!wanted(route)) continue;
     const f = await scenario('first-visit', { root: SERVE, mode: 'bluesky',
-      initScripts: [...SKIN_INIT, FAKE_SIGNED_IN, reelMode(mode), REEL_HLS, ...(open ? [FMT.REPLIES_OPEN] : []), ...(type ? [FMT.ofType(type)] : [])], responses: FMT.RESPONSES });
+      initScripts: [...SKIN_INIT, FAKE_SIGNED_IN, reelMode(mode), REEL_HLS, ...(type ? [FMT.ofType(type)] : [])], responses: FMT.RESPONSES });
     await f.page.setViewportSize({ width: vp.width, height: vp.height });
     await f.page.goto(`${f.origin}${FMT.BOARD_PATH}`);
     await f.page.waitForSelector(mode === 'gram' ? '.reel-item' : '.postrow', { timeout: 15000 });
     await f.page.waitForTimeout(500);
+    if (tap) {
+      await f.page.locator(`[data-topic="${to}"] [data-topic-replies]`).click();
+      await f.page.locator(`[data-topic="${to}"] a.topic-more`).waitFor();
+    }
     if (to) await f.page.evaluate((id) => {
       const frame = document.querySelector(`.reel-item[data-post="${id}"]`);
       if (frame) { const r = frame.closest('.reel'); r.scrollTop = [...r.querySelectorAll('.reel-item')].indexOf(frame) * r.clientHeight; return; }

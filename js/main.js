@@ -27,6 +27,7 @@ import { isOAuthCallback } from './auth/session.js';
 import { modeView, wrongPopulation } from './ui/mode-view.js';
 import { usageView } from './ui/usage-view.js';
 import * as usage from './usage/app.js';
+import { REGISTRY } from './usage/registry.js';
 
 setToaster(toast);
 
@@ -328,7 +329,8 @@ ringScope.onChange(() => { ringTurn = ringTurn.then(applyRing); });
 // The view pill (plan 2026-09-14-plan-clips): a mode is a way of showing the
 // board you are on, so changing it is a repaint and nothing more — no walk to
 // wait for, unlike the ring above.
-viewMode.onChange((id) => { if (id !== 'forum') usage.action(`${id}_view`); render(); });
+// Only a name the receiver knows is sent (js/usage/registry.js): Chirp is not one yet.
+viewMode.onChange((id) => { if (`feature_${id}_view` in REGISTRY.metrics) usage.action(`${id}_view`); render(); });
 // Beta features: rings from the data servers. The source consults the switch at call
 // time (off → null → the AppView path); composed here because the UI layer imports no
 // substrate. The switch changes where the ring's graph comes from; the graph is cached

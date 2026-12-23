@@ -1,5 +1,5 @@
 // View modes (plan 2026-09-14-plan-clips, owner 2026-09-16): a board can be
-// shown as FORUM (rows) or GRAM (one post per screen); CLIP went on 2026-12-23, and what
+// shown as FORUM (topics), CHIRP (a row for every post) or GRAM (one post per screen); CLIP went on 2026-12-23, and what
 // it showed is Gram with the type filter on Video. One device-local preference, read by the nav pill
 // and by the board renderer, on the ring-scope tenet: every read is a repair,
 // every write refuses by name.
@@ -30,8 +30,8 @@ const fakeEl = (tag, attrs = {}, ...kids) => ({ tag, attrs, kids: kids.flat().fi
 const walk = (n, out = []) => { if (n && n.tag) { out.push(n); (n.kids || []).forEach((k) => walk(k, out)); } return out; };
 const inputs = (pill) => walk(pill).filter((n) => n.tag === 'input');
 
-test('two modes, forum first and the default; the live key is forage.view, the default key forage.viewdefault', () => {
-  assert.deepEqual(MODE_IDS, ['forum', 'gram']);
+test('three modes, forum first and the default; the live key is forage.view, the default key forage.viewdefault', () => {
+  assert.deepEqual(MODES.map((m) => [m.id, m.label]), [['forum', 'Forum'], ['chirp', 'Chirp'], ['gram', 'Gram']]);
   assert.equal(DEFAULT_MODE, 'forum');
   assert.equal(KEY, 'forage.view');
   assert.equal(DEFAULT_KEY, 'forage.viewdefault');
@@ -86,8 +86,8 @@ const posts = [
   { id: 'e', media: { kind: 'gif' } },
   { id: 'f', media: { kind: 'video' }, maskedRemoved: true },
 ];
-test('ofKind: forum is every post; gram is every post but a removed one, which has nothing to fill a screen with', () => {
-  assert.deepEqual(ofKind(posts, 'forum').map((p) => p.id), ['a', 'b', 'c', 'd', 'e', 'f']);
+test('ofKind: forum and chirp are every post; gram is every post but a removed one, which has nothing to fill a screen with', () => {
+  for (const mode of ['forum', 'chirp']) assert.deepEqual(ofKind(posts, mode).map((p) => p.id), ['a', 'b', 'c', 'd', 'e', 'f']);
   assert.deepEqual(ofKind(posts, 'gram').map((p) => p.id), ['a', 'b', 'c', 'd', 'e']);
   assert.throws(() => ofKind(posts, 'shorts'), /shorts/);
 });
@@ -104,8 +104,8 @@ test('the control is one select with an option per mode, the active one selected
     assert.equal(sel.attrs['data-view-select'], '1');
     assert.match(sel.attrs.class, /pillsel/, 'the sort bar\'s dressing');
     assert.ok(sel.attrs['aria-label'], 'named for a screen reader');
-    assert.deepEqual(options(sel).map((o) => o.attrs.value), ['forum', 'gram']);
-    assert.deepEqual(options(sel).map((o) => o.kids.join('')), ['Forum', 'Gram']);
+    assert.deepEqual(options(sel).map((o) => o.attrs.value), ['forum', 'chirp', 'gram']);
+    assert.deepEqual(options(sel).map((o) => o.kids.join('')), ['Forum', 'Chirp', 'Gram']);
     assert.deepEqual(options(sel).filter((o) => o.attrs.selected).map((o) => o.attrs.value), ['gram']);
   }, { 'forage.view': 'gram' });
 });

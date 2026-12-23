@@ -7,25 +7,7 @@
       "viewport": "phone",
       "width": 390,
       "height": 844,
-      "baseline": "forage@7f3a0eb",
-      "population": "lens:mock-topics"
-    },
-    {
-      "file": "fmt-forum-mid.phone.proposed.png",
-      "route": "fmt-forum-mid",
-      "viewport": "phone",
-      "width": 390,
-      "height": 844,
-      "baseline": "forage@7f3a0eb",
-      "population": "lens:mock-topics"
-    },
-    {
-      "file": "fmt-forum-mid.desktop.proposed.png",
-      "route": "fmt-forum-mid",
-      "viewport": "desktop",
-      "width": 1280,
-      "height": 900,
-      "baseline": "forage@7f3a0eb",
+      "baseline": "forage@55e2a8d",
       "population": "lens:mock-topics"
     },
     {
@@ -34,16 +16,7 @@
       "viewport": "phone",
       "width": 390,
       "height": 844,
-      "baseline": "forage@7f3a0eb",
-      "population": "lens:mock-topics"
-    },
-    {
-      "file": "fmt-forum-tap.desktop.proposed.png",
-      "route": "fmt-forum-tap",
-      "viewport": "desktop",
-      "width": 1280,
-      "height": 900,
-      "baseline": "forage@7f3a0eb",
+      "baseline": "forage@55e2a8d",
       "population": "lens:mock-topics"
     },
     {
@@ -52,7 +25,7 @@
       "viewport": "phone",
       "width": 390,
       "height": 844,
-      "baseline": "forage@7f3a0eb",
+      "baseline": "forage@55e2a8d",
       "population": "lens:mock-topics"
     },
     {
@@ -61,7 +34,7 @@
       "viewport": "phone",
       "width": 390,
       "height": 844,
-      "baseline": "forage@d6468d4",
+      "baseline": "forage@55e2a8d",
       "population": "lens:mock-topics"
     },
     {
@@ -171,6 +144,33 @@
       "height": 844,
       "baseline": "forage@d6468d4",
       "population": "lens:mock-reel"
+    },
+    {
+      "file": "fmt-forum.desktop.proposed.png",
+      "route": "fmt-forum",
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 900,
+      "baseline": "forage@55e2a8d",
+      "population": "lens:mock-topics"
+    },
+    {
+      "file": "fmt-forum-replies.desktop.proposed.png",
+      "route": "fmt-forum-replies",
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 900,
+      "baseline": "forage@55e2a8d",
+      "population": "lens:mock-topics"
+    },
+    {
+      "file": "fmt-forum-replies.phone.proposed.png",
+      "route": "fmt-forum-replies",
+      "viewport": "phone",
+      "width": 390,
+      "height": 844,
+      "baseline": "forage@55e2a8d",
+      "population": "lens:mock-topics"
     }
   ]
 }

@@ -138,7 +138,14 @@ export async function run() {
       const before = await s.page.evaluate(() => ({
         y: window.scrollY, rows: document.querySelectorAll('.postrow').length }));
       // the world changes while the reader is inside a post
-      await s.page.locator('.postrow').first().click({ position: { x: 6, y: 6 } });
+      // a row whose corner is on the screen: for one above it Playwright scrolls up first, and the
+      // place to come back to is then the top
+      const inView = await s.page.evaluate(() => [...document.querySelectorAll('.postrow')].findIndex((r) => {
+        const { top } = r.getBoundingClientRect(); return top > 120 && top < innerHeight - 60; }));
+      assert.ok(inView > 0, 'R10: a row starts on the screen');
+      await s.page.evaluate(() => addEventListener('mousedown', () => { window.__pressedAt = window.scrollY; }, true));
+      await s.page.locator('.postrow').nth(inView).click({ position: { x: 6, y: 6 } });
+      assert.equal(await s.page.evaluate(() => window.__pressedAt), before.y, 'R10: pressed from where the reader was');
       await s.page.waitForSelector('.head-byline');
       await s.page.evaluate(() => window.__shimAdvance());
       await s.page.goBack();

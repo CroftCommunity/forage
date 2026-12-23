@@ -38,6 +38,7 @@ import { density, densityDial } from '../board-density.js';
 import { sortBar, TIMEFRAMES, WALK_TIMEFRAMES, nearestTimeframe } from './sortbar.js';
 import * as viewMode from '../view-mode.js';
 import { reel } from './reel.js';
+import { topicsOf, orderTopics, copiesAgree } from '../topics.js';
 import * as typeFilter from '../type-filter.js';
 import * as clipAutoplay from '../clip-autoplay.js';
 import * as mediaPosters from '../media-posters.js';
@@ -87,8 +88,26 @@ const isGone = (uri) => hiddenUris.has(uri) || deletedUris.has(uri);
 // False when it stands on no board, a thread's own post for one.
 function leaveBoard(uri) {
   const rows = [...document.querySelectorAll(`.postrow[data-uri="${CSS.escape(uri)}"]`)];
-  for (const node of rows) (node.closest('.reel-item') ?? node).remove();
+  // what was said about a topic outlives it, so its board is drawn again
+  const boards = new Set(rows.map((node) => node.closest('.topics')).filter(Boolean));
+  for (const node of rows) if (!node.closest('.topics')) (node.closest('.reel-item') ?? node).remove();
+  for (const card of boards) holdingRow(() => redraws.get(card)());
   return rows.length > 0;
+}
+const redraws = new WeakMap(); // a board of topics → draw it again from the posts it holds
+// Topics grow where they stand, so new posts can land above the reader. Draw, and put the
+// first row they could see back where it was.
+function holdingRow(draw) {
+  const under = document.querySelector('.masthead')?.getBoundingClientRect().bottom ?? 0;
+  const seen = [...document.querySelectorAll('.topics .postrow[data-uri]')].map((n) => ({ uri: n.dataset.uri, box: n.getBoundingClientRect() }))
+    .filter(({ box }) => box.bottom > under && box.top < window.innerHeight);
+  draw();
+  for (const { uri, box } of seen) {
+    const now = document.querySelector(`.topics .postrow[data-uri="${CSS.escape(uri)}"]`);
+    if (!now) continue;
+    window.scrollBy({ top: now.getBoundingClientRect().top - box.top, behavior: 'instant' });
+    return;
+  }
 }
 // The ring-graph source (plan 2026-09-08-plan-beta-pds-walker): composed in main.js — the
 // UI layer imports no substrate but the read-only lens (test/invariants.test.js) — and set
@@ -561,8 +580,18 @@ const chip = (label, title) => el('span', { class: 'frontier-chip', title }, lab
 // 3c: boost = like. Optimistic flip lives in voteBox; this handler does the
 // network truth. Bury has no Bluesky analogue (DL-011 likes-only) — words,
 // then the 'gated' signal so voteBox reverts silently.
+//
+// A quoted post drawn as a topic may not say what the reader did to it (stateKnown false,
+// js/substrates/lens.js), and is asked before the first write: a second like of one post is
+// a record nobody can see to remove.
+async function learnState(p) {
+  if (p.stateKnown === false) Object.assign(p, await lens.readerState(p.id));
+}
+const acted = (p) => { p.actedAt = Date.now(); }; // for the other copies of it (js/topics.js)
 function lensVote(p) {
   return async (next) => {
+    await learnState(p);
+    if (next === p.myVote) { acted(p); return { myVote: p.myVote, likes: p.likes }; }
     // The `next === -1` branch and its DL-011 toast are gone with the control
     // that produced them (plan 2026-08-27-1). Nothing in the app can send -1
     // now; js/schema.js is what stops anything else from doing so (Phase 5).
@@ -578,6 +607,8 @@ function lensVote(p) {
     // forgotten on More, and the next press wrote a second one
     p.likes += next - p.myVote;
     p.myVote = next;
+    acted(p);
+    return { myVote: p.myVote, likes: p.likes };
   };
 }
 // 3f: facet-aware body — links live, mentions link OUT (the lens tenet),
@@ -964,12 +995,14 @@ function nearEnd(ask) {
 const countsPosts = (rs) => !rs && !['hot', 'top'].includes(boardSort);
 const moreLabel = (rs) => (countsPosts(rs) ? `More · ${pageSize.active()}` : 'More');
 
-// The posts renderBoard will draw, asked one at a time: the reader's languages, and in
-// Clip or Gram a post of that kind.
+// The posts renderBoard will draw, asked one at a time: the reader's languages, the type,
+// and in Gram a post there is something of to show. Forum draws a topic by what it is
+// about, so a post there counts by its original.
 function showsOnBoard() {
   const prefs = lang.active();
   const mode = viewMode.active();
-  return (p) => !isGone(p.id) && lang.matches(p, prefs) && typeFilter.matches(p) && viewMode.ofKind([p], mode).length > 0;
+  const subject = (p) => (mode === 'forum' && p.original && !isGone(p.original.id) ? p.original : p);
+  return (p) => !isGone(p.id) && lang.matches(p, prefs) && typeFilter.matches(subject(p)) && viewMode.ofKind([p], mode).length > 0;
 }
 
 // What decided which posts a page of this kind of board could hold: the account's mutes,
@@ -1033,7 +1066,7 @@ function pagedBoard({ key, ring, inForce, adopt, fetchTap, lookAhead, more, repa
     })(), { ring });
     const got = await flight;
     reread();
-    repaint();
+    holdingRow(repaint);
     schedule();
     return got;
   };
@@ -1097,7 +1130,9 @@ const langHiddenWords = (n, what, prefs) => `${n} ${what}${n === 1 ? '' : 's'} h
 // `onType` is what choosing a type over Gram's frames does, the same as in the toolbar.
 function renderBoard(card, loaded, { wholeCorpus = false, reelOrigin = null, onNearEnd = null, hasMore = false, onType = rerender } = {}) {
   const view = boardView();
+  const mode = viewMode.active();
   const posts = loaded.filter((p) => !isGone(p.id));
+  copiesAgree(posts);
   reelStops.get(card)?.();
   reelStops.delete(card);
   // 3u: the language filter runs BEFORE the window sort, so "Top" ranks what
@@ -1106,7 +1141,11 @@ function renderBoard(card, loaded, { wholeCorpus = false, reelOrigin = null, onN
   // filter, not an ordering, so it composes with either.
   const prefs = lang.active();
   const visible = prefs.length ? posts.filter((p) => lang.matches(p, prefs)) : posts;
-  const hidden = posts.length - visible.length;
+  const topics = mode === 'forum' ? topicsOf(visible, { isGone }) : null;
+  // a post in another language is still there when someone in the reader's quotes it
+  const shownAnyway = new Set((topics ?? []).map((t) => t.post.id));
+  const read = new Set(visible);
+  const hidden = posts.filter((p) => !read.has(p) && !shownAnyway.has(p.id)).length;
   // Count what the reader was SHOWN, which is `visible` and not `posts`. The
   // first version observed before this filter ran, so a post hidden by the
   // language preference still fed the browse list — statistics about reading
@@ -1122,10 +1161,12 @@ function renderBoard(card, loaded, { wholeCorpus = false, reelOrigin = null, onN
   // already ordered — re-sorting locally would shuffle a ranking we did not
   // compute, and the window has already been applied at the query.
   const type = typeFilter.active();
-  const typed = visible.filter((p) => typeFilter.matches(p, type));
+  const typed = topics ? topics.filter((t) => typeFilter.matches(t.post, type)) : visible.filter((p) => typeFilter.matches(p, type));
   const few = reelOrigin ? null : typeFilter.fewWords({ type, found: typed.length, loaded: visible.length, more: hasMore });
   const fewNode = () => (few ? [el('div', { class: 'xs muted', style: 'padding:10px', 'data-type-few': '1', role: 'status' }, few)] : []);
-  const ordered = wholeCorpus ? typed : sortWindow(typed, boardSort, boardTimeframe, Date.now());
+  const ordered = wholeCorpus ? typed : (topics ? orderTopics : sortWindow)(typed, boardSort, boardTimeframe, Date.now());
+  card.classList.toggle('topics', !!topics);
+  redraws.set(card, () => renderBoard(card, loaded, { wholeCorpus, reelOrigin, onNearEnd, hasMore, onType }));
   // Top + a narrow timeframe can legitimately empty the board — say why
   // rather than showing a blank card (the journey caught this).
   if (!wholeCorpus && !ordered.length && typed.length) {
@@ -1139,7 +1180,6 @@ function renderBoard(card, loaded, { wholeCorpus = false, reelOrigin = null, onN
   // ring have all applied above this line, so a frame is a row by another
   // layout and never a row the forum would not have shown. The previous
   // reel's observer is disconnected before the next is built.
-  const mode = viewMode.active();
   if (mode === 'gram') {
     const prev = card.querySelector('.reel');
     const link = (p) => `https://bsky.app/profile/${p.author}/post/${p.id.split('/').pop()}`;
@@ -1202,7 +1242,7 @@ function renderBoard(card, loaded, { wholeCorpus = false, reelOrigin = null, onN
     else if (typeof node.scrollIntoView === 'function') requestAnimationFrame(() => node.scrollIntoView({ block: 'start' }));
     return;
   }
-  card.replaceChildren(...ordered.map((p) => lensRow(p, view)), ...fewNode());
+  card.replaceChildren(...(topics ? [...topicsNote(), ...ordered.map((t) => topicNode(t, view))] : ordered.map((p) => lensRow(p, view))), ...fewNode());
   if (hidden > 0) {
     card.append(el('div', { class: 'xs muted', style: 'padding:6px', 'data-lang-hidden': String(hidden) },
       langHiddenWords(hidden, 'post', prefs), el('a', { href: '/me' }, 'change that ›')));
@@ -1229,20 +1269,106 @@ const feedHrefFor = (slug) => {
 // actually lives in, and the envelope already paid for the author + excerpt. A
 // repost says who repeated it, because the row's byline is the ORIGINAL
 // author's and without this line the repeat reads as their fresh post.
-function kindContext(p) {
-  if (p.itemKind === 'reply' && p.replyTo?.uri) {
+// In a topic (`under` is the post it stands beneath, null for the topic's own) what it
+// answers is said only when that is not right above, and a repost says it as well.
+function kindContext(p, under) {
+  const inTopic = under !== undefined;
+  const answers = p.replyTo?.uri && p.replyTo.uri !== under && (inTopic || p.itemKind === 'reply') ? answersLine(p) : null;
+  const reposted = p.itemKind !== 'repost' ? null
+    : el('div', { class: 'xs muted repost-context', 'data-repost-context': '1' },
+      `⟳ reposted by ${p.repostBy ? '@' + p.repostBy : '[unknown]'}`);
+  return answers && reposted ? el('div', {}, reposted, answers) : answers ?? reposted;
+}
+function answersLine(p) {
     const who = p.replyTo.author ? `@${p.replyTo.author}` : 'the conversation';
     const cut = p.replyTo.excerpt.length > 90 ? p.replyTo.excerpt.slice(0, 90) + '…' : p.replyTo.excerpt;
     return el('div', { class: 'xs reply-context', 'data-reply-context': p.replyTo.uri },
       '↩ replying to ',
       el('a', { href: `/p?uri=${encodeURIComponent(p.replyTo.uri)}` },
         cut ? `${who}: “${cut}”` : who));
-  }
-  if (p.itemKind === 'repost') {
-    return el('div', { class: 'xs muted repost-context', 'data-repost-context': '1' },
-      `⟳ reposted by ${p.repostBy ? '@' + p.repostBy : '[unknown]'}`);
-  }
-  return null;
+}
+
+// ---- Forum: topics (plan 2026-12-23-plan-formats-and-types) ----
+//
+// The post people are talking about, then what was said about it, then the way to more.
+function topicNode({ post, responses }, view) {
+  const said = (p, depth, under) => {
+    const row = lensRow(p, 'compact', { under });
+    row.classList.add('said');
+    row.style.setProperty('--depth', Math.min(depth, 2)); // a phone has room for three levels
+    return row;
+  };
+  return el('article', { class: 'topic', 'data-topic': post.id }, lensRow(post, view, { under: null }),
+    el('div', { class: 'topic-said' }, ...responses.map((r) => said(r.post, r.depth, r.under)),
+      topicReplies(post, responses.map((r) => r.post), (p) => said(p, 0, post.id))));
+}
+
+// What the reader opened under a topic, by the topic's uri, for as long as the page lives
+// and the rules it was read under hold. { rules, state, posts, why, paint }
+const openedReplies = new Map();
+// Joined and not encoded: a ring can be thousands of accounts, and every topic asks.
+const repliesRules = () => `${session?.did ?? ''} ${!!lens.posture().ring?.opensThreads} ${filteredBy('thread')}`;
+// A board brings few replies with it (2 topics in 197 on Discover, 2026-12-23), so they are
+// asked for one topic at a time, when the reader asks (owner, 2026-12-23).
+function topicReplies(post, held, said) {
+  const host = el('div', {});
+  const rules = repliesRules();
+  const onBoard = new Set(held.map((p) => p.id));
+  const count = post.commentCount;
+  const thread = () => el('a', { class: 'topic-more', href: `/p?uri=${encodeURIComponent(post.id)}` }, count === 1 ? 'Open the thread ›' : `See all ${plural(count, 'reply', 'replies')} ›`);
+  const button = (words, busy = false) => {
+    const b = el('button', { type: 'button', class: 'topic-more', 'data-topic-replies': '1', ...(busy ? { 'aria-disabled': 'true' } : {}) }, words);
+    if (!busy) b.addEventListener('click', ask);
+    return b;
+  };
+  const drawn = () => {
+    const rec = openedReplies.get(post.id);
+    if (rec?.rules !== rules) {
+      if (!count) return [];
+      if (held.filter((p) => p.replyTo?.uri === post.id).length >= count) return [thread()];
+      return [button(count === 1 ? 'Show 1 reply' : `Show top replies · ${fmtScore(count)}`)];
+    }
+    rec.paint = paint;
+    if (rec.state === 'busy') return [button('Loading…', true)];
+    if (rec.state === 'gone') return [el('p', { class: 'topic-why', role: 'status' }, 'This post has been deleted.')];
+    if (rec.state === 'failed') return [el('p', { class: 'topic-why', role: 'alert' }, `Could not load the replies. ${rec.why}`), button('Try again')];
+    const fresh = rec.posts.filter((p) => !onBoard.has(p.id) && !isGone(p.id));
+    return [...(fresh.length ? fresh.map(said) : [el('p', { class: 'topic-why', role: 'status' }, 'No other replies to show here.')]), thread()];
+  };
+  const paint = () => {
+    const focused = host.contains(document.activeElement);
+    host.replaceChildren(...drawn());
+    if (focused) host.querySelector('.topic-more')?.focus({ preventScroll: true });
+  };
+  const ask = () => {
+    const rec = { rules, state: 'busy', posts: [], why: '', paint };
+    openedReplies.set(post.id, rec);
+    paint();
+    lens.topReplies(post.id, { except: [...onBoard] })
+      .then((posts) => Object.assign(rec, { state: 'open', posts }), (e) => {
+        if (!e.gone) console.warn('forage: replies refused', e);
+        Object.assign(rec, e.gone ? { state: 'gone' } : { state: 'failed', why: e.message });
+      })
+      .then(() => rec.paint()); // whichever drawing of this topic is on the page by now
+  };
+  paint();
+  return host;
+}
+
+// Forum was a row for every post until 2026-12-23. Said once on a device (owner, 2026-12-22).
+const NOTE_KEY = 'forage.note.topics';
+let noteRead = false;
+function topicsNote() {
+  try { noteRead ||= localStorage.getItem(NOTE_KEY) === '1'; } catch { /* private mode: until this page goes */ }
+  if (noteRead) return [];
+  const node = el('div', { class: 'topics-note', 'data-topics-note': '1' },
+    el('span', {}, 'Forum now groups posts into topics. The old layout is Chirp.'),
+    el('button', { type: 'button', class: 'btn sm', onclick: () => {
+      noteRead = true;
+      try { localStorage.setItem(NOTE_KEY, '1'); } catch { /* private mode */ }
+      node.remove();
+    } }, 'Dismiss'));
+  return [node];
 }
 
 // Gram's screen for a post with no picture or video of its own: its words, large, and
@@ -1274,7 +1400,7 @@ function gramNote(p) {
 
 // `inGram` is the reel's row (js/ui/reel.js), laid over a frame that already IS the media,
 // or the words: it does not say either a second time.
-const lensRow = (p, view = 'card', { inGram = false } = {}) => {
+const lensRow = (p, view = 'card', { inGram = false, under } = {}) => {
   // feed-row v1 (2026-08-30): the picture shows in BOTH densities. Compact
   // tightens the row — padding, byline, no body preview, no tag chips — but
   // does not take the post's content out of it. The owner's phone runs the
@@ -1289,7 +1415,8 @@ const lensRow = (p, view = 'card', { inGram = false } = {}) => {
   // post is entirely about never appeared at all. Same rule as feed-row v1's
   // picture: it shows in BOTH densities, because compact tightens a row without
   // taking the post's content out of it, and a quote's content is the quote.
-  const showsQuote = !inGram && !!p.quoted && !p.maskedRemoved;
+  // Not under the post it quotes: a topic has that right above.
+  const showsQuote = !inGram && !!p.quoted && !p.maskedRemoved && p.quoted.uri !== under;
   const threadPath = `/p?uri=${encodeURIComponent(p.id)}`;
   // v13 (E, H): a post's words are TEXT — faceted, so its #tags, links and
   // mentions are live in place (owner: "I don't love how we extract every
@@ -1325,7 +1452,7 @@ const lensRow = (p, view = 'card', { inGram = false } = {}) => {
       // place rather than the whole feed refetching around it
       if (!leaveBoard(row.id)) rerender();
     } }), // 4b
-    aboveNode: kindContext(p),
+    aboveNode: kindContext(p, under),
     // 3i: never duplicate the text. Card mode carries the media or the link card;
     // compact is dense (the picture stays — feed-row v1). No chip row (v13).
     bodyNode: showsMedia || showsQuote
@@ -2426,13 +2553,19 @@ function lensMenuGroups(p, { kind, onDeleted }) {
   // the whole board under the sheet and lost the reader's place in the stream
   // (owner, from the phone, 2026-09-16); Mute thread below never had it.
   first.push({ label: p.saved ? 'Unsave' : 'Save', icon: '☆', onSelect: async () => {
-    try { await lens.bookmark(p.id, p.cid, !p.saved); p.saved = !p.saved; toast(p.saved ? 'Saved.' : 'Removed from saved.', 'ok'); }
+    const on = !p.saved;
+    try {
+      await learnState(p);
+      if (p.saved !== on) await lens.bookmark(p.id, p.cid, on);
+      p.saved = on; acted(p); toast(on ? 'Saved.' : 'Removed from saved.', 'ok');
+    }
     catch (e) { console.warn('forage: bookmark refused', e); toast(e.message, 'err'); }
   } });
   const rootUri = kind === 'comment' ? (p.postId || p.id) : p.id;
   const thread = [
     { label: p.threadMute ? 'Unmute thread' : 'Mute thread', icon: '🔕', onSelect: async () => {
-      try { await lens.muteThread(rootUri, !p.threadMute); p.threadMute = !p.threadMute; toast(p.threadMute ? 'Thread muted — no notifications from it.' : 'Thread unmuted.', 'ok'); }
+      const on = !p.threadMute;
+      try { await learnState(p); await lens.muteThread(rootUri, on); p.threadMute = on; acted(p); toast(p.threadMute ? 'Thread muted — no notifications from it.' : 'Thread unmuted.', 'ok'); }
       catch (e) { console.warn('forage: mute thread refused', e); toast(e.message, 'err'); }
     } },
     { label: 'Mute words & tags', icon: '⛉', onSelect: () => muteWordSheet() },
@@ -2495,8 +2628,12 @@ const QUOTE_GONE_WORDS = {
   notFound: 'the quoted post has been deleted',
   blocked: 'the quoted post is from someone you have blocked, or who has blocked you',
   detached: 'its author detached the quoted post from this quote',
+  hidden: 'the quoted post is hidden by your settings',
 };
-function quotedContext(quoted) {
+function quotedContext(card) {
+  // hidden or deleted since the board was read
+  const gone = deletedUris.has(card.uri) ? 'notFound' : hiddenUris.has(card.uri) ? 'hidden' : null;
+  const quoted = gone ? { uri: card.uri, unavailable: gone } : card;
   if (quoted.unavailable) {
     return el('div', { class: 'card quoted', style: 'margin-top:6px', 'data-quoted': quoted.unavailable },
       el('div', { class: 'xs muted' }, '❝ ', QUOTE_GONE_WORDS[quoted.unavailable] || 'the quoted post is unavailable'));

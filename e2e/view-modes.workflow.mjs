@@ -60,7 +60,7 @@ export async function run() {
   }
   await guest.page.setViewportSize({ width: 1280, height: 900 });
   assert.equal(await guest.page.locator('nav.nav [data-view-pill], nav.nav [data-view-select]').count(), 0, 'and not in the nav');
-  assert.deepEqual(await sel.evaluate((s) => [...s.options].map((o) => o.textContent)), ['Forum', 'Gram']);
+  assert.deepEqual(await sel.evaluate((s) => [...s.options].map((o) => o.textContent)), ['Forum', 'Chirp', 'Gram']);
   assert.equal(await sel.evaluate((s) => s.disabled), false, 'guest: live');
   // choosing Gram repaints the board as a reel, no navigation
   await sel.selectOption('gram');

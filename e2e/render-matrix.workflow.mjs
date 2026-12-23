@@ -43,6 +43,7 @@
 // post's video, and a check that counted `.stage` would have passed all along.
 import assert from 'node:assert/strict';
 import { scenario } from './harness/scenario.mjs';
+import { inMode } from './harness/mock-reel.mjs';
 
 const T = '2026-09-01T10:00:00Z';
 const DID = 'did:plc:aa';
@@ -324,7 +325,8 @@ const HEAD = '.card:has(.head-byline)';
 const replyOf = (key) => `.comment[data-node-id$="/${key}"]`;
 
 export async function run() {
-  const s = await scenario('first-visit', { mode: 'bluesky', responses: RESPONSES });
+  // A claim about rows, so in Chirp, where a post is a row (Forum: topics.workflow.mjs)
+  const s = await scenario('first-visit', { mode: 'bluesky', initScripts: [inMode('chirp')], responses: RESPONSES });
   try {
     const { page } = s;
     // no picture ever decodes: the shapes are about STRUCTURE, and a fenced

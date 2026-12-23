@@ -9,7 +9,7 @@
 import assert from 'node:assert/strict';
 import { scenario } from './harness/scenario.mjs';
 import { RESPONSES as MIX, FAKE_SIGNED_IN } from './harness/mock-mix.mjs';
-import { RESPONSES, FEED, BOARD_PATH, CLIP_URIS, GRAM_URIS } from './harness/mock-reel.mjs';
+import { inMode, RESPONSES, FEED, BOARD_PATH, CLIP_URIS, GRAM_URIS } from './harness/mock-reel.mjs';
 
 const AT = '2026-08-26T10:00:00Z';
 const post = (id, video) => ({ post: { uri: `at://did:plc:t/app.bsky.feed.post/${id}`, cid: `c-${id}`, author: { did: 'did:plc:t', handle: 't.test' },
@@ -22,8 +22,8 @@ const same = (a, b, why) => assert.deepEqual([...a].sort(), [...b].sort(), why);
 const pick = (p, type) => p.locator('[data-type-select]').selectOption(type);
 const said = async (p) => (await p.locator('[data-type-few]').count() ? p.locator('[data-type-few]').textContent() : null);
 const asks = (p, what) => p.evaluate((w) => window.__shimHits.filter((h) => h.url.includes(w)).length, what);
-const open = async (responses, path, fn) => {
-  const s = await scenario('first-visit', { mode: 'bluesky', initScripts: [FAKE_SIGNED_IN], responses });
+const open = async (responses, path, fn, scripts = []) => {
+  const s = await scenario('first-visit', { mode: 'bluesky', initScripts: [FAKE_SIGNED_IN, ...scripts], responses });
   try { await s.page.setViewportSize({ width: 390, height: 844 }); await s.page.goto(s.origin + path);
     await s.page.waitForSelector('.postrow', { timeout: 15000 }); await s.page.waitForTimeout(400); await fn(s.page, s); } finally { await s.close(); }
 };
@@ -50,7 +50,7 @@ export async function run() {
     assert.equal(await said(p), null);
     const line = await p.evaluate(() => ['[data-sort]', '[data-type-select]', '.refresh'].map((q) => Math.round(document.querySelector(`.sortbar ${q}`).getBoundingClientRect().top)));
     assert.equal(new Set(line).size, 1, `sort, type and refresh share the first line at phone width: ${line}`);
-  });
+  }, [inMode('chirp')]); // a row for every post; Forum types a topic (topics.workflow.mjs)
 
   // 30 videos a page: one tap is 25 videos, whatever text stands between them
   const deep = { 'cursor=p2z': page('b', { videos: 10, texts: 20 }, 'p3z'), 'cursor=p3z': page('c', { videos: 30, texts: 5 }, 'p4z'), 'cursor=p4z': page('d', { videos: 30 }), ...RESPONSES };

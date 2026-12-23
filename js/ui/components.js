@@ -100,8 +100,11 @@ export function vote(subjectType, id, data, canVote, { onVote = null, onGuest = 
     // gesture and before the await, or Chrome ignores it
     if (next === 1) haptics.buzz();
     try {
-      if (onVote) await onVote(next, prevVote);
-      else await actions.setVote(subjectType, id, next);
+      if (onVote) {
+        // the lens says how it stands: a post liked elsewhere was liked already
+        const stands = await onVote(next, prevVote);
+        if (stands) { myVote = stands.myVote; score = stands.likes; paint(); }
+      } else await actions.setVote(subjectType, id, next);
       // store notify triggers a full re-render with the truth
     } catch (e) {
       myVote = prevVote; score = prevScore; paint(); // revert to the ORIGINAL, not one off

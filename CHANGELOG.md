@@ -8,6 +8,14 @@ below are the landings of that month, and everything earlier is in `git log`.
 
 ## 2026-12
 
+- 2026-12-23 **Forum shows topics.** A post that quotes another now stands under the post it
+  quotes, and a reply under what it answers, so the thing people are talking about comes first and is
+  said once. *Show top replies* opens a topic's three best-liked replies in place, and *See all* opens
+  the thread. **Chirp** is the layout Forum had: a row for every post. A line in Forum says so once,
+  until you dismiss it. New sorts a topic by the last thing said about it; Hot and Top rank its own
+  post. With a type chosen, a topic stays when its own post is of that type. A quoted post you
+  already liked shows it. When you muted or blocked someone, or hid their post, a quote of them now
+  says the post is hidden instead of showing their words, in every view.
 - 2026-12-23 **You can add a hashtag to a mix from the mix's own page.** Open a mix's *Tune*
   page, type a hashtag under *Hashtags* and press *Add*: it is switched on in that mix, with
   its *Less · Normal · More* ready to set. Before, you had to join the hashtag somewhere else
