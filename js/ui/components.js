@@ -276,7 +276,7 @@ export function providerMark(provider, label) {
 
 // ---------- post row (feed) ----------
 export function postRow(p, viewerCanVote, opts = {}) {
-  const link = `/f/${p.feedSlug}/p/${p.id}`;
+  const link = opts.href ?? `/f/${p.feedSlug}/p/${p.id}`; // the lens's threads live at /p?uri=
   const titleLink = p.format === 'link' && p.url
     ? el('a', { href: p.url, target: '_blank', rel: 'noopener noreferrer' }, p.title)
     : el('a', { href: link }, p.title);
