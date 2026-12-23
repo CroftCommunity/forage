@@ -147,7 +147,9 @@ export async function run() {
   } finally { await s.close(); }
 
   // a guest: `/` is Trending once it is known that nobody is signed in, and a board is timed
-  const guest = await scenario('first-visit', { mode: 'bluesky', responses: RESPONSES });
+  // (its feed is slow, so nothing redraws the board after the posts land)
+  const SLOW = "{ const f = window.fetch; window.fetch = async (u, i) => { if (String(u?.url ?? u).includes('getFeed?')) await new Promise((r) => setTimeout(r, 1200)); return f(u, i); }; }";
+  const guest = await scenario('first-visit', { mode: 'bluesky', initScripts: [SLOW], responses: RESPONSES });
   try {
     const { page } = guest;
     await page.goto(`${guest.origin}/`);
@@ -157,6 +159,7 @@ export async function run() {
     await until(page, 'page_board');
     const all = await counted(page);
     assert.equal(Object.values(only(all, 'time_board')).reduce((a, b) => a + b, 0), 1, JSON.stringify(all));
+    assert.ok(!all.time_board__le_250 && !all.time_board__le_500 && !all.time_board__le_1000, `timed to the posts, not to the empty frame: ${JSON.stringify(all)}`);
   } finally { await guest.close(); }
 
   // a reader coming back to `/` is moved to their own board, and never looks like a Trending visit

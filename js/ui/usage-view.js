@@ -26,7 +26,7 @@ export function usageView() {
     classes: { section: 'card', button: 'btn', primaryButton: 'btn primary', note: 'muted' },
   });
   const main = el('div', { 'data-usage': '1' },
-    el('div', { class: 'card' }, el('h1', { style: 'margin-top:0' }, 'Usage data'), el('p', {}, INTRODUCTION), el('p', {}, RECEIVER_SCOPE)),
+    el('div', { class: 'card tally-section' }, el('h1', { style: 'margin-top:0' }, 'Usage data'), el('p', {}, INTRODUCTION), el('p', {}, RECEIVER_SCOPE)),
     panel.element);
   main._cleanup = onChange(() => panel.redraw()); // this visit is counted after the page is drawn
   return { main, side: null };
