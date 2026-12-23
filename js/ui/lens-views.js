@@ -2233,12 +2233,16 @@ export function lensMixesView() {
   const main = el('div', {},
     el('h1', {}, 'Your mixes'),
     el('p', { class: 'muted small' },
-      'A mix is one board dealt from several of your subscriptions — the accounts you follow, feeds and hashtags — a few from each in turn. Home holds everything you subscribed to; a mix you make starts empty and takes what you pick. Each row has a switch and a weight: Less, Normal or More of that source, under every sort but New. A mix saved to your PDS follows you to every Forage you sign into and is readable by anyone, like your follows; one kept local stays on this device.'),
+      'A mix is one board dealt from several of your subscriptions — the accounts you follow, feeds and hashtags — a few from each in turn. Home holds everything you subscribed to; a mix you make starts empty and takes what you pick. You can add a hashtag by name while tuning a mix. Each row has a switch and a weight: Less, Normal or More of that source, under every sort but New. A mix saved to your PDS follows you to every Forage you sign into and is readable by anyone, like your follows; one kept local stays on this device.'),
     list, form);
   return { main, side: el('div', { class: 'side' }, ...lensRail()) };
 }
 
+// The row a reader has just added, so the repaint can put them on its weight.
+let justAddedRow = null;
+
 // /mixes/<slug> — one row per subscription: a switch and a three-notch weight.
+// Hashtags can also be added here by name (mixesPds.addHashtag).
 // Pages, not modals; every control at the 44px floor (.switch, .ringseg).
 export function lensMixEditView(params) {
   const slug = decodeURIComponent(params.slug || '');
@@ -2309,6 +2313,26 @@ export function lensMixEditView(params) {
       el('div', { class: 'mixrow-name' }, name, gone),
       el('div', { class: 'mixrow-controls' }, sw, row.subscribed ? weightDial(row) : remove));
   };
+  // Add a hashtag without leaving the mix. Joining it is the consequence worth
+  // saying beside the field: it reaches the sidebar and Home, not this mix alone.
+  const tagBox = el('input', { type: 'text', placeholder: '#gardening', 'aria-label': 'Hashtag to add to this mix',
+    autocapitalize: 'none', autocomplete: 'off', spellcheck: 'false', enterkeyhint: 'done' });
+  const tagAdd = el('button', { class: 'btn', type: 'submit' }, 'Add');
+  const tagForm = el('form', { 'data-mix-add-tag': '1', class: 'mixadd' },
+    el('div', { class: 'mixadd-line' }, tagBox, tagAdd),
+    el('div', { class: 'xs muted' }, meta.home
+      ? 'Adding a hashtag joins it, so it also appears in your sidebar.'
+      : 'Adding a hashtag joins it, so it also appears in your sidebar and in Home.'));
+  tagForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (tagAdd.disabled) return;
+    tagAdd.disabled = true;
+    mixesPds.addHashtag(lens, did, slug, tagBox.value).then(({ id, tag, added }) => {
+      toast(added ? `#${tag} is in ${meta.name}` : `#${tag} is already in ${meta.name}`);
+      justAddedRow = { slug, id };
+      rerenderNow();
+    }).catch((err) => { tagAdd.disabled = false; toast(err.message, 'err'); });
+  });
   const KINDS = [['timeline', 'Following'], ['feed', 'Feeds'], ['list', 'Lists'], ['hashtag', 'Hashtags']];
   const nameBox = el('input', { type: 'text', value: meta.name, 'aria-label': 'Mix name', maxlength: '60' });
   const save = el('button', { class: 'btn sm', type: 'button' }, 'Rename');
@@ -2344,7 +2368,8 @@ export function lensMixEditView(params) {
     const m = mixesPds.effectiveMix(did, slug, subs);
     const groups = KINDS.map(([kind, label]) => {
       const rs = m.rows.filter((r) => r.kind === kind && r.subscribed);
-      return rs.length ? el('div', {}, el('h3', { style: 'font-size:var(--t-md);margin:12px 0 2px' }, label), ...rs.map(rowEl)) : null;
+      const add = kind === 'hashtag' ? tagForm : null; // drawn even with no hashtag joined yet
+      return rs.length || add ? el('div', {}, el('h3', { style: 'font-size:var(--t-md);margin:12px 0 2px' }, label), ...rs.map(rowEl), add) : null;
     }).filter(Boolean);
     const orphans = m.rows.filter((r) => !r.subscribed);
     main.replaceChildren(
@@ -2363,6 +2388,13 @@ export function lensMixEditView(params) {
           el('span', { class: 'xs muted' }, m.published
             ? 'This mix lives in your account: every Forage you sign into sees it, and so can anyone who reads your repo.'
             : 'This mix lives on this device. Save it to your account and it follows you.'))));
+    // straight to the new row's weight: adding and tuning are one errand
+    if (justAddedRow?.slug === slug) {
+      const added = [...main.querySelectorAll('[data-mix-row]')].find((n) => n.dataset.mixRow === justAddedRow.id);
+      justAddedRow = null;
+      added?.scrollIntoView({ block: 'center' });
+      added?.querySelector('input[type="radio"]:checked')?.focus({ preventScroll: true });
+    }
   }).catch((e) => main.replaceChildren(emptyState('Could not read your subscriptions', e.message)));
   return { main, side: el('div', { class: 'side' }, ...lensRail()) };
 }

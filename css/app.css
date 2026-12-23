@@ -589,6 +589,13 @@ dialog.menu::backdrop { background: transparent; }
    switch carries `.switch-state`: "Off" is wider than "On", and without the
    2em floor the dial beside it sat a few px left on the rows that were off. */
 .mixrow-controls { flex: 0 0 auto; margin-left: auto; display: flex; align-items: center; gap: var(--s2); }
+/* Add a hashtag, under the hashtag rows: the field takes the line, the button
+   keeps its size. */
+.mixadd { padding: var(--s2) 0; }
+.mixadd-line { display: flex; align-items: center; gap: var(--s2); margin-bottom: var(--s1); }
+.mixadd-line input { flex: 1 1 0; min-width: 0; max-width: 24em; }
+.mixadd-line .btn { flex: 0 0 auto; }
+@media (max-width: 480px) { .mixadd-line input { min-height: 44px; } }
 .tabs { background: var(--nav-fill); display: flex; gap: var(--s1); border-bottom: 1px solid var(--border); margin-bottom: var(--s3); flex-wrap: wrap; }
 .tab { padding: 6px 12px; cursor: pointer; color: var(--muted); border-bottom: 2px solid transparent; font-size: var(--t-sm); background: none; border-top: 0; border-left: 0; border-right: 0; }
 .tab.active { color: var(--brand); border-bottom-color: var(--brand); font-weight: 600; }

@@ -74,5 +74,7 @@ export const FAKE_SIGNED_IN = `(() => {
     async signIn() {}, async signOut() {},
     fetch(p, i) { return session.fetchHandler(p, i); },
   };
-  try { localStorage.setItem('forage.tagsubs', JSON.stringify([{ tag: '${TAG}', createdAt: '2026-09-01T00:00:00Z' }])); } catch {}
+  // seeded once: an init script runs on every load, and a hashtag added in a
+  // journey has to survive the next one
+  try { if (localStorage.getItem('forage.tagsubs') === null) localStorage.setItem('forage.tagsubs', JSON.stringify([{ tag: '${TAG}', createdAt: '2026-09-01T00:00:00Z' }])); } catch {}
 })();`;

@@ -10,9 +10,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   PDS_CACHE_KEY, cachedPublished, refreshPublished, publishMix, unpublishMix,
-  setPublishedRow, renamePublished, effectiveMixes, effectiveMix, effectiveEnabledRows,
+  setPublishedRow, renamePublished, effectiveMixes, effectiveMix, effectiveEnabledRows, addHashtag,
 } from '../js/mixes-pds.js';
 import { HOME, createMix, setRow, mixes, mix, subscriptions, MIXES_KEY } from '../js/mixes.js';
+import { tagSubs, unsubscribeTag } from '../js/tagsubs.js';
+import { effectiveTags, PDS_CACHE_KEY as TAG_CACHE_KEY } from '../js/tagsubs-pds.js';
 
 async function withStorage(seed, fn) {
   const store = { ...seed };
@@ -205,5 +207,74 @@ test('signed out: the effective list is the device alone', async () => {
     assert.deepEqual(effectiveMixes(null).map((m) => m.slug), [HOME, 'sunday']);
     assert.equal(PDS_CACHE_KEY, 'forage.mixes.pds');
     assert.equal(MIXES_KEY, 'forage.mixes');
+  });
+});
+
+// ---- adding a hashtag from the mix's own page ----
+
+const subsNow = () => subscriptions({ tags: effectiveTags(ME) });
+
+test('adding a hashtag joins it and switches it on in that mix, ready to be weighted', async () => {
+  await withStorage({}, async () => {
+    const slug = createMix('Weekend');
+    const other = createMix('Other');
+    const r = await addHashtag(fakeLens(), ME, slug, ' #Gardening ');
+    assert.deepEqual(r, { id: 'hashtag:gardening', tag: 'gardening', added: true });
+    assert.deepEqual(tagSubs().map((t) => t.tag), ['gardening']);
+    setRow(slug, r.id, { weight: 2 });
+    assert.deepEqual(effectiveEnabledRows(ME, slug, subsNow()).map((x) => [x.id, x.weight]), [['hashtag:gardening', 2]]);
+    assert.deepEqual(effectiveEnabledRows(ME, other, subsNow()), [], 'another custom mix does not take it');
+    assert.equal((await addHashtag(fakeLens(), ME, slug, 'gardening')).added, false);
+    assert.equal(effectiveEnabledRows(ME, slug, subsNow())[0].weight, 2, 'adding it again keeps the weight');
+  });
+});
+
+test('Home takes a new hashtag without storing a row, and one switched off comes back at its weight', async () => {
+  await withStorage({}, async () => {
+    await addHashtag(fakeLens(), ME, HOME, 'gardening');
+    assert.deepEqual(mix(HOME, subsNow()).rows.map((r) => [r.id, r.on, r.weight]), [['hashtag:gardening', true, 1]]);
+    assert.equal(mix(HOME, []).rows.length, 0, 'Home keeps overrides only');
+    setRow(HOME, 'hashtag:gardening', { on: false, weight: 0.5 });
+    assert.equal((await addHashtag(fakeLens(), ME, HOME, 'gardening')).added, true);
+    assert.deepEqual(effectiveEnabledRows(ME, HOME, subsNow()).map((r) => r.weight), [0.5]);
+  });
+});
+
+test('a hashtag the reader had dropped comes back into the mix; one kept in the repo is not joined twice', async () => {
+  await withStorage({}, async (store) => {
+    const slug = createMix('Weekend');
+    await addHashtag(fakeLens(), ME, slug, 'gardening');
+    unsubscribeTag('gardening');
+    assert.equal(effectiveEnabledRows(ME, slug, subsNow()).length, 0);
+    assert.equal((await addHashtag(fakeLens(), ME, slug, 'gardening')).added, true);
+    assert.equal(effectiveEnabledRows(ME, slug, subsNow()).length, 1);
+
+    store[TAG_CACHE_KEY] = JSON.stringify({ did: ME, fetchedAt: null, records: [{ rkey: 'r1', tag: 'birds', createdAt: '2026-09-01T00:00:00.000Z' }] });
+    await addHashtag(fakeLens(), ME, slug, 'birds');
+    assert.deepEqual(tagSubs().map((t) => t.tag), ['gardening'], 'the published half already holds birds');
+    assert.equal(effectiveEnabledRows(ME, slug, subsNow()).length, 2);
+  });
+});
+
+test('a published mix takes the hashtag into its record, and a refused write joins nothing', async () => {
+  await withStorage({}, async () => {
+    const lens = fakeLens({ repo: { weekend: record() } });
+    await refreshPublished(lens, ME);
+    await addHashtag(lens, ME, 'weekend', 'gardening');
+    assert.deepEqual(lens.repo.weekend.rows.at(-1), { kind: 'hashtag', tag: 'gardening', on: true, weight: 'normal' });
+    const refusing = fakeLens({ repo: { weekend: record() }, failWrite: true });
+    await assert.rejects(addHashtag(refusing, ME, 'weekend', 'birds'), /write refused/);
+    assert.deepEqual(tagSubs().map((t) => t.tag), ['gardening']);
+  });
+});
+
+test('what is not one hashtag is refused with words, and nothing is stored', async () => {
+  await withStorage({}, async () => {
+    const slug = createMix('Weekend');
+    for (const bad of ['', ' # ', 'two words', '#a#b', 'x'.repeat(641)]) {
+      await assert.rejects(addHashtag(fakeLens(), ME, slug, bad), /hashtag/, JSON.stringify(bad.slice(0, 12)));
+    }
+    assert.deepEqual(tagSubs(), []);
+    assert.deepEqual(mix(slug, []).rows, []);
   });
 });

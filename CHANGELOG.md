@@ -16,6 +16,10 @@ below are the landings of that month, and everything earlier is in `git log`.
   post. With a type chosen, a topic stays when its own post is of that type. A quoted post you
   already liked shows it. When you muted or blocked someone, or hid their post, a quote of them now
   says the post is hidden instead of showing their words, in every view.
+- 2026-12-23 **You can add a hashtag to a mix from the mix's own page.** Open a mix's *Tune*
+  page, type a hashtag under *Hashtags* and press *Add*: it is switched on in that mix, with
+  its *Less · Normal · More* ready to set. Before, you had to join the hashtag somewhere else
+  first. Adding one joins it, so it also appears in your sidebar and in Home.
 - 2026-12-23 **Show only text, photos or videos, on any board; and a new Gram.** A control
   beside the sort picks the type, in either view, for this visit. A GIF counts as video and a link
   as text. *More* counts posts of the type, and a short board says how many it found. **Gram** is

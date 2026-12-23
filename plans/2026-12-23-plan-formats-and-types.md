@@ -434,6 +434,12 @@ Chirp was chosen (`TODO.md` § Small, another repo's deploy first). Plan 3, the 
 - A phone rule written for rows directly in a card missed rows in a topic: known kind of risk; the
   journey the plan named caught it.
 
+**Landing, 2026-12-23.** Main moved during CI (#111, a hashtag by name in a mix, which took v99), so this is
+`forage-v100`. Three test faults were found on the way, none in the site: the skin sweep ran four browsers
+at once and one page stalled on the CI runner (cause not proven, back to three); `mock-refresh` pressed a
+row that was off the screen, so on a busy machine the place it came back to was the top, on main as
+often as here; `mock-thread` measured a button between two redraws.
+
 ## Next pass
 
 Execution. Plan: this file. Worktree: `/Users/cpettet/git/chasemp/CroftC/worktrees/video-review/forage`.
