@@ -1,0 +1,149 @@
+{
+  "capturedAt": "2026-12-23",
+  "files": [
+    {
+      "file": "fmt-forum.phone.proposed.png",
+      "route": "fmt-forum",
+      "viewport": "phone",
+      "width": 390,
+      "height": 844,
+      "baseline": "forage@7f3a0eb",
+      "population": "lens:mock-topics"
+    },
+    {
+      "file": "fmt-forum-mid.phone.proposed.png",
+      "route": "fmt-forum-mid",
+      "viewport": "phone",
+      "width": 390,
+      "height": 844,
+      "baseline": "forage@7f3a0eb",
+      "population": "lens:mock-topics"
+    },
+    {
+      "file": "fmt-forum-mid.desktop.proposed.png",
+      "route": "fmt-forum-mid",
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 900,
+      "baseline": "forage@7f3a0eb",
+      "population": "lens:mock-topics"
+    },
+    {
+      "file": "fmt-forum-tap.phone.proposed.png",
+      "route": "fmt-forum-tap",
+      "viewport": "phone",
+      "width": 390,
+      "height": 844,
+      "baseline": "forage@7f3a0eb",
+      "population": "lens:mock-topics"
+    },
+    {
+      "file": "fmt-forum-tap.desktop.proposed.png",
+      "route": "fmt-forum-tap",
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 900,
+      "baseline": "forage@7f3a0eb",
+      "population": "lens:mock-topics"
+    },
+    {
+      "file": "fmt-chirp.phone.proposed.png",
+      "route": "fmt-chirp",
+      "viewport": "phone",
+      "width": 390,
+      "height": 844,
+      "baseline": "forage@7f3a0eb",
+      "population": "lens:mock-topics"
+    },
+    {
+      "file": "fmt-type-video.phone.proposed.png",
+      "route": "fmt-type-video",
+      "viewport": "phone",
+      "width": 390,
+      "height": 844,
+      "baseline": "forage@7f3a0eb",
+      "population": "lens:mock-topics"
+    },
+    {
+      "file": "fmt-gram-photo.phone.proposed.png",
+      "route": "fmt-gram-photo",
+      "viewport": "phone",
+      "width": 390,
+      "height": 844,
+      "baseline": "forage@7f3a0eb",
+      "population": "lens:mock-topics"
+    },
+    {
+      "file": "fmt-gram-photo.desktop.proposed.png",
+      "route": "fmt-gram-photo",
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 900,
+      "baseline": "forage@7f3a0eb",
+      "population": "lens:mock-topics"
+    },
+    {
+      "file": "fmt-gram-video.phone.proposed.png",
+      "route": "fmt-gram-video",
+      "viewport": "phone",
+      "width": 390,
+      "height": 844,
+      "baseline": "forage@7f3a0eb",
+      "population": "lens:mock-topics"
+    },
+    {
+      "file": "fmt-gram-words.phone.proposed.png",
+      "route": "fmt-gram-words",
+      "viewport": "phone",
+      "width": 390,
+      "height": 844,
+      "baseline": "forage@7f3a0eb",
+      "population": "lens:mock-topics"
+    },
+    {
+      "file": "fmt-gram-link.phone.proposed.png",
+      "route": "fmt-gram-link",
+      "viewport": "phone",
+      "width": 390,
+      "height": 844,
+      "baseline": "forage@7f3a0eb",
+      "population": "lens:mock-topics"
+    },
+    {
+      "file": "fmt-forum.phone.current.png",
+      "route": "fmt-forum",
+      "viewport": "phone",
+      "width": 390,
+      "height": 844,
+      "baseline": "forage@4767dbd",
+      "population": "lens:mock-topics"
+    },
+    {
+      "file": "fmt-forum-tap.phone.current.png",
+      "route": "fmt-forum-tap",
+      "viewport": "phone",
+      "width": 390,
+      "height": 844,
+      "baseline": "forage@4767dbd",
+      "population": "lens:mock-topics"
+    },
+    {
+      "file": "fmt-gram-photo.phone.current.png",
+      "route": "fmt-gram-photo",
+      "viewport": "phone",
+      "width": 390,
+      "height": 844,
+      "baseline": "forage@4767dbd",
+      "population": "lens:mock-topics"
+    },
+    {
+      "file": "fmt-gram-photo.desktop.current.png",
+      "route": "fmt-gram-photo",
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 900,
+      "baseline": "forage@4767dbd",
+      "population": "lens:mock-topics"
+    }
+  ]
+}
