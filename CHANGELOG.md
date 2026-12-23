@@ -8,6 +8,12 @@ below are the landings of that month, and everything earlier is in `git log`.
 
 ## 2026-12
 
+- 2026-12-23 **What you do to a post now sticks, and Gram shows its pictures.** *Hide for me*
+  takes the post off the board (it said so and left it there), and your account page can show
+  hidden posts again. A post you delete stays gone. A like is still there after *More*; before,
+  it was forgotten, and pressing again sent a second one. In Gram, a picture with alt text fills
+  the screen instead of being a black box. In Clip and Gram, the replies button opens the thread
+  on a mix too, and a board with little to show no longer loads page after page by itself.
 - 2026-12-23 **Forage now sends its usage counts**, from the Bluesky view, while sharing is on.
   It is on unless you turn it off, and a choice you already made is kept. *Usage data* shows
   exactly what each report carries, and has the button. What was counted before today is not

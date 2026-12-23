@@ -78,6 +78,17 @@ export function sessionAvatar() { return session ? sessionAvatarUrl : null; }
 const HIDDEN_KEY = 'forage.hidden';
 const hiddenUris = new Set((() => { try { return JSON.parse(localStorage.getItem(HIDDEN_KEY) || '[]'); } catch { return []; } })());
 const persistHidden = () => { try { localStorage.setItem(HIDDEN_KEY, JSON.stringify([...hiddenUris])); } catch { /* private mode */ } };
+// Posts the reader deleted this visit. A board redraws from what it already holds
+// (js/board-cache.js), so a post that is gone is left out as the board is drawn.
+const deletedUris = new Set();
+const isGone = (uri) => hiddenUris.has(uri) || deletedUris.has(uri);
+// Take it off the board that is showing, in place: a rebuild loses the reader's spot.
+// False when it stands on no board, a thread's own post for one.
+function leaveBoard(uri) {
+  const rows = [...document.querySelectorAll(`.postrow[data-uri="${CSS.escape(uri)}"]`)];
+  for (const node of rows) (node.closest('.reel-item') ?? node).remove();
+  return rows.length > 0;
+}
 // The ring-graph source (plan 2026-09-08-plan-beta-pds-walker): composed in main.js — the
 // UI layer imports no substrate but the read-only lens (test/invariants.test.js) — and set
 // here through setGraphSource. Every lens asks it at CALL time, so flipping the beta switch
@@ -490,6 +501,22 @@ function moderationPanel() {
         'Edit on bsky.app ↗')));
 }
 
+// What "Hide for me" put away, and the way back its message promises.
+function hiddenPostsCard() {
+  const n = hiddenUris.size;
+  if (!n) return null;
+  const card = el('div', { class: 'card', 'data-hidden-posts': '1' },
+    el('div', { class: 'row spread' },
+      el('span', { class: 'xs' }, `${n} ${n === 1 ? 'post' : 'posts'} hidden on this device`),
+      el('button', { type: 'button', class: 'btn sm', 'data-unhide': '1', onclick: () => {
+        for (const uri of [...hiddenUris]) lens.hide(uri, false);
+        persistHidden();
+        card.remove();
+        toast('Hidden posts show again.', 'ok');
+      } }, 'Show them again')));
+  return card;
+}
+
 // Guest boards: the probe-verified unauth-200 surface (feed-URI and author
 // sources). Signed in, the list is replaced by the account's saved feeds.
 const CURATED = [
@@ -546,6 +573,10 @@ function lensVote(p) {
       await lens.unlike(p.likeUri);
       p.likeUri = null;
     }
+    // the post is what a repaint draws from: a like kept only by the button was
+    // forgotten on More, and the next press wrote a second one
+    p.likes += next - p.myVote;
+    p.myVote = next;
   };
 }
 // 3f: facet-aware body — links live, mentions link OUT (the lens tenet),
@@ -591,7 +622,7 @@ function verifiedBadge(p) {
 
 // 3i: media in card mode — images as lazy thumbs (fullsize behind a click),
 // video as its thumbnail linking out (playback is bsky.app's job for now).
-function mediaNode(p, { altCaption = false } = {}) {
+function mediaNode(p, { altCaption = altText.shown() } = {}) {
   if (!p.media) return null;
   if (p.media.kind === 'images') {
     // board-cards decision 4: every picture stands on a stage (js/ui/stage.js).
@@ -612,7 +643,7 @@ function mediaNode(p, { altCaption = false } = {}) {
     // gif-embeds phase 4: the alt a person wrote, printed where it can be read
     // without a screen reader. Hidden by default (the owner's choice); the
     // <img alt> above is written either way (D7).
-    return withAltCaption(picture, p.media.items, { force: altCaption });
+    return altCaption ? withAltCaption(picture, p.media.items) : picture;
   }
   if (p.media.kind === 'video') {
     // v13 decision 30 (owner: "this video seems to open directly on bluesky
@@ -651,10 +682,9 @@ function altCaptionNode(items) {
       // numbered only when there is more than one picture to tell apart
       many ? el('span', { class: 'muted' }, `${n + 1}. `) : null, alt)));
 }
-// `force` is Gram's (plan 2026-09-14-plan-clips, D10): the picture is the
-// whole screen there, and the words a person wrote about it are its caption.
-function withAltCaption(picture, items, { force = false } = {}) {
-  if (!altText.shown() && !force) return picture;
+// The reader's setting, on rows. A reel passes `altCaption: false`: its picture is the
+// screen, and in this wrapper it stood 0 px high (2026-12-23). The ALT badge says it is there.
+function withAltCaption(picture, items) {
   const caption = altCaptionNode(items);
   return caption ? el('div', { class: 'stages' }, picture, caption) : picture;
 }
@@ -885,8 +915,17 @@ function boardToolbar(onChange, { kind, timeframes = TIMEFRAMES, refresh = null 
   return el('div', { class: 'row wrap', style: 'gap:6px;margin:6px 0;align-items:center', 'data-board-toolbar': '1' }, barHost);
 }
 
-// The live reel's observer, so a repaint can disconnect it (view modes).
-let reelStop = null;
+// Each board's live reel observer, so a repaint can disconnect it (view modes). Kept by
+// board: a view that was left behind still paints once when its fetch lands, and must not
+// stop the reel that replaced it.
+const reelStops = new WeakMap();
+// A reel asks for more when the reader reaches its last frame, once for each length it
+// has had. When the answer held nothing to frame, that frame is still the last, and
+// asking again would never end: the next page is the reader's to ask for.
+function nearEnd(ask) {
+  let askedAt = 0;
+  return (frames) => { if (frames !== askedAt) { askedAt = frames; ask(); } };
+}
 
 // How many a tap will add, where that can be promised. Hot and Top rank a window of
 // everything the board holds, and a reel over the scope's people pages by waves of
@@ -899,7 +938,7 @@ const moreLabel = (rs) => (countsPosts(rs) ? `More · ${pageSize.active()}` : 'M
 function showsOnBoard() {
   const prefs = lang.active();
   const mode = viewMode.active();
-  return (p) => lang.matches(p, prefs) && viewMode.ofKind([p], mode).length > 0;
+  return (p) => !isGone(p.id) && lang.matches(p, prefs) && viewMode.ofKind([p], mode).length > 0;
 }
 
 // What decided which posts a page of this kind of board could hold: the account's mutes,
@@ -1020,8 +1059,11 @@ function moreControl({ holds, hasMore, fetchMore, label }) {
 const langHiddenWords = (n, what, prefs) => `${n} ${what}${n === 1 ? '' : 's'} hidden by your content languages (${prefs.join(', ')}). `;
 
 // One board renderer: applies the window sort and the view mode.
-function renderBoard(card, posts, { wholeCorpus = false, reelOrigin = null, onNearEnd = null } = {}) {
+function renderBoard(card, loaded, { wholeCorpus = false, reelOrigin = null, onNearEnd = null } = {}) {
   const view = boardView();
+  const posts = loaded.filter((p) => !isGone(p.id));
+  reelStops.get(card)?.();
+  reelStops.delete(card);
   // 3u: the language filter runs BEFORE the window sort, so "Top" ranks what
   // you can actually read. Nothing is hidden silently — the count says so.
   // It still applies when the server ranked (4e): language is a content
@@ -1058,7 +1100,6 @@ function renderBoard(card, posts, { wholeCorpus = false, reelOrigin = null, onNe
   // reel's observer is disconnected before the next is built.
   const mode = viewMode.active();
   if (mode !== 'forum') {
-    if (reelStop) { reelStop(); reelStop = null; }
     const prev = card.querySelector('.reel');
     const link = (p) => `https://bsky.app/profile/${p.author}/post/${p.id.split('/').pop()}`;
     let items = [];
@@ -1069,15 +1110,15 @@ function renderBoard(card, posts, { wholeCorpus = false, reelOrigin = null, onNe
       media: (p) => (p.warnLabels
         ? el('details', { class: 'reel-veil', 'data-warn': p.warnLabels.join(',') },
             el('summary', {}, el('span', { class: 'tag' }, `content warning: ${p.warnLabels.join(', ')}`), ' press to show'),
-            mediaNode(p, { altCaption: mode === 'gram' }))
-        : mediaNode(p, { altCaption: mode === 'gram' })),
+            mediaNode(p, { altCaption: false }))
+        : mediaNode(p, { altCaption: false })),
       row: (p) => lensRow(p, 'compact', { media: false }),
       // D3: in Clip mode the frame on screen plays by itself — muted, the
       // reader's switch permitting, never a labeled one, never before it is on
       // screen — and rests when it leaves. Nothing is fetched for a frame the
       // reader has not reached, and nothing at all with the switch off.
       activate: (p, item) => {
-        if (items.length && item === items[items.length - 1] && onNearEnd) onNearEnd();
+        if (items.length && item === items[items.length - 1] && onNearEnd) onNearEnd(items.length);
         if (mode !== 'clip' || !clipAutoplay.enabled() || p.warnLabels || !p.media?.playlist) return;
         // Not before we know who is reading: the first paint runs while the
         // session is still restoring, and is replaced the moment it lands — a
@@ -1097,7 +1138,7 @@ function renderBoard(card, posts, { wholeCorpus = false, reelOrigin = null, onNe
       rest: (p, item) => { item.querySelector('video')?.pause(); },
     });
     items = [...node.querySelectorAll('.reel-item')];
-    reelStop = node._cleanup || null;
+    if (node._cleanup) reelStops.set(card, node._cleanup);
     // Arriving in a mode lands you ON the reel: the board's head card and
     // sort bar scroll away under the masthead so a frame is the screen (the
     // first capture showed a frame whose row sat below the fold, 2026-09-21).
@@ -1124,10 +1165,6 @@ function renderBoard(card, posts, { wholeCorpus = false, reelOrigin = null, onNe
   if (!wholeCorpus && boardSort !== 'feed') {
     card.append(el('div', { class: 'xs muted', style: 'padding:6px' },
       'Sorted within the loaded posts — load More to widen the window.'));
-  }
-  for (const a of card.querySelectorAll('a[href*="/p/at:"]')) {
-    const mm = a.getAttribute('href').match(/\/p\/(at:.+)$/);
-    if (mm) a.setAttribute('href', `/p?uri=${encodeURIComponent(mm[1])}`);
   }
 }
 
@@ -1201,6 +1238,7 @@ const lensRow = (p, view = 'card', { media = true } = {}) => {
   return postRow(p, !!session, {
     onVote: lensVote(p),
     onGuest: session ? null : openAuthSheet, // board-cards decision 1: the guest's pill is the door
+    href: threadPath,
     permalink: `${location.origin}${threadPath}`, // decision 2: the row's share
     // v13 (E): the row's own ground opens the thread — through the replies LINK's
     // press, so it is a link navigation (scroll to the top, history) and not go()'s
@@ -1209,8 +1247,7 @@ const lensRow = (p, view = 'card', { media = true } = {}) => {
     menuGroups: (row) => lensMenuGroups(row, { kind: 'post', onDeleted: () => {
       // your own post, deleted from its row's ⋯: the row leaves the list in
       // place rather than the whole feed refetching around it
-      const node = document.querySelector(`[data-uri="${CSS.escape(row.id)}"]`);
-      if (node) node.remove(); else rerender();
+      if (!leaveBoard(row.id)) rerender();
     } }), // 4b
     aboveNode: kindContext(p),
     // 3i: never duplicate the text. Card mode carries the media or the link card;
@@ -1578,10 +1615,11 @@ function feedBoardView(entry, preInfo) {
       return next;
     },
   });
+  const askAtEnd = nearEnd(() => more.ask());
   const repaint = () => {
     renderBoard(card, allPosts, { reelOrigin: rs ? reelOriginLine(rs, reelMembers) : null,
       // backpressure: reaching the last frame is the ask for the next wave
-      onNearEnd: () => more.ask() });
+      onNearEnd: askAtEnd });
     more.sync();
   };
   const headerHost = el('div', {});
@@ -1709,12 +1747,6 @@ function feedBoardView(entry, preInfo) {
     // the pill follows the reader only once the bar is on the page to watch
     const stop = refresh.watch();
     main._cleanup = () => { stop(); if (window.__forageCheckForNew === checkForNew) delete window.__forageCheckForNew; };
-    // thread links: lens posts route through #/p?uri=
-    for (const a of card.querySelectorAll('a[href*="/p/at:"], a[href^="/f/"]')) {
-      const href = a.getAttribute('href');
-      const m = href.match(/\/p\/(at:.+)$/);
-      if (m) a.setAttribute('href', `/p?uri=${encodeURIComponent(m[1])}&from=${entry.slug}`);
-    }
   };
 
   if (cached) {
@@ -1912,9 +1944,10 @@ export function lensMixView(params) {
       return counted ? next : null;
     },
   });
+  const askAtEnd = nearEnd(() => more.ask());
   const repaint = () => {
     renderBoard(card, allPosts, { reelOrigin: rs ? reelOriginLine(rs, reelMembers) : null,
-      onNearEnd: () => more.ask() });
+      onNearEnd: askAtEnd });
     infoHost.replaceChildren(rs ? '' : mixInfoLine({ sourceCount: rows.length, failures, sort: boardSort }));
     more.sync();
   };
@@ -2294,7 +2327,7 @@ function lensMenuGroups(p, { kind, onDeleted }) {
   const hide = [{ label: 'Hide for me', icon: '⌀', onSelect: () => {
     lens.hide(p.id, true); persistHidden();
     const node = document.querySelector(`[data-node-id="${CSS.escape(p.id)}"]`);
-    if (node) node.remove(); else rerender();
+    if (node) node.remove(); else if (!leaveBoard(p.id)) rerender();
     toast('Hidden on this device. Your account page can unhide it.', 'ok');
   } }];
   const own = session && p.authorId === session.did;
@@ -2475,6 +2508,7 @@ function deleteSheet(post, { what = 'post', onDone } = {}) {
     confirm.disabled = true;
     try {
       await lens.deletePost(post.id);
+      deletedUris.add(post.id);
       dialog.close();
       toast(`Deleted — the ${what} is gone from your Bluesky account too.`, 'ok');
       onDone?.();
@@ -4464,7 +4498,7 @@ export function lensProfileView() {
   const usageCard = () => el('div', { class: 'card', 'data-usage-door': '1' },
     el('a', { href: '/usage' }, 'Usage data'),
     el('div', { class: 'xs muted' }, 'What Forage counts about its use, and the switch for sharing it.'));
-  const prefs = () => el('div', { 'data-prefs': '1' }, settingsView().main, advanced(), betaCard(), usageCard());
+  const prefs = () => el('div', { 'data-prefs': '1' }, hiddenPostsCard(), settingsView().main, advanced(), betaCard(), usageCard());
   if (!session) {
     return { main: el('div', {}, el('h1', {}, 'Your account'),
       el('p', { class: 'muted small' }, 'Sign in and this page carries your session and your moderation mirror.'),
