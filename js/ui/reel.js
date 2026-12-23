@@ -49,7 +49,7 @@ export function viewportObserver(items, onActive) {
 export function reel({ el, posts, mode, media, row, observe = viewportObserver, activate = null, rest = null, origin = null, tools = null,
   none = 'None in the loaded posts. Ask for more below, widen your ring, or choose All types.' }) {
   const m = modeFor(mode);
-  if (!m || mode === 'forum') throw new Error(`reel: ${mode} is not a reel mode`);
+  if (mode !== 'gram') throw new Error(`reel: ${mode} is not a reel mode`);
   const frames = ofKind(posts, mode);
 
   // How many frames of how many posts is ours to look into, not a reader's to read over

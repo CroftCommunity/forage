@@ -132,9 +132,31 @@ async function gramFits() {
   } finally { await s.close(); }
 }
 
+// Forum: a topic with a picture, five levels of quotes under it, and its replies open
+async function topicsFit() {
+  const say = (rkey, embed) => ({ ...post(rkey, `did:plc:${rkey}`, '2026-08-26T10:00:00Z', `${LONG_WORD} ${LONG_URL}`).post, replyCount: 270, ...(embed ? { embed } : {}) });
+  const chain = Array.from({ length: 5 }).reduce((posts, _, i) => { const last = posts.at(-1);
+    return [...posts, say(`deep${i}`, { $type: 'app.bsky.embed.record#view', record: { ...last, $type: 'app.bsky.embed.record#viewRecord', value: last.record, embeds: last.embed ? [last.embed] : [] } })]; },
+  [say('top', { $type: 'app.bsky.embed.images#view', images: [{ thumb: '', fullsize: '', alt: LONG_WORD, aspectRatio: { width: 4, height: 3 } }] })]);
+  const s = await scenario('first-visit', { mode: 'bluesky', initScripts: [FAKE_SIGNED_IN, inMode('forum')], responses: { ...GRAM, 'getFeed?': { feed: chain.map((p) => ({ post: p })) },
+    'getPostThread?': { thread: { post: chain[0], replies: [{ post: say('reply1') }, { post: say('reply2') }] } } } });
+  try {
+    for (const width of WIDTHS) {
+      await s.page.setViewportSize({ width, height: 640 });
+      await s.page.goto(`${s.origin}${GRAM_BOARD}`);
+      await s.page.waitForSelector('.topic');
+      await s.page.waitForTimeout(400); // the sign-in repaints have landed
+      assert.equal(await s.page.locator('.topic').count(), 1);
+      await s.page.locator('[data-topic-replies]').click();
+      await s.page.waitForSelector('.topic a.topic-more');
+      await assertBoth(s.page, `Forum @${width}`);
+    }
+  } finally { await s.close(); }
+}
+
 export async function run() {
   await ringNamed();
-  await gramFits();
+  await Promise.all([gramFits(), topicsFit()]);
   // ---- the bluesky population, guest surfaces ----
   // NB: replies must come from a DIFFERENT author than the root — same-author
   // chains hoist into the post body (3i self-threads), leaving no comments.

@@ -515,6 +515,10 @@ export const QUOTE_CASCADE_DEPTH = 3;
 // first handful carry the conversation, the rest are drive-by reposts.
 const CASCADE_BREADTH = 10;
 
+// The posture for what stands under a thread's head: see shapeLensThread.
+const underRoot = (head, posture) => (posture.ring?.opensThreads && posture.ring.members !== null && !head.hidden
+  ? withRing(posture, { ...posture.ring, members: null }) : posture);
+
 // One bsky threadViewPost tree -> our thread result shape.
 // 3e: replies AND quotes are ONE continuation — a quote is a response the
 // actor-centered view scattered onto the quoter's profile; the topic-centered
@@ -532,8 +536,7 @@ export function shapeLensThread(threadResponse, src, { quotes, posture = EMPTY_P
   // Blocks, mutes, muted words and label floors are untouched, so a muted
   // stranger under a friend is still absent. Nothing to open at World, where
   // the ring already narrows nothing.
-  const opened = !!posture.ring?.opensThreads && posture.ring.members !== null && !post.hidden;
-  const nodePosture = opened ? withRing(posture, { ...posture.ring, members: null }) : posture;
+  const nodePosture = underRoot(post, posture);
   let total = 0;
   const node = (p, depth, extra = {}) => ({
     id: p.id, postId: post.id, parentId: null,
@@ -1424,10 +1427,10 @@ export function createLens({ session = null, transport = fetch, hiddenUris = new
 
   // The server's own reason, for the end of an error message. A gateway's HTML page or
   // an empty body has none to give, and the status already in the message stands alone.
-  async function refusalWords(res) {
+  async function refusal(what, res) {
     const body = await res.json().catch(() => null);
     const words = body?.message || body?.error;
-    return words ? ` — ${words}` : '';
+    return Object.assign(new Error(`lens: ${what} failed HTTP ${res.status}${words ? ` — ${words}` : ''}`), { code: body?.error ?? null });
   }
 
   async function get(path, params = {}) {
@@ -1440,7 +1443,7 @@ export function createLens({ session = null, transport = fetch, hiddenUris = new
     const res = session
       ? await session.fetchHandler(`/xrpc/${path}${suffix}`)
       : await transport(`${GUEST_APPVIEW}/xrpc/${path}${suffix}`, { headers: {} });
-    if (!res.ok) throw new Error(`lens: ${path} failed HTTP ${res.status}${await refusalWords(res)}`);
+    if (!res.ok) throw await refusal(path, res);
     return res.json();
   }
 
@@ -1725,6 +1728,20 @@ export function createLens({ session = null, transport = fetch, hiddenUris = new
     // the thread drops the argument, so there is no state that can fail to be
     // cleaned up. The reader's moderation and their exemptions ride along
     // unchanged: this replaces the ring and nothing else.
+    // The best-liked direct replies to a topic on a board, for one request, seen as its
+    // thread shows them. `except` are the ones the board already holds.
+    async topReplies(uri, { except = [], n = 3 } = {}) {
+      const src = { feedId: 'lens:thread', feedSlug: 'thread', feedTitle: 'Thread' };
+      const gone = () => Object.assign(new Error('lens: that post is no longer there'), { gone: true });
+      const { thread } = await get('app.bsky.feed.getPostThread', { uri, depth: 1, parentHeight: 0 })
+        .catch((e) => { throw e.code === 'NotFound' ? gone() : e; });
+      if (!thread?.post) throw gone();
+      const rules = underRoot(shapeLensPost(thread.post, src, posture), posture);
+      return (thread.replies || []).filter((r) => r.post?.record && !withheldBy(r.post, rules) && !except.includes(r.post.uri))
+        .map((r) => shapeLensPost(r.post, src, rules)).filter((p) => !p.hidden)
+        .sort((a, b) => b.likes - a.likes).slice(0, n);
+    },
+
     async thread(uri, src, { onCascade, ringOverride = null } = {}) {
       const source = src || { feedId: 'lens:thread', feedSlug: 'thread', feedTitle: 'Thread' };
       let [data, quotesRes] = await Promise.all([

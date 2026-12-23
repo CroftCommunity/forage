@@ -26,7 +26,7 @@
 import assert from 'node:assert/strict';
 import { scenario } from './harness/scenario.mjs';
 import { FAKE_SIGNED_IN } from './harness/mock-mix.mjs';
-import { RESPONSES as GRAM, BOARD_PATH as GRAM_BOARD, PICTURE, WIDE } from './harness/mock-topics.mjs';
+import { RESPONSES as GRAM, BOARD_PATH as GRAM_BOARD, PICTURE, WIDE, PLAIN } from './harness/mock-topics.mjs';
 import { inMode, HLS_DOUBLE } from './harness/mock-reel.mjs';
 import { SKINS } from '../js/skins.js';
 import axePkg from '@axe-core/playwright';
@@ -175,6 +175,9 @@ export async function run() {
     // Gram's words lie over the post itself: a photo, a video with its buttons, words with a quote
     { name: 'gram', state: 'first-visit', mode: 'bluesky', paths: [GRAM_BOARD], frames: [PICTURE, WIDE, GRAM.getFeed.feed[0].post.uri],
       opts: { responses: GRAM, initScripts: [FAKE_SIGNED_IN, inMode('gram'), HLS_DOUBLE] } },
+    // Forum: a topic with what was said about it, and the replies a tap brings
+    { name: 'topics', state: 'first-visit', mode: 'bluesky', paths: [GRAM_BOARD], replies: PLAIN,
+      opts: { responses: GRAM, initScripts: [FAKE_SIGNED_IN, inMode('forum')] } },
   ];
 
   // side by side: each has its own browser and server
@@ -212,6 +215,11 @@ export async function run() {
               await scan(`${path} ${uri.split('/').pop()}`);
             }
             continue;
+          }
+          if (pop.replies) {
+            await s.page.waitForTimeout(400); // the sign-in repaints have landed
+            await s.page.locator(`[data-topic="${pop.replies}"] [data-topic-replies]`).click();
+            await s.page.waitForSelector(`[data-topic="${pop.replies}"] a.topic-more`);
           }
           await scan(path);
 

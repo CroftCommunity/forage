@@ -174,8 +174,8 @@ everything*). Its number is the reader's *Posts per page* on `/me` (`js/page-siz
 25 or 50), and there is none under Hot or Top or on a people reel, where a tap cannot
 promise a count of posts.
 
-**A board has two VIEW MODES** (plans 2026-09-14-plan-clips, 2026-12-23-plan-formats-and-types):
-*Forum* (rows) and *Gram* (one post per screen, its words and buttons laid over the picture, the
+**A board has three VIEW MODES** (plans 2026-09-14-plan-clips, 2026-12-23-plan-formats-and-types):
+*Forum* (topics), *Chirp* (a row for every post, which was Forum until 2026-12-23) and *Gram* (one post per screen, its words and buttons laid over the picture, the
 video, or the words themselves) — `js/view-mode.js`; a stored `clip`, the mode that went on
 2026-12-23, reads as `gram`. **Which posts** is the TYPE FILTER's business (`js/type-filter.js`:
 all, text, photo or video, beside the sort and over Gram's frames; a GIF is video, a link card is
@@ -194,6 +194,15 @@ someone whose page held none is asked once more; the device remembers who answer
 `js/media-posters.js`). A video in Gram has no browser controls (its words lie over them): a tap
 or its two buttons pause it and turn its sound on. Autoplay is muted, in
 view only, never a labeled frame, never before the session has settled (`js/clip-autoplay.js`).
+**In Forum a TOPIC is what posts are about** (`js/topics.js`, pure): a quote stands under the post it
+quotes and a reply under its parent when that is loaded, else under the top of its thread. The original
+is the copy that came attached (`post.original`, `originalOf` in `js/substrates/lens.js`), judged by the
+reader's blocks, mutes, labels, hides and ring: one they hide is no topic, and its quote card says it is
+hidden. A quoted copy does not say what the reader did to it, so a signed-in page asks once
+(`getPosts`, `withReaderState`; at most 1.5 s), and where that did not answer (`stateKnown: false`) the first
+write reads the post before it writes. Replies wait for a tap (`lens.topReplies`, one request) and stay
+open until the page goes or the rules change. The type filter and More judge a post by its original.
+`forage.note.topics` remembers that the one-line note was dismissed. Chirp is not in the usage counts.
 **With the Beta switch on the reel's content comes from the DATA SERVERS** (Phase 6, owner
 2026-09-25): `createLens({ postsSource })` → `js/substrates/pds-posts.js` (`listRecords` over
 `app.bsky.feed.post` on each member's PDS, translated by the pure `js/pds-posts.js` — every

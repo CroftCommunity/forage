@@ -17,12 +17,15 @@
 // Run against main it is RED on 1–5 (FORAGE_ROOT=<main checkout> to prove it).
 import assert from 'node:assert/strict';
 import { scenario } from './harness/scenario.mjs';
+import { inMode } from './harness/mock-reel.mjs';
 import { RESPONSES, BOARD_PATH } from './harness/mock-board.mjs';
 
 const rootOpt = process.env.FORAGE_ROOT ? { root: process.env.FORAGE_ROOT } : {};
 
-export async function run() {
-  const s = await scenario('first-visit', { mode: 'bluesky', responses: RESPONSES, ...rootOpt });
+// both ways a board is a stream: topics, and a row for every post
+export const run = () => Promise.all(['forum', 'chirp'].map(edge));
+async function edge(mode) {
+  const s = await scenario('first-visit', { mode: 'bluesky', initScripts: [inMode(mode)], responses: RESPONSES, ...rootOpt });
   try {
     const { page } = s;
     await page.setViewportSize({ width: 390, height: 844 });
@@ -36,14 +39,16 @@ export async function run() {
       const box = (el) => { const r = el.getBoundingClientRect(); return { x: r.x, w: r.width, right: r.right }; };
       const cs = (el) => getComputedStyle(el);
       const topStage = rows.map((r) => [...r.querySelectorAll('.stage')].find((st) => !st.closest('.quoted, [data-quoted], .extcard'))).find(Boolean);
-      const second = rows[1];
+      // what a board is made of: topics in Forum, posts in Chirp
+      const units = [...document.querySelectorAll('.topic')].length ? [...document.querySelectorAll('.topic')] : rows;
+      const second = units[1];
       const actions = [...rows[0].querySelector('.actions').children];
       return {
         vw: innerWidth,
         card: { ...box(card), border: cs(card).borderLeftWidth, pad: cs(card).paddingLeft, bg: cs(card).backgroundColor },
         byline: box(rows[0].querySelector('.byline')),
         stage: topStage ? { ...box(topStage), radius: cs(topStage).borderRadius, borderL: cs(topStage).borderLeftWidth } : null,
-        seam: { borderTop: cs(second).borderTopWidth, gapAbove: second.getBoundingClientRect().top - rows[0].getBoundingClientRect().bottom },
+        seam: { borderTop: cs(second).borderTopWidth, gapAbove: second.getBoundingClientRect().top - units[0].getBoundingClientRect().bottom },
         actions: actions.map((a) => ({ ...box(a), justify: cs(a).justifyContent, font: cs(a).fontSize + '/' + cs(a).fontWeight })),
         overflowX: cs(document.documentElement).overflowX + '/' + cs(document.body).overflowX,
         scrollW: document.scrollingElement.scrollWidth,

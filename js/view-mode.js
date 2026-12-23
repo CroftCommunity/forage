@@ -3,11 +3,12 @@
 // that is vids centered, and we could do a 'gram' mode where it could be
 // images centred … any mode could be used at any ring scale").
 //
-//   forum  the rows you have today
+//   forum  topics: what is being talked about, and what was said about it under it
+//   chirp  a row for every post, which is what forum was until 2026-12-23
 //   gram   one post per screen, its words and buttons over it
 //
-// WHICH posts is the type filter's business (js/type-filter.js), in either mode. There was
-// a third mode, clip, for videos: owner, 2026-12-22, Gram with the type on Video is that.
+// WHICH posts is the type filter's business (js/type-filter.js), in any mode. There was
+// another mode, clip, for videos: owner, 2026-12-22, Gram with the type on Video is that.
 //
 // A mode is not a board and not a source. It is a way of showing the board you
 // are on, so every board has every mode, and the ring scope and the moderation posture
@@ -31,7 +32,8 @@ export const KEY = 'forage.view';            // this visit's choice (sessionStor
 export const DEFAULT_KEY = 'forage.viewdefault'; // the device's default (localStorage)
 
 export const MODES = Object.freeze([
-  { id: 'forum', label: 'Forum', blurb: 'posts as rows' },
+  { id: 'forum', label: 'Forum', blurb: 'topics, with what was said about each under it' },
+  { id: 'chirp', label: 'Chirp', blurb: 'a row for every post' },
   { id: 'gram',  label: 'Gram',  blurb: 'one post per screen' },
 ].map(Object.freeze));
 export const MODE_IDS = Object.freeze(MODES.map((m) => m.id));
@@ -99,7 +101,7 @@ export function viewSelect(el, { onPicked, which = 'live', ariaLabel = null } = 
   const current = isDefault ? defaultMode() : active();
   return el('select', {
     class: 'pillsel viewsel', ...(isDefault ? { 'data-view-default': '1', id: 'pref-viewdefault' } : { 'data-view-select': '1' }),
-    'aria-label': ariaLabel || (isDefault ? 'Default view \u2014 how a board opens' : 'How to show the board \u2014 rows, or one post per screen'),
+    'aria-label': ariaLabel || (isDefault ? 'Default view \u2014 how a board opens' : 'How to show the board \u2014 topics, rows, or one post per screen'),
     onchange: (e) => onPicked(e.target.value),
   }, ...MODES.map((m) => el('option', { value: m.id, selected: m.id === current || false, title: m.blurb }, m.label)));
 }

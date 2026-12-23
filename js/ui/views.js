@@ -786,7 +786,7 @@ export function settingsView() {
     // visit's choice and does not change this.
     el('div', { class: 'field-row' }, el('label', { for: 'pref-viewdefault' }, 'Default view'),
       el('span', {}, viewMode.viewSelect(el, { which: 'default', onPicked: (id) => viewMode.setDefault(id) }),
-        el('span', { class: 'xs muted', style: 'margin-left:8px' }, 'how a board opens — Forum is the rows; Gram is one post per screen. The dropdown in the top bar changes it for this visit only'))),
+        el('span', { class: 'xs muted', style: 'margin-left:8px' }, 'how a board opens — Forum is topics, with what was said about each; Chirp is a row for every post; Gram is one post per screen. The dropdown in the top bar changes it for this visit only'))),
     el('div', { class: 'field-row' }, el('label', { for: 'pref-clipautoplay' }, 'Play videos automatically in Gram'),
       el('span', {}, clipBox, clipWhy)),
     el('div', { class: 'field-row' }, el('label', { for: 'pref-providermark' }, 'Provider mark'),

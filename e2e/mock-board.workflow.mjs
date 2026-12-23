@@ -15,6 +15,7 @@
 // line — replies · reposts · like · share — with the like where the heart is.
 import assert from 'node:assert/strict';
 import { scenario } from './harness/scenario.mjs';
+import { inMode } from './harness/mock-reel.mjs';
 import { RESPONSES, BOARD_PATH, FEED } from './harness/mock-board.mjs';
 
 const rows = (page) => page.evaluate(() => [...document.querySelectorAll('.postrow')].map((r) => {
@@ -46,7 +47,8 @@ const rows = (page) => page.evaluate(() => [...document.querySelectorAll('.postr
 }));
 
 export async function run() {
-  const s = await scenario('first-visit', { mode: 'bluesky', responses: RESPONSES });
+  // A claim about rows, so in Chirp, where a post is a row (Forum: topics.workflow.mjs)
+  const s = await scenario('first-visit', { mode: 'bluesky', initScripts: [inMode('chirp')], responses: RESPONSES });
   try {
     const { page } = s;
     await page.setViewportSize({ width: 390, height: 844 });
