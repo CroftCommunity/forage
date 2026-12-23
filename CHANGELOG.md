@@ -8,6 +8,8 @@ below are the landings of that month, and everything earlier is in `git log`.
 
 ## 2026-12
 
+- 2026-12-23 **Choosing Chirp is counted**, as choosing Gram is: that it was chosen, on which day and
+  nothing else. The Usage data page lists it, and sharing off means it is never sent.
 - 2026-12-23 **Forum shows topics.** A post that quotes another now stands under the post it
   quotes, and a reply under what it answers, so the thing people are talking about comes first and is
   said once. *Show top replies* opens a topic's three best-liked replies in place, and *See all* opens

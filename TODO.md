@@ -358,11 +358,9 @@ Found by capturing the engine beside the drawing (`plans/mocks/post-and-thread.h
 
 ## Small
 
-- [ ] **Count that Chirp was chosen, and stop listing Clip** (for the usage session; another
-  repo's deploy comes first). The receiver has to know a name before Forage sends it: add
-  `feature_chirp_view` to croft-stack `tally/deploy/registries/forage.json`, remove
-  `feature_clip_view` there, converge, then add Chirp to `js/usage/registry.js`. `js/main.js`
-  sends a view's name only when the registry has it, so nothing else changes here.
+- [x] **Count that Chirp was chosen** — _done 2026-12-23_: `feature_chirp_view` in
+  `js/usage/registry.js`, after the receiver learned it. The receiver keeps `feature_clip_view`
+  until 2027-01-27, because a device may still hold counts of it (croft-stack `TODO.md`).
 
 - **The weekly harvest loses its work if `main` moves while it runs** (2026-12-22, run
   51220764378: 37 minutes, guard and gate green, then the push was refused because #103 had
