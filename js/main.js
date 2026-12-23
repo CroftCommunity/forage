@@ -23,7 +23,10 @@ import * as views from './ui/views.js';
 import * as lensViews from './ui/lens-views.js';
 import * as pmode from './mode.js';
 import * as scrollMemory from './scroll-memory.js';
+import { isOAuthCallback } from './auth/session.js';
 import { modeView, wrongPopulation } from './ui/mode-view.js';
+import { usageView } from './ui/usage-view.js';
+import * as usage from './usage/app.js';
 
 setToaster(toast);
 
@@ -260,6 +263,7 @@ router.route('/hashtags', blueskyOnly(lensViews.lensHashtagsView));
 router.route('/hashtags/:section', blueskyOnly(lensViews.lensHashtagsView));
 router.route('/u/:handle', byMode(lensViews.lensUserView, views.profileView));
 router.route('/about', views.aboutView);
+router.route('/usage', blueskyOnly(usageView)); // its Send button has no place in the sandbox
 router.route('/signup', memoryOnly(views.signupView));
 // legacy /lens* deep links → the unified namespace
 const redirectTo = (path) => { router.replacePath(path); return router.dispatch(path); };
@@ -324,7 +328,7 @@ ringScope.onChange(() => { ringTurn = ringTurn.then(applyRing); });
 // The view pill (plan 2026-09-14-plan-clips): a mode is a way of showing the
 // board you are on, so changing it is a repaint and nothing more — no walk to
 // wait for, unlike the ring above.
-viewMode.onChange(() => render());
+viewMode.onChange((id) => { if (id !== 'forum') usage.action(`${id}_view`); render(); });
 // Beta features: rings from the data servers. The source consults the switch at call
 // time (off → null → the AppView path); composed here because the UI layer imports no
 // substrate. The switch changes where the ring's graph comes from; the graph is cached
@@ -349,6 +353,7 @@ let currentCleanup = null;
 // VIEW needs it too: a board checks for new posts only when the reader ARRIVED,
 // and render() re-runs on every store change.
 function render() {
+  const began = { at: performance.now(), asked: router.currentPath() };
   // dev bar (memory-only scaffolding, user 2026-08-26) + masthead always fresh
   devHost.replaceChildren(pmode.active() === 'memory' ? devBar() : '');
   mastHost.replaceChildren(masthead());
@@ -365,7 +370,7 @@ function render() {
   // a guest their own account as signed out. Booting here makes it
   // independent of which board you arrived on. bootAuth() shares one in-flight
   // promise, so calling it every render costs nothing after the first.
-  if (lensMode) lensViews.ensureAuthBoot();
+  if (lensMode) lensViews.ensureAuthBoot().then(whoIsKnown);
   navHost.hidden = !lensMode;
   shell.classList.toggle('with-nav', lensMode);
   if (lensMode) {
@@ -394,8 +399,19 @@ function render() {
   scrollMemory.setEntry(router.entryKey());
   scrollMemory.setBoard(out.boardKey ?? null);
   scrollMemory.land(router.navKind(), out.boardKey ?? null);
+  usage.rendered({ ...where(), ...began });
   router.clearNavKind();
 }
+
+// Usage counting (js/usage/app.js): where the reader is, said at the end of every render and once
+// more when it is known who is reading. Until then `/` says nothing: a returning reader is moved
+// on to their own board. On the way back from sign-in that move is made below, after the exchange.
+const where = () => ({ entry: router.entryKey(), path: router.currentPath(), kind: router.navKind(), at: performance.now() });
+const signInReturning = isOAuthCallback(location.search) || isOAuthCallback(location.hash);
+let whoKnown = false;
+const knowWho = () => { if (!whoKnown) { whoKnown = true; usage.settled(where()); } };
+const whoIsKnown = () => { if (!signInReturning) knowWho(); };
+window.addEventListener('pageshow', (e) => { if (e.persisted) usage.restored(performance.now()); });
 
 // re-render on any store change (persona switch, dispatch, dev flags)
 store.subscribe(() => { router.setNavKind('rerender'); render(); });
@@ -417,7 +433,8 @@ window.addEventListener('hashchange', () => {
 // sheet before first paint; this only re-adopts that element. Nothing else
 // applies a palette any more — there is no separate theme module to call.
 skins.apply();
-skins.onChange(render);
+let shownSkin = skins.activeSkin();
+skins.onChange((id) => { if (id !== shownSkin) usage.action('changed_skin'); shownSkin = id; render(); });
 // Density is a display preference like the skin: changing it repaints, and
 // the sandbox board reads it at render time.
 density.onChange(render);
@@ -444,6 +461,7 @@ import('./auth/session.js').then(async ({ isOAuthCallback }) => {
       router.replacePath(lv.landingPath() ?? '/');
     }
     render();
+    knowWho();
   }
 });
 // 3n: bridge the hash URLs already shared from the deployed site. Runs AFTER

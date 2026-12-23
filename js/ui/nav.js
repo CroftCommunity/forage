@@ -116,6 +116,8 @@ export function navTree({ el, session, feeds, tags, current, mixes = [] }) {
   // a guest's Preferences — the skin, the card size, the languages, all theirs to change —
   // is this row. Signed in the account button is the door, and one door is enough.
   if (!session) item('preferences', 'Preferences', '\u2699', '/me');
+  // what Forage counts about its use, and the switch that turns sharing off
+  item('usage', 'Usage data', '\u03A3', '/usage');
 
   if (!session) {
     nav.append(el('div', { class: 'navnote' },

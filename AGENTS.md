@@ -62,6 +62,12 @@ with any document **including this one**, they win; fix the document.
     answers "does it behave and feel right," never "does it hold up."
 11. When documentation and behavior disagree, behavior (schema plus scenario suite)
     wins and the documentation is corrected. Prose is never the source of truth.
+11b. **Usage counts carry no content, and the receiver learns a name first.** A counter is a
+    declared name in `js/usage/registry.js`: never a board, hashtag, post or handle, and nothing
+    in the sandbox. A new name goes to croft-stack `tally/deploy/registries/forage.json` and is
+    live there BEFORE it merges here, because a merge is the release and the receiver drops a
+    name it does not know in silence. A new route says which screen it is, or `null`, in
+    `js/usage/screens.js` (a test fails until it does). Plan: `plans/2026-12-22-plan-usage-counts.md`.
 12. **For anything about Bluesky, there are TWO sources of truth and they answer
     different questions.** The official *lexicons*
     (`bluesky-social/atproto/lexicons/…`) say what is **legal** — required fields,
@@ -145,7 +151,8 @@ mix's own src. Rungs are not addresses (`/r/:rung` retired 2026-09-03) ·
 `/f/:slug` the same board in-session · `/h/:tag` hashtag board · `/hashtags`
 browse hashtags · `/p?uri=` thread · `/u/:handle` profile · `/me` your session,
 accounts, moderation mirror **and Preferences** (E144 — `/settings` redirects
-here in the lens; the memory population keeps its own) · `/feeds` discovery ·
+here in the lens; the memory population keeps its own) · `/usage` everything Forage has
+counted on this device, and the switch for sharing it · `/feeds` discovery ·
 `/mode` · `/frontiers` (the divergence ledger, rendered). Cross-population
 routes gate with words.
 

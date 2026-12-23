@@ -8,6 +8,12 @@ below are the landings of that month, and everything earlier is in `git log`.
 
 ## 2026-12
 
+- 2026-12-22 **Forage counts how it is used, and shows you everything it counts.** A new page,
+  *Usage data*, is in the drawer and under your account. It lists every counter (which kinds of
+  page are opened, which actions are taken, roughly how long pages take to appear) with today's
+  numbers and exactly what a report would carry. A count is a name and a number. It never says which board,
+  hashtag, thread or person. **Nothing is sent yet**: today the counts stay in this browser.
+  You can turn sharing off now, and it stays off. The sandbox counts nothing.
 - 2026-12-22 **The shared library is brought up to date**, and it now carries the code for
   usage counts. Nothing in Forage uses that part yet: nothing is counted and nothing is sent.
 - 2026-12-23 **"Jumpstart" is now "starter pack".** Forage had its own word for what Bluesky

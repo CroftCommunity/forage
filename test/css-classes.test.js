@@ -32,7 +32,8 @@ const HOOKS = new Set([
 
 function stylesheetText() {
   const css = [readFileSync(join(root, 'css/app.css'), 'utf8'),
-    readFileSync(join(root, 'css/tokens.css'), 'utf8')];
+    readFileSync(join(root, 'css/tokens.css'), 'utf8'),
+    readFileSync(join(root, 'vendor/pds-walker/tally/panel.css'), 'utf8')]; // the Usage data page's, linked in index.html
   for (const f of readdirSync(join(root, 'skins'))) {
     if (f.endsWith('.css')) css.push(readFileSync(join(root, 'skins', f), 'utf8'));
   }
