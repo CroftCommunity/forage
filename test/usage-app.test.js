@@ -192,3 +192,17 @@ test('with no window at all, every call the app makes is one warning and no thro
   } finally { console.warn = old; }
   assert.equal(warned.filter((l) => l.includes('[usage] counting is unavailable')).length, 1);
 });
+
+// The page's own instance, as the published site and as anywhere else would make it.
+const pageAt = async (origin, tag) => {
+  const had = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  globalThis.window = { location: { origin }, document: { addEventListener() {} }, localStorage: store(), sessionStorage: store(), performance: { now: () => 0 } };
+  try { return (await import(`../js/usage/app.js?${tag}`)).usage(); } finally { if (had) Object.defineProperty(globalThis, 'window', had); else delete globalThis.window; }
+};
+
+test('forage.fyi itself sends, to the receiver by name; a preview does not', async () => {
+  const site = await pageAt(SITE, 'site');
+  assert.equal(site.destination.delivers, true);
+  assert.match(site.destination.label, /tally\.croft\.ing/);
+  assert.equal((await pageAt('http://localhost:4173', 'preview')).destination.delivers, false);
+});

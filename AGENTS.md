@@ -152,7 +152,7 @@ mix's own src. Rungs are not addresses (`/r/:rung` retired 2026-09-03) ·
 browse hashtags · `/p?uri=` thread · `/u/:handle` profile · `/me` your session,
 accounts, moderation mirror **and Preferences** (E144 — `/settings` redirects
 here in the lens; the memory population keeps its own) · `/usage` everything Forage has
-counted on this device, and the switch for sharing it · `/feeds` discovery ·
+counted on this device, exactly what is sent to the usage receiver, and the switch for sharing it · `/feeds` discovery ·
 `/mode` · `/frontiers` (the divergence ledger, rendered). Cross-population
 routes gate with words.
 

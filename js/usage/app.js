@@ -1,8 +1,7 @@
 // Forage's one usage-counting instance. The library is croft-pwa/tally (vendor/pds-walker/tally);
 // what is counted is ./registry.js; the plan is plans/2026-12-22-plan-usage-counts.md.
 //
-// Counting happens on the device. Only https://forage.fyi can send, and only once RECEIVER holds an
-// address. Every other place keeps its counts under a separate storage name and writes its reports
+// Counting happens on the device. Only https://forage.fyi sends. Every other place keeps its counts under a separate storage name and writes its reports
 // to the console.
 //
 // THE SANDBOX records and sends nothing: it promises "Nothing leaves this device". Which view this
@@ -17,8 +16,8 @@ import * as mode from '../mode.js';
 import { createArrivals } from './arrivals.js';
 import { REGISTRY } from './registry.js';
 
-/** The receiver's address. Empty until it holds Forage's list: a merge here is the release. */
-const RECEIVER = '';
+/** The receiver's address. It holds Forage's list; a new name is taught to it first (AGENTS.md 11b). */
+const RECEIVER = 'https://tally.croft.ing/v1/report';
 
 const PUBLISHED = REGISTRY.origins[0];
 const LOCAL = { storageName: 'local' };

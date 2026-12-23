@@ -370,6 +370,16 @@ and content languages. A post declaring a language you do
 not read is *annotated*, never hidden, until you choose otherwise — and when a
 filter does hide something, the board says how many and links to the setting.
 
+## Usage counts
+
+The Bluesky view counts how it is used — which kinds of page are opened, which actions
+are taken, roughly how long pages take, and once a day the part of the world, browser,
+engine, system and kind of device — and `forage.fyi` sends those counts to a usage
+receiver (`tally.croft.ing`) unless the reader turns sharing off. A count is a declared
+name and a number; it never says which board, hashtag, thread or person. `/usage` shows
+every counter, exactly what the next report carries, and the off button. The sandbox and
+every other address send nothing. The list is `js/usage/registry.js`.
+
 ## Writing
 
 Signed in, Forage writes to **your own** Bluesky repo and nowhere else:

@@ -822,7 +822,7 @@ export function settingsView() {
 // ---------- about the dev bar (meta) ----------
 const DEVBAR_DOCS = [
   { name: 'Persona', kind: 'the dropdown',
-    what: 'Switches which “seat” you are browsing as. Forage has no login in this prototype — identity is this dropdown. Switching re-derives every viewer-dependent view at once: permissions, vote state, unread counts, what is masked or gated.',
+    what: 'Switches which “seat” you are browsing as. The sandbox has no sign-in — identity is this dropdown. Switching re-derives every viewer-dependent view at once: permissions, vote state, unread counts, what is masked or gated.',
     when: 'Whenever you want to see the app from another vantage. Each seat is chosen to cover a different slice of the product.',
     seats: [
       ['Logged out', 'Public reads only; every write shows an auth gate.'],
@@ -867,9 +867,11 @@ export function aboutView() {
     el('h1', {}, 'About this demo'),
     el('div', { class: 'card' },
       el('p', { class: 'small' }, 'The dashed strip across the top is the ',
-        el('strong', {}, 'dev bar'), ' — the control surface for this behavioral-twin prototype. Forage v1 runs entirely in your browser on an in-memory event log, with no backend yet. There is no login; instead you switch ',
+        el('strong', {}, 'dev bar'), ' — the controls for the Memory sandbox, a practice copy of Forage with made-up people and posts. The sandbox has no sign-in; instead you switch ',
         el('strong', {}, 'personas'), ' and drive the app through states that a real deployment would reach through many accounts and network conditions.'),
-      el('p', { class: 'small muted' }, 'It is dashed on purpose: it is scaffolding, not product chrome, and would not ship in a production build. Everything it does is local to your browser — nothing is sent anywhere.')));
+      el('p', { class: 'small muted' }, 'It is dashed on purpose: it is scaffolding, not product chrome, and would not ship in a production build. What you do in the sandbox stays in this browser.'),
+      el('p', { class: 'small' }, 'The Bluesky view is the live one: it reads from Bluesky and, if you sign in, writes to your account. It also sends usage counts, such as how often each kind of page is opened, and once a day which browser and part of the world. A count never says which board, thread or person. ',
+        el('a', { href: '/usage' }, 'Usage data'), ' shows exactly what is sent, and has the button that turns it off.')));
 
   for (const d of DEVBAR_DOCS) {
     const card = el('div', { class: 'card', style: 'margin-top:12px' },

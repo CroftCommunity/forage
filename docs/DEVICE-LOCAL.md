@@ -74,7 +74,8 @@ default.
 
 Not rows, and why: usage counts live under `tally:forage…`, keys the shared library names and
 owns (`vendor/pds-walker/tally`; `js/usage/app.js` says where). They are this device's own
-numbers and its own choice about sharing, both `device` by design: an account half would tie the
+numbers and its own choice about sharing (the published site sends the numbers to the usage
+receiver while sharing is on), both `device` by design: an account half would tie the
 counts to a person. The page `/usage` shows all of it; the service worker's cache (`forage-v82` in `sw.js`) holds the app's own
 files and the index file — a cache of the deployment, versioned by name, never state; the
 OAuth library's own IndexedDB store holds sessions under its own names and is the
