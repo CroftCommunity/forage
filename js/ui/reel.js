@@ -45,22 +45,22 @@ export function viewportObserver(items, onActive) {
 // (mount a muted player, pause one). `origin` names where the frames came from
 // when the board did not supply them itself (a people-scope reel: "from 701
 // people you follow"), so D1's difference from rows is visible on the surface.
-export function reel({ el, posts, mode, media, row, observe = viewportObserver, activate = null, rest = null, origin = null, tools = null }) {
+export function reel({ el, posts, mode, media, row, observe = viewportObserver, activate = null, rest = null, origin = null }) {
   const m = modeFor(mode);
-  if (!m || mode !== 'gram') throw new Error(`reel: ${mode} is not a reel mode`);
+  if (!m || mode === 'forum') throw new Error(`reel: ${mode} is not a reel mode`);
   const frames = ofKind(posts, mode);
 
   // How many frames of how many posts is ours to look into, not a reader's to read over
   // the picture (owner, 2026-12-22): attributes. Where the frames came from is said.
   const attrs = { class: 'reel', 'data-reel': mode, 'data-reel-frames': String(frames.length), 'data-reel-loaded': String(posts.length) };
-  const bar = (origin || tools) && el('div', { class: 'reel-bar' }, tools,
-    origin && el('span', { class: 'xs reel-origin' }, origin[0].toUpperCase() + origin.slice(1)));
+  const bar = origin && el('div', { class: 'reel-bar' },
+    el('span', { class: 'xs reel-origin' }, origin[0].toUpperCase() + origin.slice(1)));
 
   if (!frames.length) {
     return el('div', attrs, bar,
       el('div', { class: 'reel-empty muted' },
-        'None in the loaded posts.',
-        ' Ask for more below, widen your ring, or choose All types.'));
+        mode === 'clip' ? 'No clips in the loaded posts.' : 'No picture posts in the loaded posts.',
+        ' Ask for more below, widen your ring, or choose Forum in the top bar for the rows.'));
   }
 
   const items = frames.map((p) => el('section', { class: 'reel-item', 'data-post': p.id, 'data-active': '0' },
