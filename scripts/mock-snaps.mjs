@@ -20,7 +20,7 @@
 //        mix-board mix-tune mix-board-current mix-tune-current
 //        feeds-index starter-packs-lens starter-pack-lens
 //        starter-pack-follow starter-pack-follow-done starter-pack-unfollow starter-pack-follow-guest
-//        fmt-forum fmt-forum-open fmt-forum-mid fmt-chirp fmt-type-video
+//        fmt-forum fmt-forum-open fmt-forum-mid fmt-forum-tap fmt-chirp fmt-type-video
 //        fmt-gram-photo fmt-gram-video fmt-gram-words fmt-gram-link
 //        view-clip view-gram view-nav view-clip-fol view-clip-veil view-clip-pds)
 //   node scripts/mock-snaps.mjs --as current --serve ../../forage
@@ -812,7 +812,7 @@ for (const [name, vp] of Object.entries(VIEWPORTS)) {
 
 // ---- lens:mock-topics — formats and types (plan 2026-12-23-plan-formats-and-types) ----
 // `current` renders the same posts in the same mode on main, which has Forum and Gram only.
-const FMT_ROUTES = { 'fmt-forum': ['forum'], 'fmt-forum-open': ['forum', { open: true }], 'fmt-forum-mid': ['forum', { open: true, to: FMT.PLAIN }],
+const FMT_ROUTES = { 'fmt-forum': ['forum'], 'fmt-forum-open': ['forum', { open: true }], 'fmt-forum-mid': ['forum', { open: true, to: FMT.PLAIN }], 'fmt-forum-tap': ['forum', { to: FMT.PLAIN }],
   'fmt-chirp': ['chirp'], 'fmt-type-video': ['forum', { type: 'video' }],
   'fmt-gram-photo': ['gram', { to: FMT.PICTURE }], 'fmt-gram-video': ['gram', { to: FMT.WIDE }],
   'fmt-gram-words': ['gram', { to: FMT.PLAIN }], 'fmt-gram-link': ['gram', { to: FMT.YT }] };
