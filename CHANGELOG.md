@@ -8,6 +8,10 @@ below are the landings of that month, and everything earlier is in `git log`.
 
 ## 2026-12
 
+- 2026-12-23 **You can add a hashtag to a mix from the mix's own page.** Open a mix's *Tune*
+  page, type a hashtag under *Hashtags* and press *Add*: it is switched on in that mix, with
+  its *Less · Normal · More* ready to set. Before, you had to join the hashtag somewhere else
+  first. Adding one joins it, so it also appears in your sidebar and in Home.
 - 2026-12-23 **What you do to a post now sticks, and Gram shows its pictures.** *Hide for me*
   takes the post off the board (it said so and left it there), and your account page can show
   hidden posts again. A post you delete stays gone. A like is still there after *More*; before,

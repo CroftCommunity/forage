@@ -423,3 +423,12 @@ Declared gate for every landing: `npm test && npm run conformance`, `npm run ref
   cold run was 3× its warm one); (5) the numbers in this log, this tag edited to
   `[device done …]`, and D6 confirmed or revised (a slow cold open argues for a smaller
   first page, never for a cap on sources). Any Android; the Samsung or the Pixel both do.
+- **2026-12-23 — a hashtag can be added on the mix's own page** (owner: "I want to be able to add
+  hashtags to a mix and tune them"). Joined hashtags were always rows with a switch and a
+  weight; what was missing was a way in from the editor. Adding one JOINS it, which keeps § A's
+  rule that a mix is rows over the reader's subscriptions and needs no change to
+  `fyi.forage.mix`. The cost is that it also reaches Home and the sidebar, and the page says so
+  beside the field. The alternative, a tag that belongs to one mix and is not joined, was not
+  taken: it would need a row to say whether it was never joined or since dropped. The join is
+  local even when the mix is on the PDS, so another device shows that row as not subscribed
+  until the tag is joined or published there. Journey: `e2e/mixes.workflow.mjs` claim 11.

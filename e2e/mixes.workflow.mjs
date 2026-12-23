@@ -13,6 +13,7 @@
 //   5. A failed source is named on the board, and the board still paints.
 //   6. A new mix appears in the sidebar and paints only its rows.
 //   7. A first-time reader lands on /m/home.
+//   11. A hashtag is added by name on the mix's page, weighted there, and dealt.
 import assert from 'node:assert/strict';
 import { scenario } from './harness/scenario.mjs';
 import { RESPONSES, FAKE_SIGNED_IN, FUNNY, SCIENCE } from './harness/mock-mix.mjs';
@@ -251,5 +252,54 @@ export async function run() {
     }
   } finally {
     await long.close();
+  }
+
+  // 11. add a hashtag to a mix from the mix's own page, and tune it there. The
+  // shim answers per tag, so the board shows which hashtag was asked for.
+  const gardening = { posts: RESPONSES.searchPosts.posts.map((p, i) => ({ ...p,
+    uri: `at://did:plc:bed/app.bsky.feed.post/g${i}`, cid: `cid-g${i}`, record: { ...p.record, text: `gardening post ${i + 1}` } })) };
+  const tags = await scenario('first-visit', { mode: 'bluesky', initScripts: [FAKE_SIGNED_IN],
+    responses: { 'searchPosts?q=%23gardening': gardening, ...RESPONSES } });
+  try {
+    const { page, origin } = tags;
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto(`${origin}/mixes`);
+    await page.locator('[data-new-mix] input').fill('Outdoors');
+    await page.locator('[data-new-mix] button').click();
+    await page.waitForSelector('[data-mix-add-tag]');
+    // not a hashtag: said, and nothing added
+    await page.locator('[data-mix-add-tag] input').fill('two words');
+    await page.locator('[data-mix-add-tag] button').click();
+    await page.getByText('A hashtag is one word').waitFor();
+    assert.equal(await page.locator('[data-mix-row^="hashtag:"]').count(), 1, 'only the hashtag already joined');
+    await page.locator('[data-mix-add-tag] input').fill('#Gardening');
+    await page.locator('[data-mix-add-tag] input').press('Enter');
+    const row = page.locator('[data-mix-row="hashtag:gardening"]');
+    await row.waitFor();
+    assert.equal(await row.locator('[data-mix-on]').getAttribute('aria-checked'), 'true', 'the added hashtag is on');
+    assert.equal(await row.locator('input:checked').evaluate((n) => n === document.activeElement), true, 'and the reader is on its weight');
+    assert.equal(await page.locator('[data-mix-row="hashtag:harvest"] [data-mix-on]').getAttribute('aria-checked'), 'false', 'the others stay off');
+    await row.locator('label[for$="-w2"]').click();
+    await page.locator('[data-mix-row="timeline"] [data-mix-on]').click();
+    // the new control holds the 44px floor and the page does not overflow
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 800 });
+      const fit = await page.evaluate(() => ({ over: document.documentElement.scrollWidth - window.innerWidth,
+        heights: [...document.querySelectorAll('[data-mix-add-tag] input, [data-mix-add-tag] button')].map((n) => n.getBoundingClientRect().height) }));
+      assert.ok(fit.over <= 1, `@${width}: horizontal overflow`);
+      assert.ok(fit.heights.every((h) => h >= 44), `@${width}: ${fit.heights}`);
+    }
+    await page.goto(`${origin}/m/outdoors`);
+    await page.waitForSelector('.postrow');
+    assert.deepEqual((await texts(page)).slice(0, 6).map(sourceOf),
+      ['gardening', 'gardening', 'gardening', 'gardening', 'following', 'following'], 'More deals four of the hashtag to two of Following');
+    // the consequence the page states: it is joined, so Home and the sidebar have it
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(`${origin}/mixes/home`);
+    await row.waitFor();
+    assert.equal(await row.locator('[data-mix-on]').getAttribute('aria-checked'), 'true');
+    assert.equal(await page.locator('.nav [data-nav-item="tag-gardening"]').count(), 1);
+  } finally {
+    await tags.close();
   }
 }
