@@ -17,13 +17,13 @@ const denied = Object.fromEntries(['getItem', 'setItem', 'removeItem'].map((k) =
 const node = ({ on = true, rows = 1 } = {}) => ({ isConnected: on, querySelector: () => (rows ? {} : null) });
 
 function rig({ origin = SITE, endpoint = '', local = store(), bluesky = true, reply = { ok: true } } = {}) {
-  const state = { bluesky, clock: 1000, time: Date.UTC(2026, 11, 22, 12), posted: [], written: [], heard: {} };
+  const state = { bluesky, clock: 1000, time: Date.UTC(2026, 11, 22, 12), posted: [], written: [], heard: {}, later: [] };
   const doc = { referrer: '', visibilityState: 'visible', readyState: 'complete',
     addEventListener: (type, fn) => { (state.heard[type] ??= []).push(fn); } };
   const win = {
     location: { origin, pathname: '/h/secret-tag', search: '?q=secret-query', href: `${origin}/h/secret-tag?q=secret-query` },
-    document: doc, performance: { getEntriesByType: () => [{ type: 'navigate' }], now: () => state.clock },
-    addEventListener: () => {}, setTimeout: () => {}, localStorage: local, sessionStorage: store(),
+    document: doc, performance: { getEntriesByType: () => [{ type: 'navigate', name: 'first-contentful-paint', startTime: 300, loadEventEnd: 900, duration: 900 }], now: () => state.clock },
+    addEventListener: () => {}, setTimeout: (fn) => state.later.push(fn), localStorage: local, sessionStorage: store(),
   };
   const usage = createUsage({
     win, endpoint, inBluesky: () => state.bluesky, now: () => state.time, timeZone: () => 'America/Chicago',
@@ -79,6 +79,7 @@ test('nothing stored or written says which hashtag, or what was searched', async
   const r = rig(); r.usage.screen('hashtag', FIRST, 0); r.usage.action('liked'); await r.settle();
   const all = JSON.stringify([[...r.local.data], r.usage.tally.view(), r.state.written]);
   assert.doesNotMatch(all, /secret/); assert.match(all, /page_hashtag/);
+  assert.deepEqual(new Set(r.usage.tally.view().events.map((e) => e.page)), new Set(['hashtag']), 'the page label is the screen');
 });
 
 test('each new screen asks for a send, so a long visit is not lost; the library keeps its five minutes', async () => {
@@ -96,14 +97,12 @@ test('the sandbox records nothing and sends nothing, even with counts waiting fr
   const local = store();
   const before = rig({ local, endpoint: RECEIVER });
   before.usage.tally.record('feature_liked'); // waiting, not sent
-  const held = JSON.stringify([...local.data]);
+  const held = [...local.data].filter(([k]) => k.endsWith(':counts') || k.endsWith(':sends')).map(([k, v]) => [k, v]);
   const r = rig({ local, endpoint: RECEIVER, bluesky: false });
   r.usage.screen('about', FIRST, 0); r.usage.action('changed_skin'); r.usage.shown('board', node());
   r.setVisible('hidden'); r.setVisible('visible'); await r.settle();
-  await r.usage.tally.flushNow(); await r.settle();
-  assert.deepEqual(r.state.posted, []);
-  assert.equal(r.counted().page_about, undefined); assert.equal(r.counted().feature_changed_skin, undefined);
-  assert.equal(JSON.parse(held).length > 0, true);
+  assert.ok(held.length > 0);
+  for (const [k, v] of held) assert.equal(local.data.get(k), v, `${k} is untouched`);
   assert.equal(r.counted().feature_liked, 1, 'and what was waiting still waits');
 });
 
@@ -150,6 +149,25 @@ test('not timed: a view already left, an empty or failed one and what follows it
   assert.deepEqual(timed(hidden), []);
   const other = rig(); other.usage.screen('person', LINK, 0); other.usage.shown('board', node());
   assert.deepEqual(timed(other), []);
+});
+
+test('not timed: another screen’s posts, a wait left behind, a page opened in the background, or a swap to the sandbox', () => {
+  const wrong = rig(); wrong.usage.screen('thread', LINK, 0); wrong.usage.shown('board', node()); assert.deepEqual(timed(wrong), []);
+  const left = rig(); left.usage.screen('board', LINK, 0); left.usage.screen('person', LINK, 0); left.usage.shown('board', node()); assert.deepEqual(timed(left), []);
+  const back = rig(); back.setVisible('hidden'); back.usage.screen('board', LINK, 0); back.setVisible('visible'); back.usage.shown('board', node()); assert.deepEqual(timed(back), []);
+  const swap = rig(); swap.usage.screen('board', LINK, 0); swap.state.bluesky = false; swap.usage.shown('board', node()); assert.deepEqual(timed(swap), []);
+});
+
+test('the load is timed, but not into the sandbox', () => {
+  const r = rig(); r.usage.screen('person', FIRST, 0); for (const fn of r.state.later.splice(0)) fn();
+  assert.ok(timed(r).some((n) => n.startsWith('time_load')), JSON.stringify(r.counted()));
+  const swap = rig(); swap.usage.screen('person', FIRST, 0); const before = timed(swap).length; swap.state.bluesky = false; for (const fn of swap.state.later.splice(0)) fn();
+  assert.equal(timed(swap).length, before); assert.equal(before, 0, 'the load is timed later than the arrival');
+});
+
+test('the transport itself refuses in the sandbox: a send asked for by hand makes no request', async () => {
+  const r = rig({ endpoint: RECEIVER }); r.usage.screen('board', FIRST, 0); await r.settle(); r.usage.action('liked');
+  r.state.bluesky = false; const n = r.state.posted.length; await r.usage.tally.flushNow(); assert.equal(r.state.posted.length, n);
 });
 
 test('whoever draws the numbers hears of every change', async () => {

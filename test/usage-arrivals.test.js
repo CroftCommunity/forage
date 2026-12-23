@@ -33,6 +33,7 @@ test('a link shared to Forage is counted once, when it has opened a screen', () 
   direct.arrivals.rendered({ entry: 'a1', asked: '/share?url=x', path: '/u/a.test', kind: 'rerender', at: 0, settled: true });
   assert.deepEqual(direct.shares, [1]);
   const left = start(); left.at('a1', '/share?url=x', 'rerender'); left.at('a2', '/h/x'); assert.deepEqual(left.shares, []);
+  const nowhere = start(); nowhere.at('a1', '/share?url=x', 'rerender'); nowhere.at('a1', '/nowhere', 'rerender'); assert.deepEqual(nowhere.shares, []);
 });
 
 test('the first screen counts as the browser says it was reached; a link counts as a move from Forage', () => {
@@ -68,6 +69,13 @@ test('/ is held until the session check ends, then counts what is there, as the 
   const reader = start();
   reader.at('a1', '/', 'rerender', false); reader.at('a1', '/f/following', 'rerender', false);
   assert.deepEqual(reader.seen, [['board', FIRST]], 'a returning reader never looks like a trending view');
+});
+
+test('/ with something after it is held too, and coming Back to an address once held is a return', () => {
+  const { seen, at } = start();
+  at('a1', '/?utm=x', 'rerender', false); assert.deepEqual(seen, []);
+  at('a1', '/', 'rerender', true); at('a2', '/h/x'); at('a1', '/', 'pop');
+  assert.deepEqual(seen, [['trending', FIRST], ['hashtag', LINK], ['trending', BACK]]);
 });
 
 test('a shared link counts the screen it opens, as it was reached, and /share itself never', () => {
