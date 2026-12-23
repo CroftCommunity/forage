@@ -180,8 +180,10 @@ export async function run() {
       opts: { responses: GRAM, initScripts: [FAKE_SIGNED_IN, inMode('forum')] } },
   ];
 
-  // side by side: each has its own browser and server
-  await Promise.all(populations.map(async (pop) => {
+  // Three at a time, each with its own browser and server. With a fourth beside them a
+  // page stalled for 30 s on the CI runner (2026-12-23; not reproduced in 442 local reloads, so the
+  // load is the suspect and not a proven cause). Topics follow Gram.
+  const sweepSkins = async (pop) => {
     const s = await scenario(pop.state, { ...(pop.mode ? { mode: pop.mode } : {}), ...pop.opts });
     try {
       for (const id of Object.keys(SKINS)) {
@@ -235,7 +237,9 @@ export async function run() {
     } finally {
       await s.close();
     }
-  }));
+  };
+  const [memory, lens, gram, topics] = populations;
+  await Promise.all([sweepSkins(memory), sweepSkins(lens), sweepSkins(gram).then(() => sweepSkins(topics))]);
 
   // ---- the surface sweep: every page, one skin ------------------------
   const sweep = async (label, state, opts, paths, persona) => {
