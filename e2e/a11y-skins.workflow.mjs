@@ -180,9 +180,7 @@ export async function run() {
       opts: { responses: GRAM, initScripts: [FAKE_SIGNED_IN, inMode('forum')] } },
   ];
 
-  // Three at a time, each with its own browser and server. With a fourth beside them a
-  // page stalled for 30 s on the CI runner (2026-12-23; not reproduced in 442 local reloads, so the
-  // load is the suspect and not a proven cause). Topics follow Gram.
+  // three at a time, each with its own browser and server; topics follow Gram
   const sweepSkins = async (pop) => {
     const s = await scenario(pop.state, { ...(pop.mode ? { mode: pop.mode } : {}), ...pop.opts });
     try {

@@ -17,8 +17,13 @@ const TYPES = {
 // passes another checkout to capture a mock's CURRENT frames from the tree the
 // owner is running (main) with the branch's fixtures and script.
 export async function serve({ root = ROOT } = {}) {
+  const asked = new Map(); // path and query -> { asked, answered }, for diagnoseLive()
+  const seen = (path) => asked.get(path) ?? { asked: 0, answered: 0 };
+  const count = (path, what) => asked.set(path, { ...seen(path), [what]: seen(path)[what] + 1 });
   const server = createServer(async (req, res) => {
     const path = new URL(req.url, 'http://x').pathname;
+    count(req.url, 'asked');
+    res.on('finish', () => count(req.url, 'answered'));
     const rel = path === '/' ? '/index.html' : path;
     const file = normalize(join(root, rel));
     if (!file.startsWith(root)) { res.writeHead(403).end(); return; }
@@ -42,6 +47,7 @@ export async function serve({ root = ROOT } = {}) {
   const { port } = server.address();
   return {
     origin: `http://127.0.0.1:${port}`,
+    seen,
     close: () => new Promise((r) => server.close(r)),
   };
 }
