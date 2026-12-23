@@ -66,8 +66,8 @@ test('an original the reader hid or deleted is no topic: its quote stands by its
 });
 
 test('an attached copy that knows what the reader did is preferred to one that does not', () => {
-  const [t] = topicsOf([quoting('q1', post('n', { stateKnown: false })), quoting('q2', post('n', { stateKnown: true }))]);
-  assert.equal(t.post.stateKnown, true);
+  const quotes = [quoting('q1', post('n', { stateKnown: false })), quoting('q2', post('n', { stateKnown: true }))];
+  for (const posts of [quotes, [...quotes].reverse()]) assert.equal(topicsOf(posts)[0].post.stateKnown, true);
 });
 
 // generated boards: quotes, replies, repeats and loops at random
@@ -105,6 +105,9 @@ test('New puts a topic where its newest loaded post is; Default leaves the board
   const topics = topicsOf([post('middle', hours(5)), quoting('q', post('old', hours(90)), hours(1)), post('late', hours(3))]);
   assert.deepEqual(ids(orderTopics(topics, 'feed', 'all', NOW)), ['middle', 'old', 'late']);
   assert.deepEqual(ids(orderTopics(topics, 'new', 'all', NOW)), ['old', 'late', 'middle']);
+  const nick = post('nick', hours(90));
+  const two = topicsOf([post('late', hours(3)), quoting('q1', nick, hours(8)), quoting('q2', nick, hours(1))]);
+  assert.deepEqual(ids(orderTopics(two, 'new', 'all', NOW)), ['nick', 'late'], 'the newest of what was said, not the first');
 });
 
 test('Top and Hot rank the topic\'s own post, by its own date', () => {
@@ -115,8 +118,8 @@ test('Top and Hot rank the topic\'s own post, by its own date', () => {
 });
 
 test('a mix\'s weight counts for a topic whose own post is not on the board', () => {
-  const topics = topicsOf([post('plain', { likes: 10, mixWeight: 1 }), quoting('q', post('n', { likes: 6 }), { mixWeight: 2 })]);
-  assert.deepEqual(ids(orderTopics(topics, 'top', 'all', NOW)), ['n', 'plain']);
+  const topics = topicsOf([post('plain', { likes: 10, mixWeight: 1 }), quoting('q', post('n', { likes: 6 }), { mixWeight: 2 }), quoting('q2', post('n', { likes: 6 }), { mixWeight: 1 })]);
+  assert.deepEqual(ids(orderTopics(topics, 'top', 'all', NOW)), ['n', 'plain'], 'by the heaviest of its rows');
 });
 
 test('what the reader did to one copy of a post is true of every copy', () => {
@@ -125,6 +128,9 @@ test('what the reader did to one copy of a post is true of every copy', () => {
   const quote = quoting('q', other);
   copiesAgree([quote, liked]);
   assert.deepEqual([other.likes, other.myVote, other.likeUri, other.saved, other.title], [8, 1, 'at://like', true, 'two']);
+  const fresh = post('n', { likes: 7, myVote: 0, likeUri: null, saved: false });
+  copiesAgree([liked, fresh]);
+  assert.equal(fresh.myVote, 1, 'a copy that arrives after the like, fetched before it');
   const later = post('n', { likes: 7, myVote: 0, likeUri: null, saved: false, actedAt: 9 });
   copiesAgree([quote, liked, later]);
   assert.deepEqual([liked.myVote, liked.likes, other.myVote], [0, 7, 0], 'the last thing they did stands');
