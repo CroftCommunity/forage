@@ -30,9 +30,9 @@ export const KEY = 'forage.view';            // this visit's choice (sessionStor
 export const DEFAULT_KEY = 'forage.viewdefault'; // the device's default (localStorage)
 
 export const MODES = Object.freeze([
-  { id: 'forum', label: 'Forum', blurb: 'posts as rows' },
-  { id: 'clip',  label: 'Clip',  blurb: 'the board’s clips, one per screen' },
-  { id: 'gram',  label: 'Gram',  blurb: 'the board’s pictures, one per screen' },
+  { id: 'forum', label: 'Forum', blurb: 'topics, with what was said about each under it' },
+  { id: 'chirp', label: 'Chirp', blurb: 'every post as its own row' },
+  { id: 'gram',  label: 'Gram',  blurb: 'one post per screen' },
 ].map(Object.freeze));
 export const MODE_IDS = Object.freeze(MODES.map((m) => m.id));
 export const DEFAULT_MODE = 'forum';
@@ -80,11 +80,9 @@ export function onChange(fn) { listeners.add(fn); return () => listeners.delete(
 // D9: a GIF card is a picture to a reader and a video to the code. Gram shows
 // it (paused, with its badge — the GIF autoplay setting governs, as on a row);
 // Clip does not: a clip is a post someone filmed.
-const KIND = Object.freeze({ clip: ['video'], gram: ['images', 'gif'] });
 export function ofKind(posts, mode) {
   if (!MODE_IDS.includes(mode)) throw new Error(`view: ${mode} is not a mode`);
-  if (mode === 'forum') return posts;
-  return posts.filter((p) => !p.maskedRemoved && KIND[mode].includes(p.media?.kind));
+  return mode === 'gram' ? posts.filter((p) => !p.maskedRemoved) : posts;
 }
 
 // ---- the control ----
@@ -104,7 +102,7 @@ export function viewSelect(el, { onPicked, which = 'live', ariaLabel = null } = 
   const current = isDefault ? defaultMode() : active();
   return el('select', {
     class: 'pillsel viewsel', ...(isDefault ? { 'data-view-default': '1', id: 'pref-viewdefault' } : { 'data-view-select': '1' }),
-    'aria-label': ariaLabel || (isDefault ? 'Default view \u2014 how a board opens' : 'How to show the board \u2014 rows, clips, or pictures'),
+    'aria-label': ariaLabel || (isDefault ? 'Default view \u2014 how a board opens' : 'How to show the board \u2014 topics, rows, or one post per screen'),
     onchange: (e) => onPicked(e.target.value),
   }, ...MODES.map((m) => el('option', { value: m.id, selected: m.id === current || false, title: m.blurb }, m.label)));
 }

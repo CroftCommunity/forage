@@ -759,11 +759,28 @@ export function feedItemMeta(item) {
   return { itemKind: 'post' };
 }
 
+// What a post is ABOUT, as a post of its own: the top of the thread it answers, or the
+// post it quotes. Both arrive with the feed. The reader's mutes, blocks, labels and ring
+// judge it like any post, and one they hide is no topic.
+function originalOf(item, src, posture) {
+  const root = item.reply?.root;
+  const emb = item.post?.embed;
+  const rec = emb?.$type === 'app.bsky.embed.recordWithMedia#view' ? emb.record?.record : emb?.record;
+  const post = root?.record ? root
+    : rec?.$type === 'app.bsky.embed.record#viewRecord' && rec.value ? { ...rec, record: rec.value, embed: rec.embeds?.[0] } : null;
+  if (!post || posture.blockedDids.has(post.author?.did)) return null;
+  const shaped = shapeLensPost(post, src, posture);
+  return shaped.hidden ? null : shaped;
+}
+
 // One bsky feed page -> our feed result shape.
 export function shapeLensFeed(feedResponse, src, { sort = 'lens', timeframe = 'all' } = {}, posture = EMPTY_POSTURE) {
   const posts = (feedResponse.feed || [])
     .filter((item) => !posture.blockedDids.has(item.post?.author?.did)) // blocked: never renders
-    .map((item) => ({ ...shapeLensPost(item.post, src, posture), ...feedItemMeta(item) }))
+    .map((item) => {
+      const original = originalOf(item, src, posture);
+      return { ...shapeLensPost(item.post, src, posture), ...feedItemMeta(item), ...(original ? { original } : {}) };
+    })
     .filter((p) => !p.hidden); // label-hidden: dropped from lists
   return {
     scope: `lens:${src.feedSlug}`, sort, timeframe,
@@ -1662,6 +1679,14 @@ export function createLens({ session = null, transport = fetch, hiddenUris = new
     // the thread drops the argument, so there is no state that can fail to be
     // cleaned up. The reader's moderation and their exemptions ride along
     // unchanged: this replaces the ring and nothing else.
+    // The best-liked direct replies, for a topic on a board. One request.
+    async topReplies(uri, src, n = 3) {
+      const data = await get('app.bsky.feed.getPostThread', { uri, depth: 1, parentHeight: 0 });
+      return (data.thread?.replies || []).filter((r) => r.post?.record)
+        .map((r) => shapeLensPost(r.post, src, posture)).filter((p) => !p.hidden)
+        .sort((a, b) => b.likes - a.likes).slice(0, n);
+    },
+
     async thread(uri, src, { onCascade, ringOverride = null } = {}) {
       const source = src || { feedId: 'lens:thread', feedSlug: 'thread', feedTitle: 'Thread' };
       let [data, quotesRes] = await Promise.all([

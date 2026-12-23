@@ -38,6 +38,8 @@ import { density, densityDial } from '../board-density.js';
 import { sortBar, TIMEFRAMES, WALK_TIMEFRAMES, nearestTimeframe } from './sortbar.js';
 import * as viewMode from '../view-mode.js';
 import { reel } from './reel.js';
+import * as typeFilter from '../type-filter.js';
+import { topicsOf } from '../topics.js';
 import * as clipAutoplay from '../clip-autoplay.js';
 import * as mediaPosters from '../media-posters.js';
 import { originWords } from '../reel-plan.js';
@@ -878,7 +880,7 @@ function boardToolbar(onChange, { kind, timeframes = TIMEFRAMES, refresh = null 
     // feed-position D13: refresh sits OUTBOARD of the two display dials. It
     // acts on content where they act on presentation, and the outermost slot
     // is the one a thumb reaches — so it is last, at the column's right edge.
-    extra: [ringName(kind), el('span', { class: 'grow' }), densityDial(el, () => onChange()), cardSizeDial(el),
+    extra: [typeFilter.typeSelect(el, () => { drawBar(); onChange(); }), ringName(kind), el('span', { class: 'grow' }), densityDial(el, () => onChange()), cardSizeDial(el),
       ...(refresh ? [refresh.live, refresh.node] : [])],
   }));
   drawBar();
@@ -899,7 +901,7 @@ const moreLabel = (rs) => (countsPosts(rs) ? `More · ${pageSize.active()}` : 'M
 function showsOnBoard() {
   const prefs = lang.active();
   const mode = viewMode.active();
-  return (p) => lang.matches(p, prefs) && viewMode.ofKind([p], mode).length > 0;
+  return (p) => lang.matches(p, prefs) && typeFilter.matches(p) && viewMode.ofKind([p], mode).length > 0;
 }
 
 // What decided which posts a page of this kind of board could hold: the account's mutes,
@@ -1043,10 +1045,11 @@ function renderBoard(card, posts, { wholeCorpus = false, reelOrigin = null, onNe
   // 4e: when the SERVER ranked the whole corpus (a /h/ board), the posts arrive
   // already ordered — re-sorting locally would shuffle a ranking we did not
   // compute, and the window has already been applied at the query.
-  const ordered = wholeCorpus ? visible : sortWindow(visible, boardSort, boardTimeframe, Date.now());
+  const typed = visible.filter((p) => typeFilter.matches(p));
+  const ordered = wholeCorpus ? typed : sortWindow(typed, boardSort, boardTimeframe, Date.now());
   // Top + a narrow timeframe can legitimately empty the board — say why
   // rather than showing a blank card (the journey caught this).
-  if (!wholeCorpus && !ordered.length && visible.length) {
+  if (!wholeCorpus && !ordered.length && typed.length) {
     card.replaceChildren(el('div', { class: 'xs muted', style: 'padding:10px' },
       `Nothing in the loaded posts falls within “${boardTimeframe === 'all' ? 'all time' : boardTimeframe}”. Try a wider timeframe, or load More.`));
     return;
@@ -1057,7 +1060,7 @@ function renderBoard(card, posts, { wholeCorpus = false, reelOrigin = null, onNe
   // layout and never a row the forum would not have shown. The previous
   // reel's observer is disconnected before the next is built.
   const mode = viewMode.active();
-  if (mode !== 'forum') {
+  if (mode === 'gram') {
     if (reelStop) { reelStop(); reelStop = null; }
     const prev = card.querySelector('.reel');
     const link = (p) => `https://bsky.app/profile/${p.author}/post/${p.id.split('/').pop()}`;
@@ -1069,16 +1072,17 @@ function renderBoard(card, posts, { wholeCorpus = false, reelOrigin = null, onNe
       media: (p) => (p.warnLabels
         ? el('details', { class: 'reel-veil', 'data-warn': p.warnLabels.join(',') },
             el('summary', {}, el('span', { class: 'tag' }, `content warning: ${p.warnLabels.join(', ')}`), ' press to show'),
-            mediaNode(p, { altCaption: mode === 'gram' }))
-        : mediaNode(p, { altCaption: mode === 'gram' })),
-      row: (p) => lensRow(p, 'compact', { media: false }),
+            gramStage(p))
+        : gramStage(p)),
+      row: (p) => lensRow(p, 'compact', { media: false, quote: false, words: !isWordsOnly(p) }),
+      tools: typeFilter.typeSelect(el, () => rerender()),
       // D3: in Clip mode the frame on screen plays by itself — muted, the
       // reader's switch permitting, never a labeled one, never before it is on
       // screen — and rests when it leaves. Nothing is fetched for a frame the
       // reader has not reached, and nothing at all with the switch off.
       activate: (p, item) => {
         if (items.length && item === items[items.length - 1] && onNearEnd) onNearEnd();
-        if (mode !== 'clip' || !clipAutoplay.enabled() || p.warnLabels || !p.media?.playlist) return;
+        if (!clipAutoplay.enabled() || p.warnLabels || !p.media?.playlist) return;
         // Not before we know who is reading: the first paint runs while the
         // session is still restoring, and is replaced the moment it lands — a
         // player mounted on that paint is a playlist fetched for nobody
@@ -1112,7 +1116,12 @@ function renderBoard(card, posts, { wholeCorpus = false, reelOrigin = null, onNe
     else if (typeof node.scrollIntoView === 'function') requestAnimationFrame(() => node.scrollIntoView({ block: 'start' }));
     return;
   }
-  card.replaceChildren(...ordered.map((p) => lensRow(p, view)));
+  card.classList.toggle('topics', mode === 'forum');
+  card.replaceChildren(...(mode === 'forum' ? topicsOf(ordered).map((t) => topicNode(t, view)) : ordered.map((p) => lensRow(p, view))));
+  if (typeFilter.active() !== 'all' && ordered.length < 8) {
+    card.append(el('div', { class: 'xs muted', style: 'padding:10px' },
+      `${ordered.length || 'No'} ${typeFilter.active()} post${ordered.length === 1 ? '' : 's'} in the ${visible.length} loaded so far. More looks further.`));
+  }
   if (hidden > 0) {
     card.append(el('div', { class: 'xs muted', style: 'padding:6px', 'data-lang-hidden': String(hidden) },
       langHiddenWords(hidden, 'post', prefs), el('a', { href: '/me' }, 'change that ›')));
@@ -1162,7 +1171,44 @@ function kindContext(p) {
 // `media: false` is the reel's row (js/ui/reel.js): the frame above it IS the
 // media, so the row under it carries the words and the actions and not a
 // second copy of the picture. Nowhere else passes it.
-const lensRow = (p, view = 'card', { media = true } = {}) => {
+// A topic: the post people are talking about, then what was said about it.
+function topicNode({ post, responses }, view) {
+  const said = (p, depth = 0) => {
+    const row = lensRow(p, 'compact', { quote: false, context: false });
+    row.classList.add('said');
+    row.style.setProperty('--depth', Math.min(depth, 2));
+    return row;
+  };
+  const under = el('div', { class: 'topic-said' }, ...responses.map((r) => said(r.post, r.depth)));
+  const node = el('div', { class: 'topic', 'data-topic': post.id }, lensRow(post, view), under);
+  const shown = new Set(responses.map((r) => r.post.id));
+  if (post.commentCount > 0) {
+    const href = `/p?uri=${encodeURIComponent(post.id)}`;
+    const words = (n) => `${n} ${n === 1 ? 'reply' : 'replies'}`;
+    const b = el('button', { type: 'button', class: 'topic-more', 'data-topic-replies': '1' }, `Show top replies · ${fmtScore(post.commentCount)}`);
+    const open = async () => {
+      b.textContent = 'Loading…';
+      const best = (await lens.topReplies(post.id, { feedId: 'lens:thread', feedSlug: 'thread', feedTitle: 'Thread' })).filter((p) => !shown.has(p.id));
+      under.append(...best.map((p) => said(p)));
+      b.replaceWith(el('a', { class: 'topic-more', href }, `See all ${words(post.commentCount)} ›`));
+    };
+    b.addEventListener('click', () => open().catch(() => { b.textContent = 'Could not load replies. Try again'; }));
+    node.append(b);
+    if (sessionStorage.getItem('forage.proto.replies') === 'open') open();
+  }
+  return node;
+}
+
+// Gram's screen for a post that has no picture or video of its own: its words, large,
+// with what it quotes under them.
+const isWordsOnly = (p) => typeFilter.typeOf(p) === 'text' && !(p.media?.kind === 'external' && p.media.thumb);
+function gramStage(p) {
+  if (!isWordsOnly(p)) return mediaNode(p);
+  return el('div', { class: 'gram-words', 'data-long': (p.body || '').length > 140 ? '1' : null },
+    el('div', { class: 'posttext' }, ...headWords(p)), p.media ? mediaNode(p) : null, p.quoted ? quotedContext(p.quoted) : null);
+}
+
+const lensRow = (p, view = 'card', { media = true, quote = true, words = true, context = true } = {}) => {
   // feed-row v1 (2026-08-30): the picture shows in BOTH densities. Compact
   // tightens the row — padding, byline, no body preview, no tag chips — but
   // does not take the post's content out of it. The owner's phone runs the
@@ -1177,7 +1223,7 @@ const lensRow = (p, view = 'card', { media = true } = {}) => {
   // post is entirely about never appeared at all. Same rule as feed-row v1's
   // picture: it shows in BOTH densities, because compact tightens a row without
   // taking the post's content out of it, and a quote's content is the quote.
-  const showsQuote = !!p.quoted && !p.maskedRemoved;
+  const showsQuote = quote && !!p.quoted && !p.maskedRemoved;
   const threadPath = `/p?uri=${encodeURIComponent(p.id)}`;
   // v13 (E, H): a post's words are TEXT — faceted, so its #tags, links and
   // mentions are live in place (owner: "I don't love how we extract every
@@ -1185,6 +1231,7 @@ const lensRow = (p, view = 'card', { media = true } = {}) => {
   // external post's words are text too; the card under them is the link. A
   // title with no words (the alt-derived one) stays plain.
   const titleNode = p.maskedRemoved ? undefined
+    : !words ? null
     // alt-title (owner, 2026-09-16): with the picture on the row, neither
     // stand-in prints above it — not "[image]", not the alt. bsky.app shows a
     // text-less post as its picture alone (the alt is a corner badge, and the
@@ -1212,7 +1259,7 @@ const lensRow = (p, view = 'card', { media = true } = {}) => {
       const node = document.querySelector(`[data-uri="${CSS.escape(row.id)}"]`);
       if (node) node.remove(); else rerender();
     } }), // 4b
-    aboveNode: kindContext(p),
+    aboveNode: context ? kindContext(p) : null,
     // 3i: never duplicate the text. Card mode carries the media or the link card;
     // compact is dense (the picture stays — feed-row v1). No chip row (v13).
     bodyNode: showsMedia || showsQuote
@@ -1496,7 +1543,7 @@ const hiddenFeedState = () => emptyState('This feed is hidden by your moderation
 // lens.reel() fans out over them. Null means "the board is the reel".
 function reelScopeFor(feedKind) {
   const mode = viewMode.active();
-  if (mode === 'forum' || !session) return null;
+  if (mode !== 'gram' || !session) return null;
   const scope = ringScope.scope();
   if (scope === 'world') return null;
   if (ringScope.exemptsFeeds() && ringScope.EXEMPT_KINDS.includes(feedKind)) return null;
