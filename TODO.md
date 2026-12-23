@@ -358,6 +358,19 @@ Found by capturing the engine beside the drawing (`plans/mocks/post-and-thread.h
 
 ## Small
 
+- **The weekly harvest loses its work if `main` moves while it runs** (2026-12-22, run
+  51220764378: 37 minutes, guard and gate green, then the push was refused because #103 had
+  landed). The commit step pushes once and does not bring its one commit up to date first.
+  Fix: fetch, rebase the data commit, rerun the gate and push again, a bounded number of
+  times. The two data files are the job's own, so a conflict there is a stop.
+- **`mock-refresh` R10 fails now and then on a timing fault in the test** ("was 400, got 0";
+  15 of 40 under load, 7 of 40 on main before Plan 2026-12-22). It scrolls to 400 and clicks
+  the first row, which is then off the screen. Click a row already in view: 60 of 60.
+- **A cold load of `/f/following` says "Unknown feed" for under half a second** while the
+  session is restored (seen on `forage-v90`, 2026-12-22; older than that plan).
+- **`js/mix-deal.js`'s header overstates one thing**: a re-deal keeps its prefix only while no
+  source has run dry. `More` no longer relies on it (plan 2026-12-22, step 7b).
+
 - **`/me` fails axe at page level** (found 2026-09-21 by `e2e/own-index-pds.workflow.mjs`, which
   scans its own section only because of this): `heading-order` (an `h3` directly under the Advanced
   `<details>`), `landmark-one-main` (no `<main>` landmark on the page), `region` (the profile

@@ -2,7 +2,7 @@
 
 date: 2026-12-22
 **Status:** EXECUTING since 2026-12-22 (§ Execution Log). All three passes done; D1
-resolved; Q1–Q10 answered. PR A (steps 1–4b) SHIPPED (`4b2f061`), PR B (5–8b) SHIPPED (`06df284`), PR C (9a–12) SHIPPED (`6dfefd9`). Building PR D (13a–13e).
+resolved; Q1–Q10 answered. PR A (steps 1–4b) SHIPPED (`4b2f061`), PR B (5–8b) SHIPPED (`06df284`), PR C (9a–12) SHIPPED (`6dfefd9`), PR D (13a–13e) SHIPPED (`2eb2f24`). Close-out written (Phase 14); open: the owner's phone check (D2) and the two document pull requests in other repos.
 repo: `CroftCommunity/forage`
 baseline: `origin/main` @ `a11eae5`
 branch: `claude/video-review`, worktree `CroftC/worktrees/video-review/forage`
@@ -700,7 +700,7 @@ line counts it.
 2. `npm run workflows` (`feed-index`).
 **Validation:** narrow.
 
-### Phase 13: "Jumpstart" becomes "starter pack" (one pull request, five phases)
+### Phase 13: "Jumpstart" becomes "starter pack" (one pull request, five phases) — ✅ SHIPPED (`2eb2f24`)
 
 Each sub-phase is one *form* and is done when the old form has zero hits in
 non-historical files. Each touches more than three files; the size rule's exception is
@@ -776,9 +776,44 @@ Pass 2 should attack that claim first.
 
 ### Phase 14: Close-out
 
-Outcome summary; Status; the workspace pull request for `croft-pwa/docs/DESIGN.md:321`
-and `signin-copy.sh`; what was deferred; whether the worktree stays for Plan 2; and
-Discoveries, each answering "which pass should have caught this?".
+**Outcome (2026-12-22).** The thirty steps shipped in four pull requests, #99 to #102, each
+checked on forage.fyi signed out and as the test account. A first page loads, a sign-in
+returns to its page, a topic's address survives a reload, More says what it does and adds
+what it says, a ring change reaches the board, and "jumpstart" is "starter pack". Added on
+the owner's word: Forage names itself to Bluesky and Constellation by the site, with no
+personal contact (ADR-004 point 3).
+
+**Still open:**
+
+- D2, the owner's phone: sign in from Trending on the Samsung, in the browser and from the
+  home-screen icon, and say whether it came back to Trending.
+- The documents in croft-pwa and CroftC (§ Documentation Impact), one pull request each.
+- Four small items in `TODO.md` § Small: the harvest's push, `mock-refresh` R10, the brief
+  "Unknown feed", the `mix-deal.js` header.
+
+**The worktree stays** for Plan 2 (formats and types), which builds on step 7's buffer.
+
+**Decided by agent, for the owner to override:** Following is registered at session start; a
+saved list as the last board lands on Home; a mix source that fails sits out that tap; the
+setting is named "Posts per page"; a signed-in board waits about one round trip for the
+account's mutes; the ring's name shows only where the ring narrows, and at 390px costs a
+second row of about 52px; bringing an index back stores it here before deleting it there.
+
+**Discoveries, and which pass should have caught each:**
+
+- A signed-in cold board showed posts by muted accounts (8a, closed in 9a). Pass 1: it
+  traced what the first page asks for, not when the mutes arrive relative to it.
+- `unpublish` could also lose the file when the browser refused to store it (13a). Pass 3:
+  its spec named one way to lose the file, not every step that can fail before the delete.
+- Two existing checks would have gone blind: `signin` on saved feeds (3b) and `feed-position`
+  on More (6b). Pass 3: ask of each reworded control which test finds it by its old words.
+- The closing grep's expected result was too narrow, since tests that refuse the old forms
+  name them (13e). Pass 3, by running the grep's logic over the tests it was adding.
+- A personal contact went out in two headers. No pass of this plan; a pass that lists what a
+  touched script sends to other services would have found the first, and one search of the
+  whole repo the second. The second was missed when the first was raised.
+- The harvest's push fails if `main` moves in its forty minutes. Pass 2: the concurrency
+  review kept pull requests off the harvest's day, but not the harvest off other sessions.
 
 ## Phase split (Pass 2 — approved by the owner 2026-12-22, Q7)
 
@@ -1213,6 +1248,8 @@ still `a11eae5`; no open pull request; no claim on forage. Baseline: `npm test` 
 | D, mutation | (tests only) | Stryker on `index-pds.js`, `index-prefs.js` and the changed lines of `feed-index.js`: 412 of 457 caught before one more test. No survivor is in the new functions (`oldVersionOf`, `oldOwn`, `undoPoint`, `removeOld`). | Two real gaps on reworded lines closed: a malformed edge, and the table named in a bad row. The other survivors are older lines: messages' joiners, a corrupt stored value, and guards whose removal gives the same answer. |
 | D, harvest name | this commit | **Red:** the real script, run with `fetch` replaced, sent a header holding an address (a made-up one: the owner's was taken out of the line before the run). **Green:** it sends the site's address and nothing else. | Not a step of the plan: found in 13a, and the owner said yes on 2026-12-22. `scripts/harvest-feeds.mjs` is in 13a's write-set. The manual dispatch follows once this is on main. |
 | D, Constellation name | this commit | **Red:** the intake test, now asking for the exact header, got one holding an address (made up, as in the row above). **Green:** the site's address and nothing else. | Not a step of the plan, and `js/substrates/lens.js` and ADR-004 were changed on the owner's yes of 2026-12-22. ADR-004 point 3 had specified the owner's contact; it now says the site's address, and why. |
+| D, landing | `2eb2f24` | Gates on `316dbd6`: `npm test` 1,148; conformance; reference-gate; the 53 journeys, four at a time (45 passed, 8 live-only skipped); CI ran `npm run workflows` itself, green. Main is identical to the tested commit. **Live on `forage-v93`, all passed:** guest: `/starter-packs`, a pack at `/sp/…`, `/jumpstarts` and `/j/…` not found; test account: the follow-all page (nothing pressed), the index status line, the index settings. | Landed on Tuesday, not Wednesday, on the owner's word: the week's harvest had already run. The one "Jumpstart" left on the browse page is a curator's own description. The old-format button was not seen live, since the test account keeps no old index; its journey covers it. |
+| D, harvest | run 51220764378, dispatched 7:41 PM (UTC-6) on `2eb2f24` | The harvest reads the renamed keys: exit 0, 1,764 feeds, 1,365 starter packs, 3,396 requests, no retries, under the new header; its guard and `npm test` (1,148) passed on the regenerated file. | **The job is red all the same:** #103, another session's, landed while it ran, and the push was refused. Nothing reached `main`. Not run again: the gain was three feeds over the same day's index. The push step's gap is in `TODO.md` § Small. |
 
 ## Next pass
 

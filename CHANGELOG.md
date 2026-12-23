@@ -16,7 +16,7 @@ below are the landings of that month, and everything earlier is in `git log`.
   You can turn sharing off now, and it stays off. The sandbox counts nothing.
 - 2026-12-22 **The shared library is brought up to date**, and it now carries the code for
   usage counts. Nothing in Forage uses that part yet: nothing is counted and nothing is sent.
-- 2026-12-23 **"Jumpstart" is now "starter pack".** Forage had its own word for what Bluesky
+- 2026-12-22 **"Jumpstart" is now "starter pack".** Forage had its own word for what Bluesky
   calls a starter pack; now it uses the same one everywhere. The pages moved with the word:
   the list is at `/starter-packs` and a pack at `/sp/…`. **Old links stop working** — a
   bookmark to `/jumpstarts` or `/j/…` says the page is not found. **An index file of your own
@@ -24,7 +24,7 @@ below are the landings of that month, and everything earlier is in `git log`.
   *your index is version 1 — regenerate it* and shows its own index until you do
   (`docs/FEED-INDEX.md` says what to change). An old file kept on your account stays there
   until you press *Remove the old-format index from my account*. (owner, 2026-12-22)
-- 2026-12-23 **Bringing your index back to this browser can no longer lose it.** Forage used to
+- 2026-12-22 **Bringing your index back to this browser can no longer lose it.** Forage used to
   delete the copy on your account before this browser had stored its own. It now stores first,
   and leaves the account alone if it cannot.
 - 2026-12-22 **Your ring changes the board you are looking at.** Choosing *Follows* on a
