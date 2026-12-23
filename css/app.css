@@ -1377,13 +1377,13 @@ dialog.authsheet::backdrop, dialog.sheet::backdrop { background: var(--scrim); }
 /* The board's own tools, over the frames and holding still while they turn: the type, and where
    the frames came from. Above a mounted player (.stage-video is z-index 3 inside its stage).
    Words over somebody's picture stand on .55 black at the least: 4.7:1 on a white one. */
-.reel-bar { position: sticky; top: 0; z-index: 6; height: 0; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start;
-  gap: 6px; padding: 0 var(--s3); color: #fff; pointer-events: none; }
+.reel-bar { position: sticky; top: 0; z-index: 6; height: 0; padding: 0 var(--s3); color: #fff; pointer-events: none; }
 .reel-bar > * { pointer-events: auto; margin-top: var(--s3); }
+.reel-bar > .typesel + .reel-origin { margin-top: 6px; }
 .reel-bar .typesel { background-color: rgba(0,0,0,.6); color: #fff; border-color: rgba(255,255,255,.35); }
 .reel-bar .typesel option { color: #000; background: #fff; }
-.reel-bar > .typesel + .reel-origin { flex-basis: 100%; margin-top: 0; }
-.reel-origin { max-width: fit-content; padding: 2px 8px; border-radius: var(--radius-chip); background: rgba(0,0,0,.6); color: #fff; }
+/* under the type and clear of a video's two buttons */
+.reel-origin { display: block; width: fit-content; max-width: calc(100% - 72px); padding: 2px 8px; border-radius: var(--radius-chip); background: rgba(0,0,0,.6); color: #fff; }
 /* A frame: the picture, video or words are the whole screen, and the post's row lies over
    the foot of it. The row lets a press through to the picture except on what can be pressed. */
 .reel-item { scroll-snap-align: start; scroll-snap-stop: always; height: 100%; position: relative; overflow: hidden; background: #000; }
@@ -1463,5 +1463,5 @@ dialog.authsheet::backdrop, dialog.sheet::backdrop { background: var(--scrim); }
   .sortbar:has(.typesel) > * { order: 1; }
   .sortbar:has(.typesel) > :is([data-sort], [data-from], .typesel, .chip, .refresh) { order: 0; }
   .sortbar:has(.typesel) > .refresh { margin-left: auto; }
-  .sortbar:has(.typesel) > .grow { display: none; }
+  .sortbar:has(.typesel) > .grow { flex: 0 0 100%; height: 0; margin-top: -8px; }
 }
