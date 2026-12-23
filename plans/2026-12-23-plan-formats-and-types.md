@@ -1,7 +1,7 @@
 # Plan 2: formats and types — Forum as topics, Chirp, Gram, and one type filter
 
 date: 2026-12-23
-**Status:** PASSES 1 TO 3 COMPLETE. Executing, starting with phase 0 (what is broken on the live site).
+**Status:** DONE 2026-12-23. Landed as #108 (what was broken live), #109 (types, Gram, Clip gone) and #110 (Forum as topics, Chirp, replies). § Outcome.
 repo: `CroftCommunity/forage` · base: `main` @ `4767dbd` · branch: `claude/video-review-formats`
 intake: `plans/2026-12-22-plan-video-review-changes.md` (F6–F9, F16, F17; decisions 1–4)
 
@@ -245,18 +245,18 @@ read with the test account, usage sharing off. **Then PR 1 lands.**
 ### Phase 4: What a post is about
 **Goal:** each quote and reply carries its original, and posts group into topics.
 **Changes:**
-- [ ] `test/topics.test.js` first: the owner's case (original not loaded); two quotes of one
+- [x] `test/topics.test.js` first: the owner's case (original not loaded); two quotes of one
   original; an original that is also loaded, before and after its quote; a quote of a quote; a
   reply whose parent is loaded, and is not; two posts quoting each other; a post seen twice.
   Every post comes out exactly once: compared as a set, over generated boards.
-- [ ] `test/lens-substrate` cases first: an original muted, blocked, labeled hide, hidden by the
+- [x] `test/lens-substrate` cases first: an original muted, blocked, labeled hide, hidden by the
   reader, outside the ring, deleted or detached gives none, and the post is its own topic.
-- [ ] A quote's original gets the reader's own state from one `getPosts` a page, signed in only. If
+- [x] A quote's original gets the reader's own state from one `getPosts` a page, signed in only. If
   that fails or takes over 1.5 s the page is shown without it, and the first like, repost or save
   on that original reads the post before it writes.
-- [ ] A reposted reply keeps its parent (`feedItemMeta` drops it today).
-- [ ] The quote card of a muted, blocked or hidden person says so instead of quoting them.
-- [ ] `js/topics.js` (pure) and `originalOf` in `js/substrates/lens.js`. Topic order: Default, where
+- [x] A reposted reply keeps its parent (`feedItemMeta` drops it today).
+- [x] The quote card of a muted, blocked or hidden person says so instead of quoting them.
+- [x] `js/topics.js` (pure) and `originalOf` in `js/substrates/lens.js`. Topic order: Default, where
   its first post stood; New, its newest loaded post; Hot and Top, the topic's own post, by its
   own date.
 **Call chain:** `shapeLensFeed` → `original` → `topicsOf`, drawn in phase 5. Phases 4 and 5 are
@@ -268,19 +268,19 @@ survivors named as equivalent. **Validation:** narrow, plus mutation testing.
 ### Phase 5: Forum as topics, and Chirp
 **Goal:** Forum draws topics; Chirp draws today's rows; both names change at once.
 **Changes:**
-- [ ] `test/view-mode.test.js`: forum, chirp, gram.
-- [ ] `js/ui/lens-views.js`: `topicNode`. A response shows its own picture, and shows its quote
+- [x] `test/view-mode.test.js`: forum, chirp, gram.
+- [x] `js/ui/lens-views.js`: `topicNode`. A response shows its own picture, and shows its quote
   card unless the quote is the post it stands under. "Replying to" shows only when the parent is
   not the post above; "reposted by" always shows. Indent stops at the third level.
-- [ ] The strings that say Forum is rows: `js/ui/views.js:789`, `js/view-mode.js`,
+- [x] The strings that say Forum is rows: `js/ui/views.js:789`, `js/view-mode.js`,
   `js/ui/reel.js:63`, DL-041.
-- [ ] A repaint holds the row the reader is on, so a response landing under a topic above does not
+- [x] A repaint holds the row the reader is on, so a response landing under a topic above does not
   move the page.
-- [ ] An original in a language the reader filters out still shows, as a quote card does today.
-- [ ] A type keeps a topic when its original matches; More counts a post by its original.
-- [ ] The note, once per device, in Forum: "Forum now groups posts into topics. The old layout is
+- [x] An original in a language the reader filters out still shows, as a quote card does today.
+- [x] A type keeps a topic when its original matches; More counts a post by its original.
+- [x] The note, once per device, in Forum: "Forum now groups posts into topics. The old layout is
   Chirp." with a Dismiss button. `forage.note.topics` remembers it.
-- [ ] `js/main.js:331` sends only names the usage registry has.
+- [x] `js/main.js:331` sends only names the usage registry has.
 **Call chain:** `renderBoard` → `topicsOf` → `topicNode` → `lensRow`.
 **Wiring test:** `e2e/topics.workflow.mjs`: the owner's case; a quote inside a reply still shows; every
 loaded post appears once; Video keeps a video topic with its text quote; liking the topic and a
@@ -298,12 +298,12 @@ journey is read one at a time: its claim moves to Chirp only when it is about ro
 ### Phase 6: Replies on a tap
 **Goal:** "Show top replies · 270" opens the three best-liked replies in place.
 **Changes:**
-- [ ] `test/lens-thread` cases first for `lens.topReplies(uri)`: best-liked first, at most three,
+- [x] `test/lens-thread` cases first for `lens.topReplies(uri)`: best-liked first, at most three,
   hidden ones left out, one request; the ring opens as it does on a thread (`opensThreads`).
-- [ ] The button (Loading, then "See all 270 replies ›"; on failure the reason and Try again).
+- [x] The button (Loading, then "See all 270 replies ›"; on failure the reason and Try again).
   Replies already on the board are not repeated. When nothing is left to show it says so and
   still links to the thread; a deleted post says it is gone and offers no retry.
-- [ ] Opened replies survive a repaint (More, a like, a sort) and a return from a thread, and are
+- [x] Opened replies survive a repaint (More, a like, a sort) and a return from a thread, and are
   dropped when the mutes, blocks or ring change.
 **Call chain:** `topicNode` button → `lens.topReplies` → `getPostThread` depth 1.
 **Wiring test:** `e2e/topics.workflow.mjs`: no thread request before the tap and one after; opened
@@ -401,6 +401,38 @@ Mock v3 shows the built Gram. Differences from the plan:
   frames of four kinds; each type changed with no request; a video played muted and paused. At
   Follows, Photo and Video asked the 4 people with their filter and All asked nobody; with the beta
   on, both were read from data servers with no author-feed request, and no post came twice.
+
+PR 1 landed as #109 (`e61931c`), live as `forage-v98` at 11:02 AM (UTC-6), after the owner saw mock v3.
+
+### Phases 4 to 6 — 2026-12-23
+Tests first. `js/topics.js`: 45 mutations, 43 caught; the two left change nothing (a tie between two
+writes in the same millisecond, and an early return). Mock v4 shows the built Forum. Differences:
+- **A like on one copy of a post is carried to its other copies** (`copiesAgree`). The plan did not
+  see that a page fetched ahead can hold a copy from before the like.
+- **Muted and hidden share one sentence on a quote card**, "hidden by your settings", so the card
+  does not say which; a block keeps its own.
+- **A reply with no thread attached** (a hashtag board's) stands under its parent when that is loaded.
+- When the board already holds every reply a topic has, the link to the thread stands alone.
+- `phone-feed-edge` found that a phone's even action row did not reach a row inside a topic. Fixed in
+  the shared rule, and that journey now runs in Forum and in Chirp. Four row claims moved to Chirp.
+- Holding the reader's row on More was removed in a copy to see its check fail: 514 px off.
+- **Live, test account, receiver blocked, no writes:** Discover, 27 topics from one page, 2 with
+  responses; Home, 28 topics from 37 rows shown, 4 with responses. No post came twice. One tap, one request.
+
+## Outcome
+
+Every decision of the owner's on formats and types is on forage.fyi with #110. Not done here, on purpose: counting that
+Chirp was chosen (`TODO.md` § Small, another repo's deploy first). Plan 3, the ring, is not written.
+
+**Surprises, and the pass that should have caught each:**
+- A ring whose first few people have no photo said the source was empty: gap analysis, by asking what
+  a board says when a wave is empty and more people are left.
+- The dots under pictures were 44 px discs, live: no pass; the accessibility rule was checked for the
+  size of the target and never for the look. `gram.workflow.mjs` now measures both.
+- A page fetched ahead holds copies from before a like: independent review, which looked at embedded
+  copies and not at when a copy was fetched.
+- A phone rule written for rows directly in a card missed rows in a topic: known kind of risk; the
+  journey the plan named caught it.
 
 ## Next pass
 

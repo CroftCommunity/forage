@@ -1144,7 +1144,8 @@ function renderBoard(card, loaded, { wholeCorpus = false, reelOrigin = null, onN
   const topics = mode === 'forum' ? topicsOf(visible, { isGone }) : null;
   // a post in another language is still there when someone in the reader's quotes it
   const shownAnyway = new Set((topics ?? []).map((t) => t.post.id));
-  const hidden = posts.filter((p) => !visible.includes(p) && !shownAnyway.has(p.id)).length;
+  const read = new Set(visible);
+  const hidden = posts.filter((p) => !read.has(p) && !shownAnyway.has(p.id)).length;
   // Count what the reader was SHOWN, which is `visible` and not `posts`. The
   // first version observed before this filter ran, so a post hidden by the
   // language preference still fed the browse list — statistics about reading
@@ -1305,7 +1306,8 @@ function topicNode({ post, responses }, view) {
 // What the reader opened under a topic, by the topic's uri, for as long as the page lives
 // and the rules it was read under hold. { rules, state, posts, why, paint }
 const openedReplies = new Map();
-const repliesRules = () => JSON.stringify([session?.did ?? null, filteredBy('thread'), !!lens.posture().ring?.opensThreads]);
+// Joined and not encoded: a ring can be thousands of accounts, and every topic asks.
+const repliesRules = () => `${session?.did ?? ''} ${!!lens.posture().ring?.opensThreads} ${filteredBy('thread')}`;
 // A board brings few replies with it (2 topics in 197 on Discover, 2026-12-23), so they are
 // asked for one topic at a time, when the reader asks (owner, 2026-12-23).
 function topicReplies(post, held, said) {
