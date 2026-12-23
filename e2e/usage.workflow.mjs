@@ -17,7 +17,9 @@ import { SKINS } from '../js/skins.js';
 
 const AxeBuilder = axePkg.default ?? axePkg;
 const WRITES = { 'com.atproto.repo.createRecord': { uri: 'at://did:plc:me/app.bsky.feed.like/3new', cid: 'new' }, 'createBookmark': {},
-  'getAuthorFeed': { feed: [] }, 'getProfile?actor=quietcartographer.bsky.social': { did: 'did:plc:root', handle: 'quietcartographer.bsky.social', viewer: {} } };
+  'getAuthorFeed': { feed: [] }, 'getProfile?actor=did%3Aplc%3Aroot': { did: 'did:plc:root', handle: 'quietcartographer.bsky.social', viewer: {} } };
+
+const PERSON = '/u/did%3Aplc%3Aroot';
 
 const stored = (page) => page.evaluate(() => Object.fromEntries(Object.keys(localStorage).filter((k) => k.startsWith('tally:')).map((k) => [k, localStorage.getItem(k)])));
 /** Everything counted today, sent or not, without the once-a-day names. */
@@ -66,7 +68,8 @@ export async function run() {
     assert.ok(Object.keys(only(all, 'time_thread')).length >= 1, 'and the thread was timed');
 
     // a person, a follow; then a reload keeps counting right, and the link after it
-    await page.goto(`${s.origin}/u/quietcartographer.bsky.social`);
+    // by did: the harness takes an address ending in .social for a missing file
+    await page.goto(`${s.origin}${PERSON}`);
     await page.locator('[data-follow]').click();
     await until(page, 'feature_followed');
     await until(page, 'page_person');
@@ -74,7 +77,7 @@ export async function run() {
     await until(page, 'page_person', 2);
     await page.waitForSelector('[data-follow]');
     await page.locator('.wordmark').first().click();
-    await page.waitForFunction(() => location.pathname !== '/u/quietcartographer.bsky.social');
+    await page.waitForFunction(() => !location.pathname.startsWith('/u/'));
     all = await counted(page);
     assert.ok((all.page_trending ?? 0) + (all.page_board ?? 0) >= 2, `the first link after a reload counts: ${JSON.stringify(all)}`);
 
