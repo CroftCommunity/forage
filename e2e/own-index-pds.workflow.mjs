@@ -18,13 +18,13 @@ const BLOBFAIL_KEY = '__blobfail';
 const LINK = 'https://gardeners.example/index.json';
 const CLOSED = 'https://closed.example/index.json';
 
-// her index: two feeds and three jumpstarts, uris sorted (the validator's rule)
-export const MINE = { v: 1,
+// her index: two feeds and three starter packs, uris sorted (the validator's rule)
+export const MINE = { v: 2,
   feeds: [
     { uri: 'at://did:plc:g1/app.bsky.feed.generator/pnw-gardens', name: 'PNW Gardens', desc: 'gardening in the wet', creator: 'g1.test', platform: null, band: 2, tags: ['topic:gardening'] },
     { uri: 'at://did:plc:g2/app.bsky.feed.generator/seed-swap', name: 'Seed Swap', desc: '', creator: 'g2.test', platform: 'skyfeed.me', band: 1, tags: [] },
   ],
-  jumpstarts: [
+  starterPacks: [
     { uri: 'at://did:plc:g1/app.bsky.graph.starterpack/3gard', name: 'Gardeners of the PNW', desc: 'the people', creator: 'g1.test', members: 44, band: 1, tags: [] },
     { uri: 'at://did:plc:g2/app.bsky.graph.starterpack/3seed', name: 'Seed savers', desc: '', creator: 'g2.test', members: 12, band: 0, tags: [] },
     { uri: 'at://did:plc:g3/app.bsky.graph.starterpack/3tool', name: 'Tool libraries', desc: '', creator: 'g3.test', members: 9, band: 0, tags: [] },
@@ -105,10 +105,10 @@ const statusText = (page) => page.evaluate(() => document.querySelector('[data-i
 const errText = (page) => page.evaluate(() => document.querySelector('[data-feedindex-errors]')?.textContent || '');
 const sectionText = (page) => page.evaluate(() => document.querySelector('[data-feedindex-section]')?.textContent || '');
 const reopen = (page) => page.evaluate(() => { const d = document.querySelector('[data-advanced]'); if (d) d.open = true; });
-async function mineOnJumpstarts(page, origin) {
-  await page.goto(`${origin}/jumpstarts`);
-  await page.waitForSelector('[data-jumpstart], #main .empty', { timeout: 15000 });
-  return page.locator('[data-jumpstart] [data-provenance="mine"]').count();
+async function mineOnStarterPacks(page, origin) {
+  await page.goto(`${origin}/starter-packs`);
+  await page.waitForSelector('[data-starter-pack], #main .empty', { timeout: 15000 });
+  return page.locator('[data-starter-pack] [data-provenance="mine"]').count();
 }
 
 export async function run() {
@@ -121,7 +121,7 @@ export async function run() {
       await openAdvanced(page, origin);
       assert.equal(await page.locator('[data-feedindex-where]').inputValue(), 'browser');
       assert.equal(await page.locator('[data-feedindex-mode]').inputValue(), 'add');
-      assert.match(await statusText(page), /Your file: mine\.json, 2 feeds, 3 jumpstarts — on this browser only\./);
+      assert.match(await statusText(page), /Your file: mine\.json, 2 feeds, 3 starter packs — on this browser only\./);
       assert.equal(await page.locator('[data-feedindex-guest]').count(), 0);
       assert.equal(await page.locator('[data-index-status]').getAttribute('data-index-kept'), 'browser');
 
@@ -146,7 +146,7 @@ export async function run() {
       assert.equal(await page.locator('[data-feedindex-refresh]').count(), 1, 'a kept index can be refreshed');
 
       // a new visit on THIS browser: the copy that went up is the cache, so the record is re-read and nothing is refetched
-      assert.equal(await mineOnJumpstarts(page, origin), 3, 'her three jumpstarts, marked as hers');
+      assert.equal(await mineOnStarterPacks(page, origin), 3, 'her three starter packs, marked as hers');
       hits = await hitsOf(page);
       assert.equal(hits.at(-1).op, 'get', 'the record re-read');
       assert.equal(hits.filter((h) => h.op === 'blob').length, 0, 'the file just published is not fetched again (D5)');
@@ -169,7 +169,7 @@ export async function run() {
       assert.match(await statusText(page), /Yours: pasted — kept on your atmo provider account as the file/);
       // her PHONE: no cache — the record is read, the blob fetched, and browse starts from hers
       await page.evaluate(() => localStorage.removeItem('forage.feedindex.pds'));
-      assert.equal(await mineOnJumpstarts(page, origin), 3, 'on a new browser, hers');
+      assert.equal(await mineOnStarterPacks(page, origin), 3, 'on a new browser, hers');
       hits = await hitsOf(page);
       assert.deepEqual(hits.slice(-2).map((h) => h.op), ['get', 'blob'], 'read the record, fetched the file it names');
       assert.equal(hits.at(-1).cid, hits.filter((h) => h.op === 'upload').length === 2 ? 'bafkreiup' + (hits.findIndex((h) => h.op === 'upload' && h.text === JSON.stringify(PASTED)) + 1) : 'bafkreiup2', 'the blob the record names now — the pasted one');
@@ -242,11 +242,12 @@ export async function run() {
       assert.match(await statusText(page), /on this browser only/);
       assert.equal(await page.locator('[data-feedindex-refresh]').count(), 0);
 
+      assert.doesNotMatch(await sectionText(page), /jumpstart/i, 'one word for one thing');
       // → Off on this device
       await page.selectOption('[data-feedindex-mode]', 'off');
       await page.waitForFunction(() => /index is off/.test(document.querySelector('[data-index-status]')?.textContent || ''));
       await reopen(page);
-      assert.equal(await mineOnJumpstarts(page, origin), 0, 'off is off');
+      assert.equal(await mineOnStarterPacks(page, origin), 0, 'off is off');
       // the section never says null or undefined
       await openAdvanced(page, origin);
       assert.doesNotMatch(await sectionText(page), /\b(null|undefined)\b/);
@@ -273,7 +274,7 @@ export async function run() {
       assert.equal(await page.locator('[data-feedindex-mode]').inputValue(), 'add');
       let hits = await hitsOf(page);
       assert.deepEqual(hits.filter((h) => h.op === 'put' || h.op === 'delete'), [], 'nothing was written over a failed fetch');
-      assert.equal(await mineOnJumpstarts(page, origin), 0, 'Forage\'s index for this load');
+      assert.equal(await mineOnStarterPacks(page, origin), 0, 'Forage\'s index for this load');
       // the tap floor and no sideways scroll, on the phone
       await openAdvanced(page, origin);
       const short = await page.$$eval('[data-feedindex-section] select, [data-feedindex-section] button, [data-feedindex-section] input',
@@ -296,9 +297,59 @@ export async function run() {
       await reopen(page);
       hits = await hitsOf(page);
       assert.equal(hits.at(-1).op, 'blob');
-      assert.equal(await mineOnJumpstarts(page, origin), 3);
+      assert.equal(await mineOnStarterPacks(page, origin), 3);
       assert.deepEqual(await s.shimMisses(), []);
     } finally { await s.close(); }
+  }
+
+  // ---- 2b. an index saved in version 1 (step 13a, plan 2026-12-22): named, never lost by accident, removed when asked ----
+  {
+    const REC = { $type: 'fyi.forage.feedindex', kind: 'file', mode: 'add', name: 'Gardeners',
+      file: { $type: 'blob', ref: { $link: 'bafkreiold' }, mimeType: 'application/json', size: 60 },
+      createdAt: '2026-09-20T00:00:00.000Z', updatedAt: '2026-09-20T00:00:00.000Z' };
+    const { starterPacks, ...rest } = MINE;
+    const OLD = { ...rest, v: 1, jumpstarts: starterPacks };
+    const s = await scenario('first-visit', { mode: 'bluesky',
+      initScripts: [FAKE_SIGNED_IN, LIVE_INDEX({ record: REC, blobs: { bafkreiold: JSON.stringify(OLD) } })], responses: OWN_R });
+    try {
+      const { page, origin } = s;
+      await page.setViewportSize({ width: 390, height: 844 });
+      await openAdvanced(page, origin);
+      await page.waitForFunction(() => /version 1/.test(document.querySelector('[data-index-status]')?.textContent || ''), null, { timeout: 15000 });
+      const text = await statusText(page);
+      assert.match(text, /Your index is version 1 — regenerate it/);
+      assert.doesNotMatch(text, /could not be fetched/);
+      await reopen(page);
+      // back to Forage's by the dial: refused in words, nothing deleted
+      await page.selectOption('[data-feedindex-mode]', 'forage');
+      await page.waitForFunction(() => /version 1/.test(document.querySelector('[data-feedindex-errors]')?.textContent || ''), null, { timeout: 15000 });
+      assert.deepEqual((await hitsOf(page)).filter((h) => h.op === 'delete'), [], 'the record is still on her account');
+      assert.ok((await repoOf(page)).record);
+      // the one press that does remove it
+      const remove = page.locator('[data-feedindex-remove-old]');
+      assert.equal(await remove.innerText(), 'Remove the old-format index from my account');
+      assert.ok((await remove.boundingBox()).height >= 44, 'the tap floor');
+      await remove.click();
+      await page.waitForFunction(() => document.querySelector('[data-index-status]')?.dataset.indexKept === 'none', null, { timeout: 15000 });
+      assert.equal((await hitsOf(page)).filter((h) => h.op === 'delete').length, 1);
+      assert.equal((await repoOf(page)).record, null);
+      assert.equal(await page.locator('[data-feedindex-remove-old]').count(), 0);
+      assert.doesNotMatch(await statusText(page), /version 1/);
+      assert.deepEqual(await s.shimMisses(), []);
+    } finally { await s.close(); }
+
+    // the same file kept on this browser: named once, and Forget my file works
+    const DEVICE_OLD = `try { if (localStorage.getItem('forage.feedindex') === null) localStorage.setItem('forage.feedindex', ${JSON.stringify(JSON.stringify({ mode: 'replace', own: { index: OLD, name: 'old.json', generatedAt: '2026-09-20T00:00:00.000Z' } }))}); } catch {}`;
+    const g = await scenario('first-visit', { mode: 'bluesky', initScripts: [DEVICE_OLD], responses: OWN_R });
+    try {
+      await openAdvanced(g.page, g.origin);
+      await g.page.waitForFunction(() => document.querySelector('[data-index-status]')?.dataset.indexStatus === 'forage', null, { timeout: 15000 });
+      assert.equal((await statusText(g.page)).match(/version 1/g)?.length, 1, await statusText(g.page));
+      assert.equal(await g.page.locator('[data-feedindex-mode]').inputValue(), 'forage', 'the dial says what is in use');
+      await g.page.click('[data-feedindex-clear]');
+      await g.page.waitForFunction(() => /No file of yours is stored/.test(document.querySelector('[data-index-status]')?.textContent || ''), null, { timeout: 15000 });
+      assert.deepEqual(await g.shimMisses(), []);
+    } finally { await g.close(); }
   }
 
   // ---- 3. a guest: the device half as before, and the sentence instead of the dial ----
@@ -312,7 +363,7 @@ export async function run() {
       assert.match(await page.locator('[data-feedindex-guest]').innerText(), /Sign in to keep it on your atmo provider account/);
       // the line repaints once the index has loaded — a guest has no session to trigger a rerender
       await page.waitForFunction(() => document.querySelector('[data-index-status]')?.dataset.indexStatus !== 'loading', null, { timeout: 15000 });
-      assert.match(await statusText(page), /^Forage's index was built 2026-09-09; yours is laid over it \(\d+ feeds in all\)\. Your file: mine\.json, 2 feeds, 3 jumpstarts — on this browser only\.$/);
+      assert.match(await statusText(page), /^Forage's index was built 2026-09-09; yours is laid over it \(\d+ feeds in all\)\. Your file: mine\.json, 2 feeds, 3 starter packs — on this browser only\.$/);
       assert.equal(await page.locator('[data-feedindex-mode]').inputValue(), 'add');
       assert.doesNotMatch(await sectionText(page), /\b(null|undefined)\b/);
       assert.deepEqual(await s.shimMisses(), []);

@@ -2,7 +2,7 @@
 
 date: 2026-12-22
 **Status:** EXECUTING since 2026-12-22 (§ Execution Log). All three passes done; D1
-resolved; Q1–Q10 answered. PR A (steps 1–4b) SHIPPED (`4b2f061`), PR B (5–8b) SHIPPED (`06df284`). Building PR C (9a–12).
+resolved; Q1–Q10 answered. PR A (steps 1–4b) SHIPPED (`4b2f061`), PR B (5–8b) SHIPPED (`06df284`), PR C (9a–12) SHIPPED (`6dfefd9`). Building PR D (13a–13e).
 repo: `CroftCommunity/forage`
 baseline: `origin/main` @ `a11eae5`
 branch: `claude/video-review`, worktree `CroftC/worktrees/video-review/forage`
@@ -435,7 +435,7 @@ rule, which is acceptable and stated in the changelog entry. A remembered path t
 2. **Verification:** `npm run workflows` (`signin`), `npm test`.
 **Validation:** moderate — on the Samsung, after landing.
 
-### Phase 3: A trending topic's address works after a reload
+### Phase 3: A trending topic's address works after a reload — ✅ SHIPPED (`4b2f061`)
 
 **Goal:** `/f/…` for a trending topic resolves cold; the last board is never an address
 that cannot.
@@ -494,7 +494,7 @@ manager records `{ handle: 'https://bsky.social' }`. RED today (a toast, no call
 2. **Verification:** `npm run workflows`, `npm test`.
 **Validation:** moderate — Current-beside-Proposed capture on the PR; the triad checklist.
 
-### Phase 5: More shows that it heard you, and when it has no more
+### Phase 5: More shows that it heard you, and when it has no more — ✅ SHIPPED (`06df284`)
 
 **Goal:** a tap gives feedback at once; the end of a board says so; the button is centred,
 full-width and prominent.
@@ -518,7 +518,7 @@ or the auto-advance breaks silently. `e2e/view-modes.workflow.mjs:183-188` cover
 2. **Verification:** `npm run workflows` (`more`, `view-modes`, `feed-position`).
 **Validation:** moderate — capture on the PR; on the Samsung after landing.
 
-### Phase 6: How many posts More adds is yours to choose
+### Phase 6: How many posts More adds is yours to choose — ✅ SHIPPED (`06df284`)
 
 **Goal:** a preference on the account page: 10 · 25 · 50, default 25.
 **Changes:**
@@ -540,7 +540,7 @@ or the auto-advance breaks silently. `e2e/view-modes.workflow.mjs:183-188` cover
 2. **Verification:** `npm run workflows` (`more`), `npm test`.
 **Validation:** narrow.
 
-### Phase 7: More adds exactly that many
+### Phase 7: More adds exactly that many — ✅ SHIPPED (`06df284`)
 
 **Goal:** a tap adds the chosen number of showable posts, fewer only at the board's end.
 **What "showable" means, per view (Pass 2):** in rows on the Default or New sort it is a
@@ -574,7 +574,7 @@ the mix its additions as an append, and `test/mix-deal.test.js` gains the case.
 2. **Verification:** `npm run workflows` (`more`, `mixes`, `feed-position`), `npm test`.
 **Validation:** moderate — count rows on forage.fyi after landing.
 
-### Phase 8: The next page is already there; a mix keeps what it loaded
+### Phase 8: The next page is already there; a mix keeps what it loaded — ✅ SHIPPED (`06df284`)
 
 **Goal:** More is instant because the next page was fetched ahead; redrawing a mix does
 not throw away what More loaded.
@@ -608,7 +608,7 @@ board cache's post budget (`js/board-cache.js`) must count buffered posts.
 2. **Verification:** `npm run workflows` (`more`, `feed-position`, `mixes`).
 **Validation:** moderate — the network panel on a phone after landing.
 
-### Phase 9: A ring change reaches the screen
+### Phase 9: A ring change reaches the screen — ✅ SHIPPED (`6dfefd9`)
 
 **Goal:** tapping a stop changes the board, says so, and a board names its ring.
 **Pass 2:** boards also go stale when the ring is applied at sign-in
@@ -637,7 +637,7 @@ toast is shown only when the selected stop changed.
 2. **Verification:** `npm run workflows` (`ring-change`, `ring-universe`, `nav`).
 **Validation:** moderate — as the test account after landing.
 
-### Phase 10: The loaded-posts line leaves the screen
+### Phase 10: The loaded-posts line leaves the screen — ✅ SHIPPED (`6dfefd9`)
 
 **Changes:**
 - [ ] `js/ui/reel.js` + `css/app.css` — no visible count; the numbers stay as
@@ -659,7 +659,7 @@ control. Pinned text to restate: `e2e/view-modes.workflow.mjs:158`, `:226`,
 (`view-modes`), `npm test`.
 **Validation:** narrow.
 
-### Phase 11: The foot of a board is Trending
+### Phase 11: The foot of a board is Trending — ✅ SHIPPED (`6dfefd9`)
 
 **Changes:**
 - [ ] `js/rail.js` + `test/rail.test.js` — the panel list is sign-in and Trending.
@@ -677,7 +677,7 @@ for one snapshot; that snapshot is retired.
 works. 2. `npm run workflows`, `npm test`.
 **Validation:** moderate — phone and wide screen.
 
-### Phase 12: The starter-pack browse page honours your languages
+### Phase 12: The starter-pack browse page honours your languages — ✅ SHIPPED (`6dfefd9`)
 
 **Changes:**
 - [ ] `js/ui/lens-views.js` — the browse list hides a pack whose `lang` is set and not
@@ -1202,6 +1202,17 @@ still `a11eae5`; no open pull request; no claim on forage. Baseline: `npm test` 
 | 12 | `starter packs: the browse page honours your languages` | Journey: "Brasil no Bluesky" listed for an English-only reader. | The count covers what the search and curator menus left, so a search that would not have found a pack does not claim to hide it. `CACHE` v92. |
 | C, captures and mutation | `rail: a corrupt value is reported once; captures for 9c and 11` | — | Captures under `plans/mocks/snaps/video-fixes/`: `ring-board`, `ring-drawer`, `board-foot`, each phone and desktop, Current (`06df284`) beside Proposed. **Seen in them, for the owner:** at 390px the ring's name pushes *Size* and refresh onto a second row, about 52px, while a ring is narrowing; beside the title it would cost nothing. Built where the plan puts it. Stryker on `js/rail.js`: 58 of 83 caught, the changed read fully covered; the survivors were older. The one-time warning is now tested; the rest are label words and a private-mode branch with the same answer. |
 | C, hand mutations | `tests: two quick ring taps, and a device new to the account` | — | Six on the ring's wiring in `lens-views.js` and `main.js`: four caught at once, two gaps closed (the mutes reaching a board opened before the device knew the account; a slow ring change landing after a quick one). All six caught now. |
+| PR C, gates | (no code change) | All four pass on `6b34a86`: `npm test` 1,134; `conformance` 86/0; `reference-gate` 3/3; `workflows` 53 found, 0 failed. | — |
+| PR C, landed | #101, merged as `6dfefd9`, 2026-12-22 (UTC-6) | CI green on all five checks. | **Live on forage.fyi, `forage-v92`, checked at 2:30 PM (UTC-6), all passed.** Signed out: the side is *Sign in* and *Trending*; English only hides 78 starter packs, 真剣な人たち among them, and says so; Gram shows no counter. As the test account: a cold Following asks for its first page once; *Mutuals* empties the board (the account has none on it) and names itself; *World* brings the 29 posts back. |
+| 13a | this commit | **Red, for the named reasons:** the version was 1; the new table was *missing or not a list*; with a version 1 copy in the cache `unpublish` deleted the record (`nothing was deleted` failed); `queryLists` read a file under the old key as no queries. The journey failed on the missing removal button. **Green:** `npm test` all pass; journeys own-index-pds, feed-index, follow-all, nav. | Two things past the spec's words, same promise ("nothing is lost"). (1) `unpublish` now stores the file on the device **before** the account gives it up, because a browser that will not hold the file (quota) lost it the same way; a removal the account refuses puts the device back as it was. (2) `removeOld` reads the file again first and refuses if it is no longer version 1. A pasted old file is named once in the status line, in place of *No file of yours is stored*, and *Forget my file* clears it. The data file's diff is two lines. **Found, not changed:** `scripts/harvest-feeds.mjs:35` sends the owner's email address in its `User-Agent`; it predates this plan. The harvest was not run from here, and the plan's manual dispatch waits for the owner's word on that line. |
+| 13a′ | this commit | No behaviour. The spec's grep returns only the ADR's dated note; `test/lexicons.test.js` holds the lexicon and its twin equal. | The three paths `docs/FEED-INDEX.md` names change with the routes, in 13b. |
+| 13b | this commit | **Red:** no route matched `/starter-packs`; three journeys on the new paths failed. **Green:** `npm test` 1,146; journeys follow-all, own-index-pds, feed-index, nav, mobile-fit. The old addresses reach not-found. | — |
+| 13c | this commit | No behaviour change: `npm test` 1,146; journeys follow-all, own-index-pds, feed-index, nav, mock-refresh, mobile-fit. The grep for each old identifier returns only `JUMPSTART_GLOSS`, which 13d deletes, and quotations. | `test/rail.test.js` keeps `'jumpstarts'`: it is a value stored on a reader's browser. The live-proof scripts are renamed; `CroftC/.claude/TESTBED.md` cites the old path (another repo, so step 14). |
+| 13d | this commit | **Red:** the status line still said *3 jumpstarts*; two journeys waited for the new selectors. New assertions on the browse, pack and confirm pages and the index settings: no text says "jumpstart". **Green:** `npm test` 1,146; journeys follow-all, own-index-pds, feed-index, nav, mobile-fit. `git grep -i jumpstart -- js` returns only citations of the two past plans. | The follow page's line lost its gloss with the constant. Two comments quoted the owner using the old word; the quotations are cut short, and `docs/NAMING.md` keeps the full one. |
+| 13e | this commit | The closing grep returns `docs/NAMING.md`, the ADR, the one harvested description, and what this row lists. | **The grep's expected result was too narrow:** the tests that refuse the old forms must name them (`test/feed-index`, `harvest`, `index-pds`, `index-prefs`, `rail`, `routes`, three journeys), and four lines cite the follow-all plan by its short name. The changelog says old links and old index files stop working. |
+| D, mutation | (tests only) | Stryker on `index-pds.js`, `index-prefs.js` and the changed lines of `feed-index.js`: 412 of 457 caught before one more test. No survivor is in the new functions (`oldVersionOf`, `oldOwn`, `undoPoint`, `removeOld`). | Two real gaps on reworded lines closed: a malformed edge, and the table named in a bad row. The other survivors are older lines: messages' joiners, a corrupt stored value, and guards whose removal gives the same answer. |
+| D, harvest name | this commit | **Red:** the real script, run with `fetch` replaced, sent a header holding an address (a made-up one: the owner's was taken out of the line before the run). **Green:** it sends the site's address and nothing else. | Not a step of the plan: found in 13a, and the owner said yes on 2026-12-22. `scripts/harvest-feeds.mjs` is in 13a's write-set. The manual dispatch follows once this is on main. |
+| D, Constellation name | this commit | **Red:** the intake test, now asking for the exact header, got one holding an address (made up, as in the row above). **Green:** the site's address and nothing else. | Not a step of the plan, and `js/substrates/lens.js` and ADR-004 were changed on the owner's yes of 2026-12-22. ADR-004 point 3 had specified the owner's contact; it now says the site's address, and why. |
 
 ## Next pass
 

@@ -49,7 +49,7 @@ const fresh = () => { store.clear(); };
 
 test('index-pds: nothing cached is nothing — and effective() is the device half, signed out or not', async () => {
   fresh();
-  assert.deepEqual(pds.cachedAccount(ME), { did: ME, record: null, index: null, fetchedAt: null, error: null, stale: true, known: false });
+  assert.deepEqual(pds.cachedAccount(ME), { did: ME, record: null, index: null, fetchedAt: null, error: null, oldVersion: null, stale: true, known: false });
   prefs.setOwn({ index: MINE, name: 'mine.json' });
   assert.deepEqual(pds.effective(null), prefs.current(), 'signed out: the device, as today');
   assert.deepEqual(pds.effective(ME), prefs.current(), 'signed in with nothing read yet: still the device');
@@ -178,7 +178,7 @@ test('index-pds: a fetch that fails NEVER rewrites the record or the mode (§ E.
 
 test('index-pds: a fetched file that fails the validator is refused with its words; the previous copy stays', async () => {
   fresh();
-  const lens = fakeLens({ record: fileRecord(), blobs: { bafkreiaaa: { v: 1, feeds: [{ ...F(1), name: '' }], jumpstarts: [], edges: [], providers: [] } } });
+  const lens = fakeLens({ record: fileRecord(), blobs: { bafkreiaaa: { v: INDEX_VERSION, feeds: [{ ...F(1), name: '' }], starterPacks: [], edges: [], providers: [] } } });
   const c = await pds.refresh(lens, ME);
   assert.equal(c.index, null);
   assert.match(c.error, /^your index was refused: feeds\[0\]: name is empty/);
@@ -242,7 +242,7 @@ test('index-pds: publishUrl fetches and validates the link BEFORE the put — a 
   await assert.rejects(() => pds.publishUrl(dead, ME, { url: 'https://gardeners.example/index.json', mode: 'add' }), /404/);
   assert.deepEqual(dead.calls.map((x) => x.op), ['url'], 'no put');
   await assert.rejects(() => pds.publishUrl(fakeLens(), ME, { url: 'http://gardeners.example/index.json', mode: 'add' }), /https/);
-  const bad = fakeLens({ urls: { 'https://gardeners.example/index.json': { v: 2 } } });
+  const bad = fakeLens({ urls: { 'https://gardeners.example/index.json': { v: 99 } } });
   await assert.rejects(() => pds.publishUrl(bad, ME, { url: 'https://gardeners.example/index.json', mode: 'add' }), /version/);
   assert.deepEqual(bad.calls.map((x) => x.op), ['url']);
   await assert.rejects(() => pds.publishUrl(bad, ME, { url: 'https://gardeners.example/index.json', mode: 'add' }), /the file at gardeners\.example was refused: version/);
@@ -319,7 +319,7 @@ test('index-pds: unpublish of a record whose file was never cached fetches it fi
   await assert.rejects(() => pds.unpublish(gone, ME), /Blob not found/);
   assert.equal(gone.state.record.kind, 'file', 'not deleted');
   // a fetched file that fails the validator refuses too, with its words
-  const junk = fakeLens({ record: fileRecord(), blobs: { bafkreiaaa: { v: 2 } } });
+  const junk = fakeLens({ record: fileRecord(), blobs: { bafkreiaaa: { v: 99 } } });
   await assert.rejects(() => pds.unpublish(junk, ME), /your index was refused: version/);
   assert.equal(junk.state.record.kind, 'file', 'not deleted');
   // the cache holds a DIFFERENT file than the account now names: the live one is fetched, not the stale copy
@@ -364,4 +364,112 @@ test('index-pds: a corrupt cache reads as nothing known', async () => {
 
 test('index-pds: the cache key is registered as a cache, and the record collection is the codec\'s', () => {
   assert.equal(pds.PDS_CACHE_KEY, 'forage.feedindex.pds');
+});
+
+// ---- step 13a (plan 2026-12-22 video fixes): an index from version 1 ----
+// Every index saved before the format changed is one. `unpublish` used to take
+// the CACHED copy unvalidated, delete the record, and only then find out that
+// the device would not store it — the file was gone from both places.
+const OLD = { v: 1, feeds: [F(2)], jumpstarts: [], edges: [], providers: [] };
+const cacheOld = (record = { kind: 'file', blob: BLOB(), url: null, mode: 'add', name: 'Gardeners', createdAt: '2026-09-20T00:00:00.000Z', updatedAt: '2026-09-20T00:00:00.000Z' }) =>
+  store.set(pds.PDS_CACHE_KEY, JSON.stringify({ did: ME, record, index: OLD, fetchedAt: '2026-09-20T00:00:00.000Z', error: null, known: true }));
+
+test('index-pds: a version 1 copy in the cache is never served — it says its version, and Forage\'s index stands in', () => {
+  fresh();
+  cacheOld();
+  const c = pds.cachedAccount(ME);
+  assert.equal(c.index, null);
+  assert.equal(c.oldVersion, 1);
+  assert.equal(c.error, 'your index is version 1 — regenerate it');
+  const e = pds.effective(ME);
+  assert.equal(e.mode, 'forage');
+  assert.match(e.fallback, /^your index is version 1 — regenerate it/);
+  assert.doesNotMatch(e.fallback, /could not be fetched/, 'it was fetched; it is old');
+});
+
+test('index-pds: refresh asks again for an index it holds in version 1 — a regenerated one is taken, an old one keeps its words', async () => {
+  fresh();
+  cacheOld();
+  const still = fakeLens({ record: fileRecord(), blobs: { bafkreiaaa: OLD } });
+  let c = await pds.refresh(still, ME);
+  assert.deepEqual(still.calls.map((x) => x.op), ['get', 'blob']);
+  assert.equal(c.index, null);
+  assert.equal(c.oldVersion, 1);
+  assert.equal(pds.cachedAccount(ME).oldVersion, 1, 'remembered, so the next load says it too');
+  const renewed = fakeLens({ record: fileRecord(), blobs: { bafkreiaaa: THEIRS } });
+  c = await pds.refresh(renewed, ME);
+  assert.equal(c.index.feeds.length, 2);
+  assert.equal(c.oldVersion, null);
+  assert.equal(c.error, null);
+});
+
+test('index-pds: unpublish of a version 1 index REFUSES before it deletes — the record and this device are untouched', async () => {
+  fresh();
+  cacheOld();
+  const lens = fakeLens({ record: fileRecord(), blobs: { bafkreiaaa: OLD } });
+  await assert.rejects(() => pds.unpublish(lens, ME), /your index is version 1 — regenerate it/);
+  assert.equal(lens.calls.filter((x) => x.op === 'delete').length, 0, 'nothing was deleted');
+  assert.equal(lens.state.record.kind, 'file');
+  assert.equal(prefs.own(), null);
+  assert.equal(prefs.mode(), 'forage');
+});
+
+test('index-pds: unpublish keeps the record when this browser will not hold the file', async () => {
+  fresh();
+  const lens = fakeLens({ record: fileRecord(), blobs: { bafkreiaaa: THEIRS } });
+  await pds.refresh(lens, ME);
+  const real = globalThis.localStorage.setItem;
+  globalThis.localStorage.setItem = (k, v) => { if (k === prefs.KEY) throw new Error('quota'); return real(k, v); };
+  try {
+    await assert.rejects(() => pds.unpublish(lens, ME), /will not hold/);
+  } finally { globalThis.localStorage.setItem = real; }
+  assert.equal(lens.calls.filter((x) => x.op === 'delete').length, 0, 'nothing was deleted');
+  assert.equal(lens.state.record.kind, 'file');
+});
+
+test('index-pds: a removal the account refuses leaves this device as it was', async () => {
+  fresh();
+  const lens = fakeLens({ record: fileRecord({ mode: 'replace' }), blobs: { bafkreiaaa: THEIRS } });
+  await pds.refresh(lens, ME);
+  prefs.setMode('off');
+  lens.removeIndexRecord = async () => { throw new Error('write refused'); };
+  await assert.rejects(() => pds.unpublish(lens, ME), /write refused/);
+  assert.equal(prefs.own(), null);
+  assert.equal(prefs.mode(), 'off');
+});
+
+test('index-pds: removeOld takes a version 1 index off the account once, and stores nothing here', async () => {
+  fresh();
+  cacheOld();
+  const lens = fakeLens({ record: fileRecord(), blobs: { bafkreiaaa: OLD } });
+  const c = await pds.removeOld(lens, ME);
+  assert.equal(lens.calls.filter((x) => x.op === 'delete').length, 1);
+  assert.equal(lens.state.record, null);
+  assert.equal(c.record, null);
+  assert.equal(c.oldVersion, null);
+  assert.equal(prefs.own(), null);
+  assert.deepEqual(pds.effective(ME), prefs.current());
+});
+
+test('index-pds: removeOld deletes only what it was shown — a file replaced since, or a current one, stays', async () => {
+  fresh();
+  cacheOld();
+  // regenerated behind the same link or blob: read again before anything goes
+  const renewed = fakeLens({ record: fileRecord(), blobs: { bafkreiaaa: THEIRS } });
+  await assert.rejects(() => pds.removeOld(renewed, ME), /no longer/);
+  assert.equal(renewed.state.record.kind, 'file');
+  // a different file on the account now
+  cacheOld();
+  const other = fakeLens({ record: fileRecord({ file: BLOB('bafkreibbb') }), blobs: { bafkreibbb: THEIRS } });
+  await assert.rejects(() => pds.removeOld(other, ME), /no longer/);
+  assert.equal(other.state.record.kind, 'file');
+  // unreachable, and signed out
+  cacheOld();
+  await assert.rejects(() => pds.removeOld(fakeLens({ offline: true }), ME), /can't reach/);
+  await assert.rejects(() => pds.removeOld(fakeLens(), null), /sign in/);
+  // already gone: nothing to delete
+  const none = fakeLens({ record: null });
+  const c = await pds.removeOld(none, ME);
+  assert.equal(c.record, null);
+  assert.equal(none.calls.filter((x) => x.op === 'delete').length, 0);
 });

@@ -17,7 +17,7 @@
 // (`get`); every fold is in scripts/lib/harvest.mjs and tested hermetic.
 import { readFile, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
-import { buildIndex, guard, serialize, FLOORS } from './lib/harvest.mjs';
+import { buildIndex, guard, queryLists, serialize, FLOORS } from './lib/harvest.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name, dflt) => { const i = args.indexOf(name); return i >= 0 && args[i + 1] ? args[i + 1] : dflt; };
@@ -32,7 +32,7 @@ const MAX_QUERY_PAGES = Number(opt('--max-query-pages', 40));
 const DRY = flag('--dry-run');
 
 const API = 'https://public.api.bsky.app/xrpc/';
-const UA = 'forage feed-index harvest (forage.fyi; chase@owasp.org)';
+const UA = 'forage feed-index harvest (https://forage.fyi)';
 const stats = { requests: 0, retries: 0, t0: Date.now() };
 const log = (s) => process.stderr.write(`${new Date().toISOString().slice(11, 19)} ${s}\n`);
 
@@ -127,10 +127,9 @@ async function main() {
   const queriesFile = JSON.parse(await readFile(QUERIES, 'utf8'));
   const providers = providersFile.providers || [];
   const pins = providersFile.pins || [];
-  const feedQueries = queriesFile.feeds || [];
-  const packQueries = queriesFile.jumpstarts || [];
+  const { feedQueries, packQueries } = queryLists(queriesFile);
   const prev = existsSync(OUT) ? JSON.parse(await readFile(OUT, 'utf8')) : null;
-  log(`harvest: ${providers.length} providers, ${pins.length} pins, ${feedQueries.length} feed queries, ${packQueries.length} jumpstart queries${prev ? `; committed index has ${prev.feeds.length} feeds, ${prev.jumpstarts.length} jumpstarts` : ''}`);
+  log(`harvest: ${providers.length} providers, ${pins.length} pins, ${feedQueries.length} feed queries, ${packQueries.length} starter pack queries${prev ? `; committed index has ${prev.feeds.length} feeds, ${prev.starterPacks.length} starter packs` : ''}`);
 
   // 1. the sweep (D1)
   const feeds = new Map();
@@ -199,11 +198,11 @@ async function main() {
 
   // 7. the fold, the guard, the write
   const index = buildIndex({ feeds: [...feeds.values()], packs: [...packs.values()], keepFeeds: keep, hydrated, providers });
-  const counts = { feeds: index.feeds.length, jumpstarts: index.jumpstarts.length, edges: index.edges.length, providers: index.providers.length };
+  const counts = { feeds: index.feeds.length, starterPacks: index.starterPacks.length, edges: index.edges.length, providers: index.providers.length };
   const seconds = Math.round((Date.now() - stats.t0) / 1000);
-  log(`index: ${counts.feeds} feeds, ${counts.jumpstarts} jumpstarts, ${counts.edges} edges — ${stats.requests} requests (${stats.retries} retries), ${seconds}s`);
+  log(`index: ${counts.feeds} feeds, ${counts.starterPacks} starter packs, ${counts.edges} edges — ${stats.requests} requests (${stats.retries} retries), ${seconds}s`);
 
-  const g = guard(prev ? { feeds: prev.feeds.length, jumpstarts: prev.jumpstarts.length } : null, counts);
+  const g = guard(prev ? { feeds: prev.feeds.length, starterPacks: prev.starterPacks.length } : null, counts);
   if (!g.ok) {
     log(`GUARD REFUSED: ${g.reason}. Nothing written.`);
     process.exit(2);
@@ -212,7 +211,7 @@ async function main() {
   await writeFile(OUT, serialize(index));
   await writeFile(META, JSON.stringify({
     generatedAt: new Date().toISOString(), counts, requests: stats.requests, retries: stats.retries, seconds,
-    inputs: { providers: providers.length, pins: pins.length, feedQueries: feedQueries.length, jumpstartQueries: packQueries.length },
+    inputs: { providers: providers.length, pins: pins.length, feedQueries: feedQueries.length, starterPackQueries: packQueries.length },
     floors: FLOORS,
   }, null, 2) + '\n');
   log(`wrote ${OUT} and ${META}`);

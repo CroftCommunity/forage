@@ -24,7 +24,7 @@ export const META_URL = '/data/feed-index-meta.json';
 const mark = (index, source) => ({
   ...index,
   feeds: index.feeds.map((r) => ({ ...r, source: r.source || source })),
-  jumpstarts: index.jumpstarts.map((r) => ({ ...r, source: r.source || source })),
+  starterPacks: index.starterPacks.map((r) => ({ ...r, source: r.source || source })),
 });
 
 async function fetchJson(fetchImpl, url) {
@@ -76,7 +76,7 @@ export function createIndexStore({ fetchImpl = (u) => fetch(u), own = null } = {
     state = s;
     maps = edgeMaps(s.index);
     feedByUri = new Map(s.index.feeds.map((r) => [r.uri, r]));
-    packByUri = new Map(s.index.jumpstarts.map((r) => [r.uri, r]));
+    packByUri = new Map(s.index.starterPacks.map((r) => [r.uri, r]));
   };
   const load = () => loadIndex({ fetchImpl, own: currentOwn }).then(adopt);
 
@@ -86,12 +86,12 @@ export function createIndexStore({ fetchImpl = (u) => fetch(u), own = null } = {
     // by content: effective() builds a fresh object on every read
     holds(own) { return JSON.stringify(own ?? null) === JSON.stringify(currentOwn ?? null); },
     status() { return { status: state.status, generatedAt: state.generatedAt, errors: state.errors,
-      counts: { feeds: state.index.feeds.length, jumpstarts: state.index.jumpstarts.length, edges: state.index.edges.length } }; },
+      counts: { feeds: state.index.feeds.length, starterPacks: state.index.starterPacks.length, edges: state.index.edges.length } }; },
     feeds() { return state.index.feeds; },
-    jumpstarts() { return state.index.jumpstarts; },
+    starterPacks() { return state.index.starterPacks; },
     providers() { return state.index.providers; },
     feed(uri) { return feedByUri.get(uri) || null; },
-    jumpstart(uri) { return packByUri.get(uri) || null; },
+    starterPack(uri) { return packByUri.get(uri) || null; },
     search(q) { return searchIndex(state.index, q); },
     feedsInPack(uri) { return maps.feedsInPack.get(uri) || []; },
     packsWithFeed(uri) { return maps.packsWithFeed.get(uri) || []; },

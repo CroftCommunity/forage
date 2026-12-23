@@ -249,13 +249,13 @@ router.route('/m/:slug', blueskyOnly(lensViews.lensMixView));
 router.route('/mixes', blueskyOnly(lensViews.lensMixesView));
 router.route('/mixes/:slug', blueskyOnly(lensViews.lensMixEditView));
 router.route('/feeds', blueskyOnly(lensViews.lensFeedsView));
-// feed-index Phase 3: jumpstarts — the network's starter packs, from the index
-router.route('/jumpstarts', blueskyOnly(lensViews.lensJumpstartsView));
-router.route('/j/:handle/:rkey', blueskyOnly(lensViews.lensJumpstartView));
+// feed-index Phase 3: starter packs, from the index
+router.route('/starter-packs', blueskyOnly(lensViews.lensStarterPacksView));
+router.route('/sp/:handle/:rkey', blueskyOnly(lensViews.lensStarterPackView));
 // Follow all / Unfollow all (plan 2026-09-14): the confirm step is a PAGE, not a
 // sheet — a list of 131 people with a commit button is a destination with a URL
-router.route('/j/:handle/:rkey/follow', blueskyOnly(lensViews.lensJumpstartFollowView));
-router.route('/j/:handle/:rkey/unfollow', blueskyOnly(lensViews.lensJumpstartUnfollowView));
+router.route('/sp/:handle/:rkey/follow', blueskyOnly(lensViews.lensStarterPackFollowView));
+router.route('/sp/:handle/:rkey/unfollow', blueskyOnly(lensViews.lensStarterPackUnfollowView));
 router.route('/hashtags', blueskyOnly(lensViews.lensHashtagsView));
 router.route('/hashtags/:section', blueskyOnly(lensViews.lensHashtagsView));
 router.route('/u/:handle', byMode(lensViews.lensUserView, views.profileView));

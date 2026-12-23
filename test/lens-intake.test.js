@@ -508,7 +508,7 @@ test('4g: adoption sends nothing about the viewer — ADR-004 point 4', async ()
     assert.ok(!url.includes('did:plc:me'), url);
     assert.ok(!JSON.stringify(headers).includes('did:plc:me'));
     assert.ok(!('authorization' in headers), 'no credentials leave for a third-party host');
-    assert.match(headers['user-agent'] || '', /forage/i, 'the operator asks us to identify');
+    assert.equal(headers['user-agent'], 'forage (https://forage.fyi)', 'the operator asks us to identify: the site, never a person');
   }
 });
 
@@ -1091,7 +1091,7 @@ test('11c (plan 2026-08-29 post-and-thread): sortWindow knows hot — engagement
 // Phase 2: discovery is the browse corpus ∪ the index, and every row says
 // whose it is. An index row carries a BAND and no count until it is hydrated
 // (D2); posture applies to it in the shape layer exactly as to a browse row
-// (4a). Phase 3: a jumpstart is one getStarterPack, shaped.
+// (4a). Phase 3: a starter pack is one getStarterPack, shaped.
 
 const IX_FEED = (n, extra = {}) => ({ uri: `at://did:plc:ix${n}/app.bsky.feed.generator/i${n}`, name: `Index ${n}`,
   desc: 'from the index', creator: `ix${n}.test`, platform: 'skyfeed.me', band: 3, tags: ['topic:art'], ...extra });
@@ -1155,7 +1155,7 @@ test('feed-index P2: hydrateFeeds fills counts in batches of 25 via getFeedGener
   assert.equal(out.get(uris[30]), null, 'hidden by posture: announced as null so the view drops it');
 });
 
-test('feed-index P3: jumpstart(uri) shapes getStarterPack — the record, the creator, joins, members, feeds, and a sample', async () => {
+test('feed-index P3: starter pack(uri) shapes getStarterPack — the record, the creator, joins, members, feeds, and a sample', async () => {
   const { createLens } = await import('../js/substrates/lens.js');
   const URI = 'at://did:plc:p/app.bsky.graph.starterpack/p1';
   const transport = async (url) => {
@@ -1166,7 +1166,7 @@ test('feed-index P3: jumpstart(uri) shapes getStarterPack — the record, the cr
       feeds: [{ uri: BROWSE_URI, displayName: 'Garden Talk', likeCount: 9, creator: { handle: 'grower.test' } }],
       listItemsSample: [{ subject: { did: 'did:plc:m', handle: 'm.test', displayName: 'Mo', avatar: 'a.png' } }] } }) };
   };
-  const j = await createLens({ transport }).jumpstart(URI);
+  const j = await createLens({ transport }).starterPack(URI);
   assert.equal(j.name, 'Gardeners');
   assert.equal(j.description, 'people who grow');
   assert.equal(j.creator, 'p.test');
@@ -1179,12 +1179,12 @@ test('feed-index P3: jumpstart(uri) shapes getStarterPack — the record, the cr
   assert.equal(j.hidden, undefined);
 });
 
-test('feed-index P3: a labelled jumpstart is hidden for a guest', async () => {
+test('feed-index P3: a labelled starter pack is hidden for a guest', async () => {
   const { createLens } = await import('../js/substrates/lens.js');
   const URI = 'at://did:plc:p/app.bsky.graph.starterpack/p2';
   const transport = async () => ({ ok: true, status: 200, json: async () => ({ starterPack: { uri: URI, record: { name: 'x', feeds: [] },
     creator: { handle: 'p.test' }, labels: [{ val: 'porn' }], list: { listItemCount: 1 }, feeds: [], listItemsSample: [] } }) });
-  const j = await createLens({ transport }).jumpstart(URI);
+  const j = await createLens({ transport }).starterPack(URI);
   assert.equal(j.hidden, true);
 });
 
@@ -1198,7 +1198,7 @@ test('feed-index P2: indexRows shapes index rows for the view with posture and t
   assert.deepEqual(sorted.map((f) => f.uri), ['c', 'b', 'a']);
 });
 
-test('feed-index P3: resolveJumpstart goes handle → did → jumpstart, cold, with no session; a did in the handle position is not looked up', async () => {
+test('feed-index P3: resolveStarterPack goes handle → did → starter pack, cold, with no session; a did in the handle position is not looked up', async () => {
   const { createLens } = await import('../js/substrates/lens.js');
   const calls = [];
   const transport = async (url) => {
@@ -1208,15 +1208,15 @@ test('feed-index P3: resolveJumpstart goes handle → did → jumpstart, cold, w
       record: { name: 'Gardeners', feeds: [] }, creator: { handle: 'p.test' }, list: { listItemCount: 3 }, labels: [], feeds: [], listItemsSample: [] } }) };
   };
   const lens = createLens({ transport });
-  const j = await lens.resolveJumpstart({ handle: 'p.test', rkey: 'p1' });
+  const j = await lens.resolveStarterPack({ handle: 'p.test', rkey: 'p1' });
   assert.equal(j.name, 'Gardeners');
   assert.ok(calls[0].includes('resolveHandle') && calls[1].includes('getStarterPack'));
   calls.length = 0;
-  await lens.resolveJumpstart({ handle: 'did:plc:p', rkey: 'p1' });
+  await lens.resolveStarterPack({ handle: 'did:plc:p', rkey: 'p1' });
   assert.equal(calls.length, 1, 'a did is already resolved');
 });
 
-test('feed-index P3: indexJumpstarts shapes index jumpstart rows with posture and the feed count from the edges', async () => {
+test('feed-index P3: indexStarterPacks shapes index starter pack rows with posture and the feed count from the edges', async () => {
   const { createLens } = await import('../js/substrates/lens.js');
   const lens = createLens({ transport: browseOnly });
   const P1 = 'at://did:plc:p/app.bsky.graph.starterpack/p1';
@@ -1224,5 +1224,5 @@ test('feed-index P3: indexJumpstarts shapes index jumpstart rows with posture an
   const rows = [{ uri: P1, name: 'A', desc: '', creator: 'p.test', members: 3, band: 1, tags: [], labels: ['porn'] },
     { uri: P2, name: 'B', desc: '', creator: 'p.test', members: 3, band: 1, tags: [] }];
   const store = { feedsInPack: (u) => (u === P2 ? ['f1', 'f2'] : []) };
-  assert.deepEqual(lens.indexJumpstarts(rows, store).map((r) => [r.uri, r.feedCount]), [[P2, 2]]);
+  assert.deepEqual(lens.indexStarterPacks(rows, store).map((r) => [r.uri, r.feedCount]), [[P2, 2]]);
 });

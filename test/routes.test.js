@@ -76,3 +76,15 @@ test('the specific /f/ sub-routes outrank the generic two-segment shape', () => 
     'segments under /f/, so whichever is first wins, and the generic one must be ' +
     'the fallback rather than the interceptor');
 });
+
+// Step 13b (plan 2026-12-22 video fixes, Q5): the pages take the network's own
+// word. The old addresses are not kept — pre-1.0, no redirects.
+test('starter packs live at /starter-packs and /sp; the old addresses reach not-found', () => {
+  const patterns = declaredRoutes();
+  const match = (path) => patterns.find((p) => compile(p).rx.test(path)) ?? null;
+  assert.equal(match('/starter-packs'), '/starter-packs');
+  assert.equal(match('/sp/a.test/3x'), '/sp/:handle/:rkey');
+  assert.equal(match('/sp/a.test/3x/follow'), '/sp/:handle/:rkey/follow');
+  assert.equal(match('/sp/a.test/3x/unfollow'), '/sp/:handle/:rkey/unfollow');
+  for (const old of ['/jumpstarts', '/j/a.test/3x', '/j/a.test/3x/follow', '/j/a.test/3x/unfollow']) assert.equal(match(old), null, old);
+});

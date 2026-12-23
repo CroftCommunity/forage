@@ -38,7 +38,7 @@ export function slimFeed(v) {
   return row;
 }
 
-// A starter pack view → a jumpstart row, plus the feed uris it names (kept
+// A starter pack view → an index row, plus the feed uris it names (kept
 // aside as `feedUris` for the edge step; never written to the file).
 export function slimPack(v) {
   const rec = v.record || {};
@@ -91,7 +91,7 @@ export function capPerCreator(views, { cap = FLOORS.perCreator } = {}) {
   return out;
 }
 
-// [jumpstart, feed] pairs — unique, sorted, so the diff is stable.
+// [starter pack, feed] pairs — unique, sorted, so the diff is stable.
 export function packEdges(slimPacks) {
   const seen = new Set();
   const out = [];
@@ -108,6 +108,15 @@ export function packEdges(slimPacks) {
 
 const byUri = (a, b) => (a.uri < b.uri ? -1 : a.uri > b.uri ? 1 : 0);
 const byHandle = (a, b) => (a.handle < b.handle ? -1 : a.handle > b.handle ? 1 : 0);
+
+// The harvest's two query lists. A missing or empty one is an error: read as
+// "no queries", a renamed key would drop a whole sweep and the run would pass.
+export function queryLists(file) {
+  for (const k of ['feeds', 'starterPacks']) {
+    if (!Array.isArray(file[k]) || !file[k].length) throw new Error(`feed-queries.json: "${k}" is missing or empty`);
+  }
+  return { feedQueries: file.feeds, packQueries: file.starterPacks };
+}
 
 // The fold: floors, rescue, cap, forced keeps (browse + suggested + pins),
 // packs above their floor, and the feeds only a pack leads to (D7) hydrated
@@ -133,11 +142,11 @@ export function buildIndex({ feeds = [], packs = [], keepFeeds = new Set(), hydr
   const feedRows = [...chosen.values()].map(slimFeed).sort(byUri);
   const present = new Set(feedRows.map((r) => r.uri));
   const edges = packEdges(slimPacks).filter(([, f]) => present.has(f));
-  const jumpstarts = slimPacks.map(({ feedUris, ...row }) => row);
+  const starterPacks = slimPacks.map(({ feedUris, ...row }) => row);
   const index = {
     v: INDEX_VERSION,
     feeds: feedRows,
-    jumpstarts,
+    starterPacks,
     edges,
     providers: [...providers].map((p) => ({ handle: p.handle, kind: p.kind, tags: [...(p.tags || [])] })).sort(byHandle),
   };
@@ -152,10 +161,10 @@ export function buildIndex({ feeds = [], packs = [], keepFeeds = new Set(), hydr
 export function guard(prev, next, { ratio = 0.8, minFeeds = 500, minPacks = 300 } = {}) {
   const reasons = [];
   if (next.feeds < minFeeds) reasons.push(`feeds ${next.feeds} < ${minFeeds}`);
-  if (next.jumpstarts < minPacks) reasons.push(`jumpstarts ${next.jumpstarts} < ${minPacks}`);
+  if (next.starterPacks < minPacks) reasons.push(`starter packs ${next.starterPacks} < ${minPacks}`);
   if (prev) {
     if (next.feeds < prev.feeds * ratio) reasons.push(`feeds ${next.feeds} < ${Math.round(ratio * 100)}% of ${prev.feeds}`);
-    if (next.jumpstarts < prev.jumpstarts * ratio) reasons.push(`jumpstarts ${next.jumpstarts} < ${Math.round(ratio * 100)}% of ${prev.jumpstarts}`);
+    if (next.starterPacks < prev.starterPacks * ratio) reasons.push(`starter packs ${next.starterPacks} < ${Math.round(ratio * 100)}% of ${prev.starterPacks}`);
   }
   return reasons.length ? { ok: false, reason: reasons.join('; ') } : { ok: true };
 }
@@ -166,7 +175,7 @@ export function serialize(index) {
   const rows = (xs) => (xs.length ? '\n' + xs.map((x) => JSON.stringify(x)).join(',\n') + '\n' : '');
   return `{"v":${JSON.stringify(index.v)},\n`
     + `"feeds":[${rows(index.feeds)}],\n`
-    + `"jumpstarts":[${rows(index.jumpstarts)}],\n`
+    + `"starterPacks":[${rows(index.starterPacks)}],\n`
     + `"edges":[${rows(index.edges)}],\n`
     + `"providers":[${rows(index.providers)}]\n}\n`;
 }

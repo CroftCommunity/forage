@@ -37,7 +37,7 @@ jobs:
   harvest:
     runs-on: ubuntu-latest
     # The pack walk is sequential (one cursor) at ~1.6 s/page: 400 pages found
-    # 889 jumpstarts above the floor in 13 min (2026-09-09); the prior 145k-pack
+    # 889 starter packs above the floor in 13 min (2026-09-09); the prior 145k-pack
     # crawl found 1,341, so a third sit past page 400. CI walks 1,500 pages
     # (~40 min); a local run keeps the script's 400 default.
     timeout-minutes: 75
@@ -68,7 +68,7 @@ jobs:
           git add data/feed-index.json data/feed-index-meta.json
           if git diff --cached --quiet; then echo "index unchanged; nothing to commit"; exit 0; fi
           feeds=$(node -e 'console.log(JSON.parse(require("fs").readFileSync("data/feed-index-meta.json","utf8")).counts.feeds)')
-          packs=$(node -e 'console.log(JSON.parse(require("fs").readFileSync("data/feed-index-meta.json","utf8")).counts.jumpstarts)')
-          git commit -m "feed-index: regenerated — ${feeds} feeds, ${packs} jumpstarts" \
+          packs=$(node -e 'console.log(JSON.parse(require("fs").readFileSync("data/feed-index-meta.json","utf8")).counts.starterPacks)')
+          git commit -m "feed-index: regenerated — ${feeds} feeds, ${packs} starter packs" \
             -m "Weekly harvest (plan 2026-09-08-plan-feed-index-and-jumpstarts). Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           git push origin HEAD:main

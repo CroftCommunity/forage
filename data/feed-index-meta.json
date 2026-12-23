@@ -2,7 +2,7 @@
   "generatedAt": "2026-12-22T13:26:37.502Z",
   "counts": {
     "feeds": 1761,
-    "jumpstarts": 1365,
+    "starterPacks": 1365,
     "edges": 440,
     "providers": 122
   },
@@ -13,7 +13,7 @@
     "providers": 122,
     "pins": 0,
     "feedQueries": 319,
-    "jumpstartQueries": 64
+    "starterPackQueries": 64
   },
   "floors": {
     "likes": 100,

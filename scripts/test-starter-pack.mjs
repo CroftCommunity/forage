@@ -1,11 +1,11 @@
-// The live-proof jumpstart — the pure half (plan 2026-09-14-plan-jumpstart-follow-all,
+// The live-proof starter pack — the pure half (plan 2026-09-14-plan-jumpstart-follow-all,
 // O1; owner 2026-09-14: "script is fine, go ahead"). A starter pack whose members are
 // only our own test accounts, so `e2e/follow-all-live.workflow.mjs` can follow and
 // unfollow everyone in it without notifying a stranger. Three record kinds, shapes per
 // the official lexicons fetched from upstream main 2026-09-14: app.bsky.graph.list
 // (required name, purpose, createdAt), app.bsky.graph.listitem (subject, list,
 // createdAt), app.bsky.graph.starterpack (name, list, createdAt; feeds optional, ≤ 3).
-// The runner that signs in and writes them is scripts/make-test-jumpstart.mjs.
+// The runner that signs in and writes them is scripts/make-test-starter-pack.mjs.
 
 export const NAME = 'Croft test accounts';
 export const DESCRIPTION = 'The Croft workspace’s own test accounts, for proving Follow all in Forage. Nobody real is in here.';

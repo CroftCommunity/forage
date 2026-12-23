@@ -51,7 +51,9 @@ additive, strictly optional second read host. Concretely:
    slow, down, or gone, the affected sorts disappear with words and the rest of
    discovery is unchanged. Nothing on the page waits on it.
 3. **The user-agent identifies us**, as the operator asks: project name and the
-   owner's contact.
+   site's address. (Until 2026-12-22 it carried the owner's contact; the owner
+   chose the site instead, because the header goes out from readers' browsers and
+   the line is public source.)
 4. **Nothing is sent that the AppView did not already receive** — the request
    carries a public feed URI and nothing about the viewer. No session, no DID,
    no preferences. A guest's Constellation request is indistinguishable from

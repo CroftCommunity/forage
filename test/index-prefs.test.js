@@ -84,7 +84,7 @@ test('index-prefs: parseOwnText turns a pasted or uploaded file into an index or
   const notJson = prefs.parseOwnText('{');
   assert.equal(notJson.ok, false);
   assert.match(notJson.errors[0], /not JSON/i);
-  const bad = prefs.parseOwnText(JSON.stringify({ v: 2 }));
+  const bad = prefs.parseOwnText(JSON.stringify({ v: 1 }));
   assert.equal(bad.ok, false);
   assert.match(bad.errors[0], /version/);
 });
@@ -120,4 +120,19 @@ test('index-prefs: parseOwnText refuses a paste over the ceiling before parsing 
   assert.match(r.errors[0], new RegExp(`${INDEX_BYTES_MAX + 1}`));
   assert.match(r.errors[0], new RegExp(`${INDEX_BYTES_MAX}`));
   assert.doesNotMatch(r.errors[0], /not JSON/, 'the size is the reason, not the parse');
+});
+
+// Step 13a (plan 2026-12-22 video fixes): a file stored under version 1 used to
+// vanish with no words. It is still not used, but it is named.
+test('index-prefs: a stored file from an earlier version is not used, and says which version it is', () => {
+  store.clear();
+  assert.equal(prefs.oldOwn(), null);
+  store.set(prefs.KEY, JSON.stringify({ mode: 'replace', own: { index: { v: 1, feeds: [], jumpstarts: [], edges: [], providers: [] }, name: 'old.json' } }));
+  assert.equal(prefs.own(), null);
+  assert.equal(prefs.current().mode, 'forage');
+  assert.deepEqual(prefs.oldOwn(), { version: 1, name: 'old.json' });
+  prefs.clearOwn();
+  assert.equal(prefs.oldOwn(), null, 'forgotten when asked');
+  prefs.setOwn({ index: good, name: 'x' });
+  assert.equal(prefs.oldOwn(), null, 'a current file is not an old one');
 });

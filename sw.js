@@ -7,7 +7,7 @@
 // Bump CACHE whenever you want to force a clean re-cache on the very next load
 // (asset URLs are hashless, so the name is the version).
 
-const CACHE = 'forage-v92';
+const CACHE = 'forage-v93';
 const SHELL = [
   // pds-walker (vendored ESM tree; plan 2026-09-08-plan-beta-pds-walker) — the rings-from-the-
   // data-servers beta; every runtime file listed, per test/shell.test.js.
@@ -28,7 +28,7 @@ const SHELL = [
   // to install-time precache would cost every visitor the download on every
   // cache bump before discovery is ever opened. It is same-origin, so the
   // stale-while-revalidate handler below caches it on FIRST USE — after one
-  // visit to /feeds or /jumpstarts it is there offline, and a weekly
+  // visit to /feeds or /starter-packs it is there offline, and a weekly
   // regenerate is picked up on the next visit. (No apostrophes in this
   // comment: test/shell.test.js reads every quoted string in this block.)
   '/js/feed-index.js', '/js/feed-index-store.js', '/js/index-prefs.js', '/js/feed-index-record.js', '/js/index-pds.js', '/js/follow-all.js', '/skins/bbs.css', '/skins/usenet.css', '/skins/usenet-dark.css', '/skins/forage-dark.css', '/skins/phpbb.css', '/skins/phpbb-dark.css',

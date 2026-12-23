@@ -1,5 +1,5 @@
 // The COMMITTED files, graded by the gate (plan 2026-09-08-plan-feed-index-and-
-// jumpstarts, Phase 0/1). The harvest validates before it writes; this is the
+// starter packs, Phase 0/1). The harvest validates before it writes; this is the
 // second half — a bot commit that somehow carries a malformed index turns
 // ci.yml red on that push, so main never serves one. It also pins the hand
 // files' shapes, because a forager reading feed-providers.json to write their
@@ -28,10 +28,10 @@ test('data/feed-index.json is a valid index of the current version, and is byte-
 test('data/feed-index.json carries what the plan promised: a corpus above the guard floors, edges, and no counts', () => {
   const ix = JSON.parse(read('data/feed-index.json'));
   assert.ok(ix.feeds.length >= 500, `feeds: ${ix.feeds.length}`);
-  assert.ok(ix.jumpstarts.length >= 300, `jumpstarts: ${ix.jumpstarts.length}`);
-  assert.ok(ix.edges.length > 0, 'the fold: at least one jumpstart names a feed');
+  assert.ok(ix.starterPacks.length >= 300, `starterPacks: ${ix.starterPacks.length}`);
+  assert.ok(ix.edges.length > 0, 'the fold: at least one starter pack names a feed');
   for (const f of ix.feeds) assert.equal('likeCount' in f, false);
-  for (const p of ix.jumpstarts) assert.equal('joinedAllTimeCount' in p, false);
+  for (const p of ix.starterPacks) assert.equal('joinedAllTimeCount' in p, false);
   assert.ok(ix.feeds.some((f) => f.lang && f.lang !== 'en'), 'the language rescue reached the file');
 });
 
@@ -40,7 +40,7 @@ test('data/feed-index-meta.json says when, how much, and at what cost', () => {
   assert.match(m.generatedAt, /^\d{4}-\d{2}-\d{2}T/);
   const ix = JSON.parse(read('data/feed-index.json'));
   assert.equal(m.counts.feeds, ix.feeds.length);
-  assert.equal(m.counts.jumpstarts, ix.jumpstarts.length);
+  assert.equal(m.counts.starterPacks, ix.starterPacks.length);
   assert.ok(m.requests > 0);
 });
 
@@ -60,7 +60,7 @@ test('data/feed-providers.json: providers have a handle, a known kind and tags; 
 
 test('data/feed-queries.json: two non-empty lists of terms, no duplicates', () => {
   const q = JSON.parse(read('data/feed-queries.json'));
-  for (const k of ['feeds', 'jumpstarts']) {
+  for (const k of ['feeds', 'starterPacks']) {
     assert.ok(Array.isArray(q[k]) && q[k].length > 0, k);
     assert.equal(new Set(q[k]).size, q[k].length, `${k}: duplicate terms`);
     for (const t of q[k]) assert.ok(typeof t === 'string' && t.trim() === t && t, `${k}: ${JSON.stringify(t)}`);

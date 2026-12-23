@@ -1250,8 +1250,8 @@ function langChip(p) {
 // pointed where the nav's "Browse all feeds" already points. Two lists of one
 // thing, side by side, is a question about which one is authoritative.
 //
-// feed-index Phase 4 (owner, 2026-09-04: "a couple of user choosable panels …
-// by default it's trending 'jumpstarts'"): the rail is the reader's ORDERED
+// feed-index Phase 4 (owner, 2026-09-04: "a couple of user choosable
+// panels"): the rail is the reader's ORDERED
 // LIST of panels (js/rail.js) — the sign-in card for a guest, then Trending. A view
 // that draws Trending in its own column passes trending: false and it steps aside.
 function lensRail({ trending = true } = {}) {
@@ -3234,31 +3234,28 @@ function indexStatusWords() {
   }
 }
 
-// feed-index Phase 3: the noun. "Jumpstart" is Forage's word for what the
-// network calls a starter pack (owner, 2026-09-04; docs/NAMING.md). Said once
-// per page, in the blurb, so a reader who knows the network's word is not lost.
-const JUMPSTART_GLOSS = 'A jumpstart is what the network calls a starter pack: one person\'s list of accounts worth following, plus up to three feeds, put together to get someone started.';
-const jumpstartPath = (row) => `/j/${encodeURIComponent(row.creator)}/${encodeURIComponent(row.uri.split('/').pop())}`;
+// feed-index Phase 3. The noun is the network's own, "starter pack" (docs/NAMING.md).
+const starterPackPath = (row) => `/sp/${encodeURIComponent(row.creator)}/${encodeURIComponent(row.uri.split('/').pop())}`;
 const bandWord = ['under 10', '10+', '100+', '1,000+', '10,000+'];
 
-// feed-index Phase 3: /jumpstarts — the index's jumpstarts, searched and
-// sorted from memory. No live counts on the list (a jumpstart's joins arrive
+// feed-index Phase 3: /starter-packs — the index's starter packs, searched and
+// sorted from memory. No live counts on the list (a starter pack's joins arrive
 // when it is opened); the BAND is the order, and the row says so. Popular,
 // never "trending": 52 packs in 145k had any weekly joins (D6).
-export function lensJumpstartsView() {
+export function lensStarterPacksView() {
   const results = el('div', { class: 'stack' }, skeleton(4));
   const countLine = el('div', { class: 'xs muted', style: 'margin:6px 0' });
-  const controls = el('div', { class: 'row wrap', style: 'gap:6px;margin-top:8px', 'data-jumpstart-controls': '1' });
-  const input = el('input', { type: 'text', placeholder: 'Search jumpstarts…', 'data-jumpstart-search': '1' });
+  const controls = el('div', { class: 'row wrap', style: 'gap:6px;margin-top:8px', 'data-starter-pack-controls': '1' });
+  const input = el('input', { type: 'text', placeholder: 'Search starter packs…', 'data-starter-pack-search': '1' });
   let corpus = [];
   let query = '';
   let sort = 'popular';
   let creator = '';
 
-  const card = (j) => el('div', { class: 'card', 'data-jumpstart': j.uri },
+  const card = (j) => el('div', { class: 'card', 'data-starter-pack': j.uri },
     el('div', { class: 'row spread wrap', style: 'gap:8px;align-items:center' },
       el('div', { style: 'min-width:0' },
-        el('a', { href: jumpstartPath(j) }, j.name),
+        el('a', { href: starterPackPath(j) }, j.name),
         el('div', { class: 'xs muted' },
           `by @${j.creator} · ${j.members} member${j.members === 1 ? '' : 's'} · ${bandWord[j.band] || '?'} joined`,
           j.feedCount ? ` · names ${j.feedCount} feed${j.feedCount === 1 ? '' : 's'}` : '',
@@ -3274,34 +3271,34 @@ export function lensJumpstartsView() {
     name: (a, b) => a.name.localeCompare(b.name),
   };
   const paint = () => {
-    const base = query ? lens.indexJumpstarts(indexStore.search(query).jumpstarts, indexStore) : corpus;
+    const base = query ? lens.indexStarterPacks(indexStore.search(query).starterPacks, indexStore) : corpus;
     const asked = [...base].filter((j) => !creator || j.creator === creator);
     // a pack that declares a language honours the reader's; one that declares none is shown
     const prefs = lang.active();
     const shown = asked.filter((j) => lang.matches({ langs: j.lang ? [j.lang] : [] }, prefs)).sort(SORTS[sort]);
     const hidden = asked.length - shown.length;
     results.replaceChildren(...(shown.length ? shown.map(card)
-      : [emptyState('No jumpstarts found', hidden ? 'What there is declares a language you have not chosen.' : query ? 'Nothing in the index matched that.' : 'The index has no jumpstarts to show.' + indexStatusWords())]));
-    countLine.replaceChildren(`${shown.length} of ${corpus.length} jumpstarts in the index${query ? ` matching “${query}”` : ''}` +
+      : [emptyState('No starter packs found', hidden ? 'What there is declares a language you have not chosen.' : query ? 'Nothing in the index matched that.' : 'The index has no starter packs to show.' + indexStatusWords())]));
+    countLine.replaceChildren(`${shown.length} of ${corpus.length} starter packs in the index${query ? ` matching “${query}”` : ''}` +
       ` — ordered by ${sort === 'popular' ? 'how many people joined, in bands' : sort}.${indexStatusWords()}`,
       hidden ? el('div', { 'data-lang-hidden': String(hidden) }, langHiddenWords(hidden, 'pack', prefs), el('a', { href: '/me' }, 'change that ›')) : '');
   };
   const buildControls = () => {
-    const sortSel = el('select', { 'data-jumpstart-sort': '1', class: 'pillsel', 'aria-label': 'Order' },
+    const sortSel = el('select', { 'data-starter-pack-sort': '1', class: 'pillsel', 'aria-label': 'Order' },
       ...[['popular', 'Popular'], ['members', 'Most members'], ['feeds', 'Most feeds'], ['name', 'By name']]
         .map(([v, l]) => el('option', { value: v, selected: sort === v || false }, l)));
     sortSel.addEventListener('change', () => { sort = sortSel.value; paint(); });
     const counts = new Map();
     for (const j of corpus) counts.set(j.creator, (counts.get(j.creator) || 0) + 1);
     const top = [...counts].filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1]).slice(0, 40);
-    const creatorSel = el('select', { 'data-jumpstart-creator': '1', class: 'pillsel', 'aria-label': 'Curator' },
+    const creatorSel = el('select', { 'data-starter-pack-creator': '1', class: 'pillsel', 'aria-label': 'Curator' },
       el('option', { value: '', selected: creator === '' || false }, 'Any curator'),
       ...top.map(([h, n]) => el('option', { value: h, selected: creator === h || false }, `@${h} (${n})`)));
     creatorSel.addEventListener('change', () => { creator = creatorSel.value; paint(); });
     controls.replaceChildren(sortSel, creatorSel);
   };
   indexStore.ready().then(() => {
-    corpus = lens.indexJumpstarts(indexStore.jumpstarts(), indexStore);
+    corpus = lens.indexStarterPacks(indexStore.starterPacks(), indexStore);
     buildControls();
     paint();
   });
@@ -3309,38 +3306,38 @@ export function lensJumpstartsView() {
   input.addEventListener('input', run);
   return {
     main: el('div', {},
-      el('h1', {}, 'Browse jumpstarts'),
-      el('p', { class: 'small muted' }, `${JUMPSTART_GLOSS} These are the ones the index knows about; open one to see who is in it and which feeds it names.`),
+      el('h1', {}, 'Browse starter packs'),
+      el('p', { class: 'small muted' }, 'These are the ones the index knows about; open one to see who is in it and which feeds it names.'),
       el('div', { class: 'card' }, el('div', { class: 'row', style: 'gap:6px' }, input), controls),
       countLine, results),
     side: el('div', { class: 'side' }, ...lensRail()),
   };
 }
 
-// feed-index Phase 3: /j/<handle>/<rkey> — one jumpstart, live. Its feeds
+// feed-index Phase 3: /sp/<handle>/<rkey> — one starter pack, live. Its feeds
 // (live, then the index's edges as names when the record lists none), a
 // sample of its members, and its joins. No "follow all" here (D-follow: its
 // own plan); the link out goes to the network's page, where that button is.
-export function lensJumpstartView(params) {
+export function lensStarterPackView(params) {
   const handle = decodeURIComponent(params.handle);
   const rkey = decodeURIComponent(params.rkey);
   const host = el('div', {}, skeleton(5));
   const side = el('div', { class: 'side' }, ...lensRail());
-  Promise.all([indexStore.ready(), lens.resolveJumpstart({ handle, rkey })])
+  Promise.all([indexStore.ready(), lens.resolveStarterPack({ handle, rkey })])
     .then(([, j]) => {
       if (j.hidden) {
-        host.replaceChildren(emptyState('This jumpstart is hidden', 'Your moderation settings hide it, so Forage does not show it.',
-          el('a', { class: 'btn', href: '/jumpstarts' }, 'Browse jumpstarts')));
+        host.replaceChildren(emptyState('This starter pack is hidden', 'Your moderation settings hide it, so Forage does not show it.',
+          el('a', { class: 'btn', href: '/starter-packs' }, 'Browse starter packs')));
         return;
       }
-      const inIndex = indexStore.jumpstart(j.uri);
+      const inIndex = indexStore.starterPack(j.uri);
       const feedRows = j.feeds.length ? j.feeds
         : lens.indexRows(indexStore.feedsInPack(j.uri).map((u) => indexStore.feed(u)).filter(Boolean), indexStore);
-      const feedCard = (f) => el('div', { class: 'card', 'data-jumpstart-feed': f.uri },
+      const feedCard = (f) => el('div', { class: 'card', 'data-starter-pack-feed': f.uri },
         el('a', { href: `/f/${encodeURIComponent(f.creator)}/${encodeURIComponent(f.uri.split('/').pop())}` }, f.title),
         el('div', { class: 'xs muted' }, `by @${f.creator}${f.likeCount === null ? '' : ` · ${fmtScore(f.likeCount)} likes`}${f.source === 'index' ? ' · from the index' : ''}`),
         f.description ? el('div', { class: 'xs muted', style: 'margin-top:4px' }, f.description) : null);
-      const person = (m) => el('a', { class: 'row', style: 'gap:8px;align-items:center;min-height:44px', href: `/u/${encodeURIComponent(m.handle)}`, 'data-jumpstart-member': m.handle },
+      const person = (m) => el('a', { class: 'row', style: 'gap:8px;align-items:center;min-height:44px', href: `/u/${encodeURIComponent(m.handle)}`, 'data-starter-pack-member': m.handle },
         m.avatar ? el('img', { src: m.avatar, alt: '', class: 'feed-avatar', loading: 'lazy' }) : null,
         el('span', {}, m.displayName || `@${m.handle}`, el('span', { class: 'xs muted' }, ` @${m.handle}`)));
       const outHref = `https://bsky.app/starter-pack/${encodeURIComponent(j.creator)}/${encodeURIComponent(rkey)}`;
@@ -3350,27 +3347,27 @@ export function lensJumpstartView(params) {
       // the index carries no members, so this is one getList read, after the
       // head has painted, and a failed read says so rather than hiding the button.
       const followAll = session
-        ? el('a', { class: 'btn primary', href: jumpstartHref(handle, rkey, '/follow'), 'data-jumpstart-follow-all': '1' }, 'Follow everyone in it')
-        : el('button', { type: 'button', class: 'btn primary', 'data-jumpstart-follow-all': '1' }, 'Follow everyone in it');
+        ? el('a', { class: 'btn primary', href: starterPackHref(handle, rkey, '/follow'), 'data-starter-pack-follow-all': '1' }, 'Follow everyone in it')
+        : el('button', { type: 'button', class: 'btn primary', 'data-starter-pack-follow-all': '1' }, 'Follow everyone in it');
       if (!session) followAll.addEventListener('click', () => openAuthSheet());
       const actions = el('div', { class: 'row wrap', style: 'gap:8px;margin-top:10px;align-items:center' }, followAll);
       if (session && j.listUri) {
         lens.listMembers(j.listUri).then((members) => {
           const { counts } = planUnfollows(members);
-          actions.setAttribute('data-jumpstart-members-live', String(counts.unfollow));
+          actions.setAttribute('data-starter-pack-members-live', String(counts.unfollow));
           if (counts.unfollow > 0) {
-            actions.append(el('a', { class: 'btn', href: jumpstartHref(handle, rkey, '/unfollow'), 'data-jumpstart-unfollow-all': '1' },
+            actions.append(el('a', { class: 'btn', href: starterPackHref(handle, rkey, '/unfollow'), 'data-starter-pack-unfollow-all': '1' },
               'Unfollow everyone in it'), el('span', { class: 'xs muted' }, `You follow ${plural(counts.unfollow, 'person', 'people')} on it.`));
           }
         }).catch((e) => {
-          actions.setAttribute('data-jumpstart-members-live', 'failed');
+          actions.setAttribute('data-starter-pack-members-live', 'failed');
           actions.append(el('span', { class: 'xs muted' }, `Could not read the member list — ${e.message}`));
         });
       }
       host.replaceChildren(
         el('div', { class: 'row', style: 'gap:8px;align-items:center;margin-bottom:4px' },
-          el('a', { class: 'small', href: '/jumpstarts', 'data-back-to-jumpstarts': '1' }, '← Jumpstarts')),
-        el('div', { class: 'card', 'data-jumpstart-head': j.uri },
+          el('a', { class: 'small', href: '/starter-packs', 'data-back-to-starter-packs': '1' }, '← Starter packs')),
+        el('div', { class: 'card', 'data-starter-pack-head': j.uri },
           el('h1', { style: 'margin:0' }, j.name),
           el('div', { class: 'small muted' }, `by ${j.creatorName ? `${j.creatorName} ` : ''}@${j.creator}`),
           el('div', { class: 'row wrap', style: 'gap:12px;margin-top:6px' },
@@ -3382,16 +3379,16 @@ export function lensJumpstartView(params) {
           el('div', { class: 'xs muted', style: 'margin-top:6px' }, inIndex ? 'In the index.' : 'Not in the index — opened from a link.'),
           actions,
           el('div', { class: 'xs', style: 'margin-top:6px' },
-            el('a', { href: outHref, target: '_blank', rel: 'noopener noreferrer', 'data-jumpstart-out': '1' }, 'Open on bsky.app ↗'),
+            el('a', { href: outHref, target: '_blank', rel: 'noopener noreferrer', 'data-starter-pack-out': '1' }, 'Open on bsky.app ↗'),
             el('span', { class: 'muted' }, ' — the network\'s own page for it.'))),
         el('h2', {}, feedRows.length ? `Feeds it names (${feedRows.length})` : 'Feeds'),
-        ...(feedRows.length ? feedRows.map(feedCard) : [el('div', { class: 'xs muted' }, 'This jumpstart names no feeds.')]),
+        ...(feedRows.length ? feedRows.map(feedCard) : [el('div', { class: 'xs muted' }, 'This starter pack names no feeds.')]),
         el('h2', {}, `People (${j.members})`),
         el('div', { class: 'card' }, ...(j.sample.length ? j.sample.map(person) : [el('div', { class: 'xs muted' }, 'No sample of members came back.')]),
           j.members > j.sample.length ? el('div', { class: 'xs muted', style: 'margin-top:6px' }, `Showing ${j.sample.length} of ${j.members}; the full list is on bsky.app.`) : null));
     })
-    .catch((e) => host.replaceChildren(emptyState('Could not open that jumpstart',
-      `@${handle} / ${rkey} — ${e.message}`, el('a', { class: 'btn', href: '/jumpstarts' }, 'Browse jumpstarts'))));
+    .catch((e) => host.replaceChildren(emptyState('Could not open that starter pack',
+      `@${handle} / ${rkey} — ${e.message}`, el('a', { class: 'btn', href: '/starter-packs' }, 'Browse starter packs'))));
   return { main: host, side };
 }
 
@@ -3402,15 +3399,15 @@ export function lensJumpstartView(params) {
 // call. A failed chunk stops the run and the page says how far it got, with
 // "Try the rest" re-reading the list so what landed is skipped (D7) — nothing
 // is remembered here. A guest reads the same page; the button is the door.
-function jumpstartHref(handle, rkey, tail = '') {
-  return `/j/${encodeURIComponent(handle)}/${encodeURIComponent(rkey)}${tail}`;
+function starterPackHref(handle, rkey, tail = '') {
+  return `/sp/${encodeURIComponent(handle)}/${encodeURIComponent(rkey)}${tail}`;
 }
 
 // D6 (owner, 2026-09-14: "flip all or flip any"): every member is a row, and a
 // row carries its own button — Follow, or Unfollow with *Following* beside it —
 // unless it is skipped for a reason, which the row says instead. The per-row
 // write is the SAME lens call as the bulk one, with one op: a single follow made
-// here still says which jumpstart it came through (D2), and the invariants stay
+// here still says which starter pack it came through (D2), and the invariants stay
 // as they are. A guest sees the rows and no buttons.
 const SKIP_WORDS = { me: 'you', blocked: 'blocked', muted: 'muted', hidden: 'hidden by your settings' };
 
@@ -3477,27 +3474,27 @@ function followPlanSentence(direction, c, total) {
     + (total - n ? ` ${total - n} on the list you do not follow.` : '');
 }
 
-function jumpstartFollowPage(params, direction) {
+function starterPackFollowPage(params, direction) {
   const handle = decodeURIComponent(params.handle);
   const rkey = decodeURIComponent(params.rkey);
   const host = el('div', { 'data-follow-all-page': direction }, skeleton(5));
   const side = el('div', { class: 'side' }, ...lensRail());
   const back = () => el('div', { class: 'row', style: 'gap:8px;align-items:center;margin-bottom:4px' },
-    el('a', { class: 'small', href: jumpstartHref(handle, rkey), 'data-back-to-jumpstart': '1' }, '← Back to the jumpstart'));
+    el('a', { class: 'small', href: starterPackHref(handle, rkey), 'data-back-to-starter-pack': '1' }, '← Back to the starter pack'));
   const verb = direction === 'follow' ? 'Follow' : 'Unfollow';
   const past = direction === 'follow' ? 'Followed' : 'Unfollowed';
 
   const render = async () => {
-    const j = await lens.resolveJumpstart({ handle, rkey });
+    const j = await lens.resolveStarterPack({ handle, rkey });
     if (j.hidden) {
-      host.replaceChildren(back(), emptyState('This jumpstart is hidden',
+      host.replaceChildren(back(), emptyState('This starter pack is hidden',
         'Your moderation settings hide it, so Forage will not follow or unfollow anyone in it.',
-        el('a', { class: 'btn', href: '/jumpstarts' }, 'Browse jumpstarts')));
+        el('a', { class: 'btn', href: '/starter-packs' }, 'Browse starter packs')));
       return;
     }
     if (!j.listUri) {
-      host.replaceChildren(back(), emptyState('This jumpstart names no list', 'There is nobody here to follow or unfollow.',
-        el('a', { class: 'btn', href: jumpstartHref(handle, rkey) }, 'Back to the jumpstart')));
+      host.replaceChildren(back(), emptyState('This starter pack names no list', 'There is nobody here to follow or unfollow.',
+        el('a', { class: 'btn', href: starterPackHref(handle, rkey) }, 'Back to the starter pack')));
       return;
     }
     const members = await lens.listMembers(j.listUri);
@@ -3569,18 +3566,18 @@ function jumpstartFollowPage(params, direction) {
       }
     });
     host.replaceChildren(back(), title,
-      el('div', { class: 'xs muted' }, `A jumpstart (what the network calls a starter pack) by @${j.creator}: ${j.name}`),
+      el('div', { class: 'xs muted' }, `A starter pack by @${j.creator}: ${j.name}`),
       planLine, session ? commit : door, progress, result,
       el('div', { class: 'card', style: 'margin-top:10px' }, ...[...rows.values()].map((r) => r.row)));
   };
-  const fail = (e) => host.replaceChildren(back(), emptyState('Could not open that jumpstart',
-    `@${handle} / ${rkey} — ${e.message}`, el('a', { class: 'btn', href: '/jumpstarts' }, 'Browse jumpstarts')));
+  const fail = (e) => host.replaceChildren(back(), emptyState('Could not open that starter pack',
+    `@${handle} / ${rkey} — ${e.message}`, el('a', { class: 'btn', href: '/starter-packs' }, 'Browse starter packs')));
   render().catch(fail);
   return { main: host, side };
 }
 
-export const lensJumpstartFollowView = (params) => jumpstartFollowPage(params, 'follow');
-export const lensJumpstartUnfollowView = (params) => jumpstartFollowPage(params, 'unfollow');
+export const lensStarterPackFollowView = (params) => starterPackFollowPage(params, 'follow');
+export const lensStarterPackUnfollowView = (params) => starterPackFollowPage(params, 'unfollow');
 
 // feed-index Phase 2b (D-own, owner 2026-09-08: "user manageable in case they
 // want to dump ours and upload their own … equitable … LTS … independence from
@@ -3602,17 +3599,19 @@ function discoveryIndexSection() {
   const acct = did ? indexPds.cachedAccount(did) : null;
   const rec = acct?.record || null;
   const own = indexPrefs.own();
+  const oldOwn = indexPrefs.oldOwn();
   const eff = indexPds.effective(did);
   const kept = rec ? (rec.kind === 'file' ? 'account-file' : 'account-link') : 'browser';
   const st = indexStore.status();
   const status = el('div', { class: 'xs muted', 'data-index-status': st.status, 'data-index-kept': rec ? kept : (own ? 'browser' : 'none'), style: 'margin-bottom:6px' });
   const day = (iso) => (iso ? String(iso).slice(0, 10) : '');
+  const sentence = (words) => `${words.charAt(0).toUpperCase()}${words.slice(1)}.`;
   const say = () => {
     const s = indexStore.status();
     const shipped = s.generatedAt ? `Forage's index was built ${day(s.generatedAt)}` : 'Forage\'s index';
-    const now = { forage: `${shipped} — ${s.counts.feeds} feeds, ${s.counts.jumpstarts} jumpstarts. In use.`,
+    const now = { forage: `${shipped} — ${s.counts.feeds} feeds, ${s.counts.starterPacks} starter packs. In use.`,
       merged: `${shipped}; yours is laid over it (${s.counts.feeds} feeds in all).`,
-      mine: `Yours alone is in use (${s.counts.feeds} feeds, ${s.counts.jumpstarts} jumpstarts).`,
+      mine: `Yours alone is in use (${s.counts.feeds} feeds, ${s.counts.starterPacks} starter packs).`,
       off: 'The index is off: browse shows the live popular list alone.',
       missing: 'Forage\'s index did not load; browse shows the live list alone.',
       invalid: `Forage's index was refused (${s.errors[0] || 'malformed'}); browse shows the live list alone.`,
@@ -3622,9 +3621,10 @@ function discoveryIndexSection() {
       ? (rec.kind === 'file'
         ? `Yours: ${rec.name || 'your file'} — kept on your atmo provider account as the file${fetched}.`
         : `Yours: ${rec.name ? `${rec.name} — ` : ''}the link ${rec.url}, kept on your atmo provider account${fetched}.`)
-      : own ? `Your file: ${own.name || 'unnamed'}, ${own.index.feeds.length} feeds, ${own.index.jumpstarts.length} jumpstarts — on this browser only.`
-        : 'No file of yours is stored.';
-    const fallback = eff.fallback ? ` ${eff.fallback.charAt(0).toUpperCase()}${eff.fallback.slice(1)}.` : '';
+      : own ? `Your file: ${own.name || 'unnamed'}, ${own.index.feeds.length} feeds, ${own.index.starterPacks.length} starter packs — on this browser only.`
+        : oldOwn ? sentence(indexPds.oldWords(oldOwn.version))
+          : 'No file of yours is stored.';
+    const fallback = eff.fallback ? ` ${sentence(eff.fallback)}` : '';
     status.textContent = `${now} ${yours}${fallback}`;
     status.dataset.indexStatus = s.status;
   };
@@ -3639,7 +3639,7 @@ function discoveryIndexSection() {
   // 44px control on a phone. (Radios were tried first; a closed <details>
   // does not hide a display:flex label, and Chrome kept them at 13px under
   // the tap floor — mobile-fit.workflow.mjs caught it.)
-  const modeValue = indexPrefs.mode() === 'off' ? 'off' : rec ? rec.mode : indexPrefs.mode();
+  const modeValue = indexPrefs.mode() === 'off' ? 'off' : rec ? rec.mode : oldOwn ? 'forage' : indexPrefs.mode();
   const MODES = [['forage', 'Forage\'s index — the file that ships with the app'],
     ['add', 'Add mine — my file laid over Forage\'s; mine wins where they name the same thing'],
     ['replace', 'Replace with mine — my file alone'],
@@ -3727,13 +3727,25 @@ function discoveryIndexSection() {
     if (rec && did) {
       busy(true);
       try { await indexPds.publishFile(lens, did); } catch (e) { errBox.textContent = e.message; indexPrefs.clearOwn(); busy(false); return; }
-      toast(`Stored ${name || 'your index'}: ${r.index.feeds.length} feeds, ${r.index.jumpstarts.length} jumpstarts — kept on your atmo provider account as the file.`, 'ok');
+      toast(`Stored ${name || 'your index'}: ${r.index.feeds.length} feeds, ${r.index.starterPacks.length} starter packs — kept on your atmo provider account as the file.`, 'ok');
     } else {
-      toast(`Stored ${name || 'your index'}: ${r.index.feeds.length} feeds, ${r.index.jumpstarts.length} jumpstarts. Added over Forage's.`, 'ok');
+      toast(`Stored ${name || 'your index'}: ${r.index.feeds.length} feeds, ${r.index.starterPacks.length} starter packs. Added over Forage's.`, 'ok');
     }
     settle();
   };
-  const paste = el('textarea', { rows: 3, placeholder: 'Paste an index file here (JSON, "v": 1)…', 'data-feedindex-paste': '1',
+  // An index saved before the format changed cannot come back to this browser,
+  // so the dials refuse it and leave the record alone. Taking it off the
+  // account is its own press, in its own words (plan 2026-12-22, step 13a).
+  const removeOld = rec && acct.oldVersion !== null
+    ? el('button', { type: 'button', class: 'btn sm', 'data-feedindex-remove-old': '1' }, 'Remove the old-format index from my account') : null;
+  if (removeOld) {
+    removeOld.addEventListener('click', async () => {
+      errBox.textContent = '';
+      removeOld.disabled = true;
+      try { await indexPds.removeOld(lens, did); await settle(); } catch (e) { errBox.textContent = e.message; removeOld.disabled = false; }
+    });
+  }
+  const paste = el('textarea', { rows: 3, placeholder: 'Paste an index file here (JSON, "v": 2)…', 'data-feedindex-paste': '1',
     style: 'width:100%;font-family:monospace;font-size:12px' });
   const pasteBtn = el('button', { type: 'button', class: 'btn sm', 'data-feedindex-store': '1' }, 'Store pasted file');
   pasteBtn.addEventListener('click', () => { if (paste.value.trim()) takeText(paste.value, 'pasted'); });
@@ -3743,17 +3755,18 @@ function discoveryIndexSection() {
     if (!f) return;
     takeText(await f.text(), f.name);
   });
-  const clear = el('button', { type: 'button', class: 'btn sm', 'data-feedindex-clear': '1', disabled: !own || undefined }, 'Forget my file');
+  const clear = el('button', { type: 'button', class: 'btn sm', 'data-feedindex-clear': '1', disabled: !(own || oldOwn) || undefined }, 'Forget my file');
   clear.addEventListener('click', () => { indexPrefs.clearOwn(); settle(); });
   return [
     el('div', { 'data-feedindex-section': '1' },
       el('h3', { style: 'font-size:var(--t-md);margin:12px 0 4px' }, 'Discovery index'),
       el('div', { class: 'xs muted', style: 'margin-bottom:6px' },
-        'Browse feeds and Browse jumpstarts start from an index — a file that ships with Forage naming thousands of feeds and jumpstarts, built weekly from the network. ' +
+        'Browse feeds and Browse starter packs start from an index — a file that ships with Forage naming thousands of feeds and starter packs, built weekly from the network. ' +
         'It is an editorial choice, so it is yours to change: lay your own file over it, use yours instead, or switch it off and browse the live list alone. ' +
         'Kept on your atmo provider account, your file follows you to every browser you sign in on — as the file itself, or as a link Forage fetches when you ask. ' +
         'The format is documented in docs/FEED-INDEX.md, and a file that does not fit it is refused with the reason.'),
       status,
+      removeOld ? el('div', { style: 'margin-bottom:6px' }, removeOld) : '',
       el('label', { style: 'display:flex;flex-direction:column;align-items:flex-start;gap:4px', for: 'feedindex-mode' },
         el('span', { class: 'xs' }, 'Which index'), modeSel),
       whereSel
@@ -3834,13 +3847,13 @@ export function lensFeedsView() {
 
   // feed-index Phase 2: whose row this is, always. "Bluesky lists it" is the
   // popular list; "in the index" is the file that ships with Forage (or the
-  // forager's own — the store's status says which); "in N jumpstarts" is the
+  // forager's own — the store's status says which); "in N starter packs" is the
   // edges, offline (D7).
   const provenance = (f) => {
     const bits = [];
     if (f.source === 'popular' || f.source === 'both') bits.push('Bluesky lists it');
     if (f.source === 'index' || f.source === 'both') bits.push(indexStore.status().status === 'mine' ? 'in your index' : 'in the index');
-    if (f.inPacks) bits.push(`in ${f.inPacks} jumpstart${f.inPacks === 1 ? '' : 's'}`);
+    if (f.inPacks) bits.push(`in ${f.inPacks} starter pack${f.inPacks === 1 ? '' : 's'}`);
     return bits.length ? el('div', { class: 'xs muted', 'data-provenance': f.source || 'popular' }, bits.join(' · ')) : null;
   };
 

@@ -17,24 +17,30 @@
 // the last good copy stays if the file is the same one, and the next refresh
 // tries again. Choosing Forage's back is a press the reader makes.
 import * as prefs from './index-prefs.js';
-import { validateIndex } from './feed-index.js';
+import { validateIndex, oldVersionOf } from './feed-index.js';
 import { toRecord, fromRecord, indexUrlProblem } from './feed-index-record.js';
 
 export const PDS_CACHE_KEY = 'forage.feedindex.pds';
 
-const UNKNOWN = (did) => ({ did: did || null, record: null, index: null, fetchedAt: null, error: null, known: false });
+const UNKNOWN = (did) => ({ did: did || null, record: null, index: null, fetchedAt: null, error: null, oldVersion: null, known: false });
+
+// One sentence for an index made for an earlier Forage, wherever it is kept.
+export const oldWords = (version) => `your index is version ${version} — regenerate it`;
 
 function readCache(did) {
   if (!did) return UNKNOWN(did);
   try {
     const p = JSON.parse(localStorage.getItem(PDS_CACHE_KEY) || 'null');
     if (!p || p.did !== did || p.known !== true) return UNKNOWN(did);
-    return { did, record: p.record ?? null, index: p.index ?? null, fetchedAt: p.fetchedAt ?? null, error: p.error ?? null, known: true };
+    // a copy cached before the format changed is not an index any more
+    const old = oldVersionOf(p.index) ?? p.oldVersion ?? null;
+    return { did, record: p.record ?? null, index: old === null ? p.index ?? null : null, fetchedAt: p.fetchedAt ?? null,
+      error: old === null ? p.error ?? null : oldWords(old), oldVersion: old, known: true };
   } catch { return UNKNOWN(did); }
 }
 function writeCache(c) {
   try { localStorage.setItem(PDS_CACHE_KEY, JSON.stringify({ ...c, known: true })); } catch { /* private mode: the account is still the truth */ }
-  return { ...c, known: true, stale: false };
+  return { oldVersion: null, ...c, known: true, stale: false };
 }
 const identityOf = (rec) => (rec ? (rec.kind === 'file' ? `file:${rec.blob?.ref?.$link}` : `url:${rec.url}`) : null);
 const nameOf = (rec) => rec.name || rec.url || null;
@@ -48,6 +54,8 @@ async function fetchFile(lens, rec) {
   return rec.kind === 'file' ? lens.fetchIndexBlob(rec.blob.ref.$link) : lens.fetchIndexUrl(rec.url);
 }
 function validated(index, what) {
+  const old = oldVersionOf(index);
+  if (old !== null) throw Object.assign(new Error(oldWords(old)), { oldVersion: old });
   const v = validateIndex(index);
   if (!v.ok) throw new Error(`${what} was refused: ${v.errors[0]}`);
   return index;
@@ -73,7 +81,7 @@ export async function refresh(lens, did, { force = false, now = new Date().toISO
     return writeCache({ did, record: rec, index, fetchedAt: now, error: null });
   } catch (e) {
     // the record and its mode are untouched; the last good copy of the SAME file stays
-    return writeCache({ did, record: rec, index: sameFile ? cached.index : null, fetchedAt: sameFile ? cached.fetchedAt : null, error: e.message });
+    return writeCache({ did, record: rec, index: sameFile ? cached.index : null, fetchedAt: sameFile ? cached.fetchedAt : null, error: e.message, oldVersion: e.oldVersion ?? null });
   }
 }
 
@@ -116,22 +124,45 @@ export async function setMode(lens, did, mode, { now = new Date().toISOString() 
   return writeCache({ ...c, record: fromRecord(record) });
 }
 
-/** Bring the index back to this device and remove the record. Confirmed FRESH, never from the cache. */
-export async function unpublish(lens, did, { now = new Date().toISOString() } = {}) {
-  if (!did) throw new Error('removing your saved index needs a session — sign in first');
-  let live;
-  try { live = await lens.indexRecord(); } catch {
+async function liveRecord(lens) {
+  try { return await lens.indexRecord(); } catch {
     throw new Error("can't reach your account right now — Forage will not remove a record it cannot see first");
   }
+}
+
+/**
+ * Bring the index back to this device and remove the record. Confirmed FRESH, never from the cache.
+ * The device takes the file BEFORE the account gives it up: a file this
+ * version cannot read, or this browser cannot hold, leaves the record alone.
+ */
+export async function unpublish(lens, did, { now = new Date().toISOString() } = {}) {
+  if (!did) throw new Error('removing your saved index needs a session — sign in first');
+  const live = await liveRecord(lens);
   if (live === null) return writeCache({ did, record: null, index: null, fetchedAt: now, error: null });
   const rec = fromRecord(live.value);
   const c = readCache(did);
   const index = (c.index && identityOf(c.record) === identityOf(rec))
     ? c.index
     : validated(await fetchFile(lens, rec), 'your index');
-  await lens.removeIndexRecord();
+  const undo = prefs.undoPoint();
   prefs.setOwn({ index, name: nameOf(rec) });
   prefs.setMode(rec.mode);
+  try { await lens.removeIndexRecord(); } catch (e) { undo(); throw e; }
+  return writeCache({ did, record: null, index: null, fetchedAt: now, error: null });
+}
+
+/**
+ * Take an index from an EARLIER version off the account. Nothing can be brought
+ * back to this device — it cannot be read here — so this is its own press, and it
+ * reads the file again first: one regenerated since is not the one being removed.
+ */
+export async function removeOld(lens, did, { now = new Date().toISOString() } = {}) {
+  if (!did) throw new Error('removing your saved index needs a session — sign in first');
+  const live = await liveRecord(lens);
+  if (live !== null && oldVersionOf(await fetchFile(lens, fromRecord(live.value))) === null) {
+    throw new Error('the index on your account is no longer the old one — press Refresh to use it');
+  }
+  if (live !== null) await lens.removeIndexRecord();
   return writeCache({ did, record: null, index: null, fetchedAt: now, error: null });
 }
 
@@ -143,5 +174,5 @@ export function effective(did) {
   if (!c.known || !c.record) return prefs.current();
   if (c.index) return { mode: c.record.mode, index: c.index, generatedAt: c.fetchedAt, name: nameOf(c.record) };
   return { mode: 'forage', index: null, generatedAt: null, name: nameOf(c.record),
-    fallback: `your index could not be fetched (${String(c.error).replace(/^lens: /, '')}) — Forage's until it can` };
+    fallback: c.oldVersion !== null ? `${c.error}; Forage's until then` : `your index could not be fetched (${String(c.error).replace(/^lens: /, '')}) — Forage's until it can` };
 }

@@ -1,4 +1,4 @@
-{"v":1,
+{"v":2,
 "feeds":[
 {"uri":"at://did:plc:22a4usthxt6kaae2g27ar3zw/app.bsky.feed.generator/aaapszv64b74o","name":"狂聡FEED","desc":"狂聡feed 狂聡FEEDです。映画のみ原作未読、二次創作・BL・腐を嗜まない方には非推奨です。 現在捕捉する単語は 「狂聡|聡み|狂児|聡実|サトミくん|ｷｮｼﾞ|ｻﾄﾐくん|ｶｼﾗﾎｻ|カシラホサ|きょさと|キョサト|ｷｮｻﾄ|🚬🍓|狂ジ|聡ミくん|狂じ|キョジ|パフェ児」 （2026/1/10発生していた軽微","creator":"wara.bsky.social","platform":"skyfeed.me","band":2,"tags":[],"lang":"ja"},
 {"uri":"at://did:plc:234gd5uk52q7woqlzp3s37ug/app.bsky.feed.generator/aaahzx7j6gj5q","name":"Pathfinder 2E","desc":"Pathfinder2E feed for BS!","creator":"harlequinmuse.bsky.social","platform":"skyfeed.me","band":2,"tags":[]},
@@ -1762,7 +1762,7 @@
 {"uri":"at://did:plc:zwcvyuffllm3vhufaeq7evv6/app.bsky.feed.generator/aaadomk2hws54","name":"Liverpool FC","desc":"A feed for everyone who follows and supports the World's greatest football club, Liverpool FC. A must for match days, or to avoid politics, cats, etc. Use these","creator":"scouse-git.bsky.social","platform":"skyfeed.me","band":2,"tags":[]},
 {"uri":"at://did:plc:zyhhijdpuoeeuo7qdbpicarf/app.bsky.feed.generator/aaangrqk4wyww","name":"AIアート","desc":"生成AIの画像が流れる日本語フィード。 「Japanese」言語で投稿され、本文中に1文字以上の日本語(平仮名or片仮名or漢字)と下記の＃を含む投稿が掲載。(NSFWも含みます) 引用、リプライ、メンション、画像なし、フィード埋め込みの投稿は除外。 スパム防止の観点から、＃を計11以上含む投稿、フォロバ100系の単語","creator":"kazukii.bsky.social","platform":"skyfeed.me","band":2,"tags":[],"lang":"ja"}
 ],
-"jumpstarts":[
+"starterPacks":[
 {"uri":"at://did:plc:222rnvnta2lbl364bog2plxw/app.bsky.graph.starterpack/3laptkr7stu2c","name":"Members of Congress","desc":"This is a list of Members of Congress on Bluesky (working on a separate list for state, local, and foreign electeds).","creator":"maxberger.bsky.social","members":127,"band":1,"tags":[]},
 {"uri":"at://did:plc:225am3zrbznbobftp4p73exz/app.bsky.graph.starterpack/3kvw4gxy5jk2m","name":"NSFW artists with good vibes :)","desc":"NSFW artists who post regularly, share from a large variety of other artists/do artshares, and are queer/kink friendly :)","creator":"charlottetangle.bsky.social","members":35,"band":1,"tags":[]},
 {"uri":"at://did:plc:22ckeqbk3zcvgombjopwssdv/app.bsky.graph.starterpack/3layijhvkt42x","name":"MacAdmins Starter Pack","desc":"Starting place for professionals in the Apple Admin and Security space","creator":"scriptingosx.com","members":35,"band":1,"tags":[]},

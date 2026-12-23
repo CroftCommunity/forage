@@ -13,7 +13,7 @@
 //      the index answers alone, says so in words, and search still works.
 //      Device-found 2026-09-14 (Pixel, emulated offline): the page read
 //      "Discovery failed — Failed to fetch" with the whole file sitting in
-//      the service worker's cache. /jumpstarts answered; /feeds did not.
+//      the service worker's cache. /starter-packs answered; /feeds did not.
 //
 // The AppView is shimmed as always; the index is same-origin, so cases 2 and
 // 3 route the file at the PAGE (a page route wins over the harness's context
@@ -48,14 +48,16 @@ async function packsInMyLanguages() {
   const at = async (langs) => {
     const s = await scenario('first-visit', { mode: 'bluesky', responses, initScripts: [`localStorage.setItem('forage.langs', '${langs}');`] });
     try {
-      await s.page.goto(`${s.origin}/jumpstarts`);
-      await s.page.waitForSelector('[data-jumpstart]');
+      await s.page.goto(`${s.origin}/starter-packs`);
+      await s.page.waitForSelector('[data-starter-pack]');
+      assert.equal(await s.page.locator('#main h1').innerText(), 'Browse starter packs');
+      assert.doesNotMatch(await s.page.locator('body').innerText(), /jumpstart/i, 'one word for one thing');
       const read = () => s.page.evaluate(() => ({
-        packs: [...document.querySelectorAll('[data-jumpstart] a')].map((x) => x.textContent),
+        packs: [...document.querySelectorAll('[data-starter-pack] a')].map((x) => x.textContent),
         line: document.querySelector('[data-lang-hidden]')?.textContent.trim() ?? null }));
       const all = await read();
-      await s.page.fill('[data-jumpstart-search]', 'artists');
-      await s.page.waitForFunction((n) => document.querySelectorAll('[data-jumpstart]').length < n, all.packs.length);
+      await s.page.fill('[data-starter-pack-search]', 'artists');
+      await s.page.waitForFunction((n) => document.querySelectorAll('[data-starter-pack]').length < n, all.packs.length);
       return { ...all, searched: await read() };
     } finally { await s.close(); }
   };
@@ -124,7 +126,7 @@ export async function run() {
   // ---- 3. the index malformed ------------------------------------------------
   {
     const s = await scenario('first-visit', { responses: { ...responses,
-      '/data/feed-index.json': { v: 1, feeds: [{ uri: 'nope', name: '', creator: '', band: 7, tags: [] }], jumpstarts: [], edges: [], providers: [] } } });
+      '/data/feed-index.json': { v: 2, feeds: [{ uri: 'nope', name: '', creator: '', band: 7, tags: [] }], starterPacks: [], edges: [], providers: [] } } });
     try {
       await open(s);
       await s.page.locator('[data-discover-feed]').first().waitFor();

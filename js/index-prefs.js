@@ -16,7 +16,7 @@
 // follow-up, on the path mixes walked. A corrupt stored value reads as NO
 // choice — ours — never as an empty page.
 
-import { validateIndex } from './feed-index.js';
+import { validateIndex, oldVersionOf } from './feed-index.js';
 import { INDEX_BYTES_MAX } from './feed-index-record.js';
 
 export const KEY = 'forage.feedindex';
@@ -48,6 +48,14 @@ export function own() {
   return { index: o.index, name: o.name || null, generatedAt: o.generatedAt || null };
 }
 
+// A stored file from an earlier version of the format: own() does not use it,
+// and this is how the settings page can say so instead of "no file of yours".
+export function oldOwn() {
+  const o = read().own;
+  const version = oldVersionOf(o?.index);
+  return version === null ? null : { version, name: o.name || null };
+}
+
 export function mode() {
   const m = read().mode;
   return MODES.includes(m) ? m : 'forage';
@@ -74,6 +82,13 @@ export function setOwn({ index, name = null, now = Date.now() }) {
   try { localStorage.setItem(KEY, next); } catch {
     throw new Error(`your file was not stored: it is ${bytesOf(next)} bytes and this browser will not hold it`);
   }
+}
+
+// The device half as it is now, and the way back to it — for a caller whose next
+// step can still be refused by the network.
+export function undoPoint() {
+  const was = read();
+  return () => write(was);
 }
 
 export function clearOwn() {
