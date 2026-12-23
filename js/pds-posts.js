@@ -44,6 +44,8 @@ function mediaOf(record) {
   if (!e) return null;
   const m = e.$type === 'app.bsky.embed.recordWithMedia' ? e.media : e;
   if (m?.$type === 'app.bsky.embed.video' || m?.$type === 'app.bsky.embed.images') return m;
+  // the newer way to post several pictures: the same parts, called items
+  if (m?.$type === 'app.bsky.embed.gallery') return { $type: 'app.bsky.embed.images', images: m.items || [] };
   return null;
 }
 

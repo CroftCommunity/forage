@@ -1406,3 +1406,11 @@ dialog.authsheet::backdrop, dialog.sheet::backdrop { background: var(--scrim); }
 .reel-veil > summary::-webkit-details-marker { display: none; }
 .reel-veil[open] { display: block; }
 .reel-veil[open] > summary { position: absolute; top: 48px; left: 0; right: 0; z-index: 2; }
+
+/* What is on the board first, how it is drawn second: at phone width they are two lines. */
+@media (max-width: 480px) {
+  .sortbar:has(.typesel) > * { order: 1; }
+  .sortbar:has(.typesel) > :is([data-sort], [data-from], .typesel, .chip, .refresh) { order: 0; }
+  .sortbar:has(.typesel) > .refresh { margin-left: auto; }
+  .sortbar:has(.typesel) > .grow { display: none; }
+}

@@ -79,3 +79,14 @@ test('a record without media has no embed view; a record the filter would not pa
   assert.equal(view.embed, undefined);
   assert.equal(view.author.handle, 'h.test');
 });
+
+test('a gallery post is its pictures, from the data servers too', () => {
+  const image = (n) => ({ $type: 'app.bsky.embed.gallery#image', alt: `alt ${n}`, aspectRatio: { width: 4, height: 3 }, image: { $type: 'blob', ref: { $link: `bafkreigallery${n}` }, mimeType: 'image/jpeg', size: 1 } });
+  const record = { text: 'two', createdAt: '2026-12-01T00:00:00Z', embed: { $type: 'app.bsky.embed.gallery', items: [image(1), image(2)] } };
+  assert.equal(matchesFilter(record, 'posts_with_media'), true);
+  assert.equal(matchesFilter(record, 'posts_with_video'), false);
+  const { embed } = recordToView({ did: 'did:plc:g', rkey: 'r', cid: 'c', record });
+  assert.equal(embed.$type, 'app.bsky.embed.images#view');
+  assert.deepEqual(embed.images.map((i) => [i.alt, i.aspectRatio, i.thumb.includes(i.alt.replace('alt ', 'bafkreigallery'))]),
+    [['alt 1', { width: 4, height: 3 }, true], ['alt 2', { width: 4, height: 3 }, true]]);
+});

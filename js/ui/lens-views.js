@@ -38,6 +38,7 @@ import { density, densityDial } from '../board-density.js';
 import { sortBar, TIMEFRAMES, WALK_TIMEFRAMES, nearestTimeframe } from './sortbar.js';
 import * as viewMode from '../view-mode.js';
 import { reel } from './reel.js';
+import * as typeFilter from '../type-filter.js';
 import * as clipAutoplay from '../clip-autoplay.js';
 import * as mediaPosters from '../media-posters.js';
 import { originWords } from '../reel-plan.js';
@@ -889,7 +890,8 @@ function ringName(kind) {
   return el('span', { class: 'chip', 'data-board-ring': '1', title: 'Your ring: only posts by these people are here' }, scopeFor(ringScope.scope()).pill);
 }
 
-function boardToolbar(onChange, { kind, timeframes = TIMEFRAMES, refresh = null } = {}) {
+// `onType` draws again: a type narrows what is loaded and is never a question for the network.
+function boardToolbar(onChange, { kind, timeframes = TIMEFRAMES, refresh = null, onType = onChange } = {}) {
   boardTimeframe = nearestTimeframe(boardTimeframe, timeframes);
   // Phase 11c: the same bar the memory board has. Sorts the LOADED posts —
   // the feed itself is ranked by its generator (DL-010); Hot is engagement
@@ -908,7 +910,7 @@ function boardToolbar(onChange, { kind, timeframes = TIMEFRAMES, refresh = null 
     // feed-position D13: refresh sits OUTBOARD of the two display dials. It
     // acts on content where they act on presentation, and the outermost slot
     // is the one a thumb reaches — so it is last, at the column's right edge.
-    extra: [ringName(kind), el('span', { class: 'grow' }), densityDial(el, () => onChange()), cardSizeDial(el),
+    extra: [typeFilter.typeSelect(el, { onPicked: onType }), ringName(kind), el('span', { class: 'grow' }), densityDial(el, () => onChange()), cardSizeDial(el),
       ...(refresh ? [refresh.live, refresh.node] : [])],
   }));
   drawBar();
@@ -938,7 +940,7 @@ const moreLabel = (rs) => (countsPosts(rs) ? `More · ${pageSize.active()}` : 'M
 function showsOnBoard() {
   const prefs = lang.active();
   const mode = viewMode.active();
-  return (p) => !isGone(p.id) && lang.matches(p, prefs) && viewMode.ofKind([p], mode).length > 0;
+  return (p) => !isGone(p.id) && lang.matches(p, prefs) && typeFilter.matches(p) && viewMode.ofKind([p], mode).length > 0;
 }
 
 // What decided which posts a page of this kind of board could hold: the account's mutes,
@@ -1031,12 +1033,13 @@ function moreControl({ holds, hasMore, fetchMore, label }) {
   const node = el('div', { class: 'more' });
   const button = el('button', { type: 'button', class: 'btn primary' });
   let state = null;
+  let short = null; // what a search that stopped short found, until the board is drawn anew
   const show = (next, reason = '') => {
     state = next;
     if (next === null) { delete node.dataset.moreState; node.replaceChildren(); return; }
     node.dataset.moreState = next;
     if (next === 'end') { node.replaceChildren(el('p', { class: 'muted', role: 'status' }, 'That\u2019s everything')); return; }
-    button.textContent = { idle: label(), busy: 'Loading\u2026', failed: 'Retry' }[next];
+    button.textContent = { idle: short ?? label(), busy: 'Loading\u2026', failed: 'Retry' }[next];
     if (next === 'busy') button.setAttribute('aria-disabled', 'true'); else button.removeAttribute('aria-disabled');
     if (next === 'failed') node.replaceChildren(el('p', { class: 'more-why', role: 'alert' }, `Could not load more. ${reason}`), button);
     else if (node.lastChild !== button || node.childNodes.length > 1) node.replaceChildren(button);
@@ -1044,22 +1047,25 @@ function moreControl({ holds, hasMore, fetchMore, label }) {
   const settle = () => show(!holds() ? null : hasMore() ? 'idle' : 'end');
   const ask = () => {
     if (state !== 'idle' && state !== 'failed') return;
+    short = null;
     show('busy');
     fetchMore().then((got) => {
-      settle();
       // it looked as far as it will on one tap, and there is further to look
-      if (got?.stoppedShort) button.textContent = `Found ${got.found || 'none'} — look further?`;
+      if (got?.stoppedShort) short = `Found ${got.found || 'none'} — look further?`;
+      settle();
     }, (e) => show('failed', e.message));
   };
   button.addEventListener('click', ask);
   // a redraw (a new sort, a font size) is not an answer: a wait or a failure stands
-  return { node, ask, sync: () => { if (state !== 'busy' && state !== 'failed') settle(); } };
+  const sync = () => { if (state !== 'busy' && state !== 'failed') settle(); };
+  return { node, ask, sync, drawn: () => { short = null; sync(); } };
 }
 
 const langHiddenWords = (n, what, prefs) => `${n} ${what}${n === 1 ? '' : 's'} hidden by your content languages (${prefs.join(', ')}). `;
 
 // One board renderer: applies the window sort and the view mode.
-function renderBoard(card, loaded, { wholeCorpus = false, reelOrigin = null, onNearEnd = null } = {}) {
+// `hasMore` is whether a further page can be asked for, for the words under a short board.
+function renderBoard(card, loaded, { wholeCorpus = false, reelOrigin = null, onNearEnd = null, hasMore = false } = {}) {
   const view = boardView();
   const posts = loaded.filter((p) => !isGone(p.id));
   reelStops.get(card)?.();
@@ -1085,10 +1091,14 @@ function renderBoard(card, loaded, { wholeCorpus = false, reelOrigin = null, onN
   // 4e: when the SERVER ranked the whole corpus (a /h/ board), the posts arrive
   // already ordered — re-sorting locally would shuffle a ranking we did not
   // compute, and the window has already been applied at the query.
-  const ordered = wholeCorpus ? visible : sortWindow(visible, boardSort, boardTimeframe, Date.now());
+  const type = typeFilter.active();
+  const typed = visible.filter((p) => typeFilter.matches(p, type));
+  const few = typeFilter.fewWords({ type, found: typed.length, loaded: visible.length, more: hasMore });
+  const fewNode = () => (few ? [el('div', { class: 'xs muted', style: 'padding:10px', 'data-type-few': '1', role: 'status' }, few)] : []);
+  const ordered = wholeCorpus ? typed : sortWindow(typed, boardSort, boardTimeframe, Date.now());
   // Top + a narrow timeframe can legitimately empty the board — say why
   // rather than showing a blank card (the journey caught this).
-  if (!wholeCorpus && !ordered.length && visible.length) {
+  if (!wholeCorpus && !ordered.length && typed.length) {
     card.replaceChildren(el('div', { class: 'xs muted', style: 'padding:10px' },
       `Nothing in the loaded posts falls within “${boardTimeframe === 'all' ? 'all time' : boardTimeframe}”. Try a wider timeframe, or load More.`));
     return;
@@ -1148,12 +1158,12 @@ function renderBoard(card, loaded, { wholeCorpus = false, reelOrigin = null, onN
     // read BEFORE the swap: a detached scroller reports 0 (the first More in a
     // reel snapped the reader back to the first frame, 2026-09-21)
     const prevTop = prev ? prev.scrollTop : null;
-    card.replaceChildren(node);
+    card.replaceChildren(node, ...fewNode());
     if (prevTop !== null) node.scrollTop = prevTop;
     else if (typeof node.scrollIntoView === 'function') requestAnimationFrame(() => node.scrollIntoView({ block: 'start' }));
     return;
   }
-  card.replaceChildren(...ordered.map((p) => lensRow(p, view)));
+  card.replaceChildren(...ordered.map((p) => lensRow(p, view)), ...fewNode());
   if (hidden > 0) {
     card.append(el('div', { class: 'xs muted', style: 'padding:6px', 'data-lang-hidden': String(hidden) },
       langHiddenWords(hidden, 'post', prefs), el('a', { href: '/me' }, 'change that ›')));
@@ -1619,8 +1629,8 @@ function feedBoardView(entry, preInfo) {
   const repaint = () => {
     renderBoard(card, allPosts, { reelOrigin: rs ? reelOriginLine(rs, reelMembers) : null,
       // backpressure: reaching the last frame is the ask for the next wave
-      onNearEnd: askAtEnd });
-    more.sync();
+      onNearEnd: askAtEnd, hasMore: !!nextCursor || ahead.length > 0 });
+    more.drawn();
   };
   const headerHost = el('div', {});
   // feed-position Phase 5: what changed while you were gone. The check reads
@@ -1739,7 +1749,7 @@ function feedBoardView(entry, preInfo) {
         el('h1', {}, lastInfo?.title || entry.title)), // the DL chips are gone (feed-row v4)
       headerHost,
       // this board widens by walking, so it offers what a walk can tell apart
-      boardToolbar(() => { repaint(); deepen(); }, { kind, timeframes: WALK_TIMEFRAMES, refresh }),
+      boardToolbar(() => { repaint(); deepen(); }, { kind, timeframes: WALK_TIMEFRAMES, refresh, onType: () => repaint() }),
       allPosts.length ? card : emptyState('Nothing here', 'This source returned no posts.'),
       deepNote,
       more.node);
@@ -1947,9 +1957,9 @@ export function lensMixView(params) {
   const askAtEnd = nearEnd(() => more.ask());
   const repaint = () => {
     renderBoard(card, allPosts, { reelOrigin: rs ? reelOriginLine(rs, reelMembers) : null,
-      onNearEnd: askAtEnd });
+      onNearEnd: askAtEnd, hasMore: Object.keys(cursors).length > 0 || ahead.length > 0 });
     infoHost.replaceChildren(rs ? '' : mixInfoLine({ sourceCount: rows.length, failures, sort: boardSort }));
-    more.sync();
+    more.drawn();
   };
   const paint = () => {
     main.replaceChildren(
@@ -4170,6 +4180,7 @@ export function lensHashtagView(params) {
   // searchPosts takes sort and since server-side, so a hashtag board's "Top ·
   // this week" ranks every post that matched — the one place DL-010's
   // limitation genuinely lifts. The loaded-window caveat must not follow it.
+  const draw = (board) => renderBoard(card, board.posts, { wholeCorpus: board.wholeCorpus });
   const load = (first) => {
     if (!first) card.replaceChildren(skeleton(3));
     lens.stream({ kind: 'hashtag', key: tag, sort: boardSort, timeframe: boardTimeframe, nowMs: Date.now() })
@@ -4180,11 +4191,11 @@ export function lensHashtagView(params) {
             // the one board with a REAL window: searchPosts takes since/until
             // server-side, so all five rungs are five different queries over
             // the whole corpus rather than five names for one page (4e)
-            boardToolbar(() => load(false), { kind: 'hashtag', timeframes: TIMEFRAMES }),
+            boardToolbar(() => load(false), { kind: 'hashtag', timeframes: TIMEFRAMES, onType: () => draw(board) }),
             board.posts.length ? card : emptyState('A quiet tag', `No recent posts carry #${tag}.`),
             note);
         }
-        renderBoard(card, board.posts, { wholeCorpus: board.wholeCorpus });
+        draw(board);
         note.replaceChildren(boardSort === 'top'
           ? `Bluesky ranked every #${tag} post${boardTimeframe === 'all' ? '' : ` from the last ${boardTimeframe}`} — not only the ones loaded here. Its “top” weighs engagement, not likes alone.`
           : '');

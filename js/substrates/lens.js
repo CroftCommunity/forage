@@ -267,6 +267,10 @@ function mediaOf(embedView) {
   if (e?.$type === 'app.bsky.embed.images#view') {
     return { kind: 'images', items: (e.images || []).map((i) => ({ thumb: i.thumb, full: i.fullsize, alt: i.alt || '', aspect: aspectOf(i.aspectRatio) })) };
   }
+  // the newer way to post several pictures, with the same parts under other names
+  if (e?.$type === 'app.bsky.embed.gallery#view') {
+    return { kind: 'images', items: (e.items || []).map((i) => ({ thumb: i.thumbnail, full: i.fullsize, alt: i.alt || '', aspect: aspectOf(i.aspectRatio) })) };
+  }
   // v13 decision 30: the playlist is what plays in place (HLS; Safari natively, elsewhere through vendored hls.js)
   if (e?.$type === 'app.bsky.embed.video#view') {
     return { kind: 'video', thumb: e.thumbnail || null, aspect: aspectOf(e.aspectRatio), playlist: e.playlist || null };
