@@ -44,7 +44,9 @@ const answers = {
     say('c1', 'grickle.bsky.social', 'Grickle', 'Pneumatic. Pie. Tube. Network. Four words, every one of them doing work.', { likes: 540 }),
     say('c2', 'tiredactor.bsky.social', 'tired actor', 'who is the pie tube regulator', { likes: 301 })),
 };
-export const RESPONSES = { ...REEL_RESPONSES, 'getFeed?': FEED, 'getFeed': FEED,
-  ...Object.fromEntries(Object.entries(answers).map(([uri, t]) => [`getPostThread?uri=${encodeURIComponent(uri)}`, t])) };
+// the shim answers with the first key a url contains, so a named thread stands before the catch-all
+export const RESPONSES = {
+  ...Object.fromEntries(Object.entries(answers).map(([uri, t]) => [`getPostThread?uri=${encodeURIComponent(uri)}`, t])),
+  ...REEL_RESPONSES, 'getFeed?': FEED, 'getFeed': FEED };
 export const REPLIES_OPEN = `try { sessionStorage.setItem('forage.proto.replies', 'open'); } catch {}`;
 export const ofType = (type) => `try { sessionStorage.setItem('forage.type', '${type}'); } catch {}`;

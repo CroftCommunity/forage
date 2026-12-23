@@ -825,8 +825,11 @@ await Promise.all(Object.entries(VIEWPORTS).map(async ([name, vp]) => {
     await f.page.goto(`${f.origin}${FMT.BOARD_PATH}`);
     await f.page.waitForSelector(mode === 'gram' ? '.reel-item' : '.postrow', { timeout: 15000 });
     await f.page.waitForTimeout(500);
-    if (to) await f.page.evaluate((id) => (document.querySelector(`.reel-item[data-post="${id}"]`) ?? document.querySelector(`[data-uri="${id}"]`))?.scrollIntoView({ block: 'start' }), to);
-    if (to && mode !== 'gram') await f.page.evaluate(() => scrollBy(0, -75));
+    if (to) await f.page.evaluate((id) => {
+      const frame = document.querySelector(`.reel-item[data-post="${id}"]`);
+      if (frame) { const r = frame.closest('.reel'); r.scrollTop = [...r.querySelectorAll('.reel-item')].indexOf(frame) * r.clientHeight; return; }
+      document.querySelector(`[data-uri="${id}"]`)?.scrollIntoView({ block: 'start' }); scrollBy(0, -75);
+    }, to);
     await f.page.waitForTimeout(500);
     await shoot(f.page, route, 'lens:mock-topics', name, vp);
     await f.close();
