@@ -1,0 +1,131 @@
+// Forum as topics (plan 2026-12-23-plan-formats-and-types, phase 4): what a loaded page of
+// posts groups into. The rule under every case: each loaded post comes out exactly once.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { topicsOf, orderTopics, copiesAgree } from '../js/topics.js';
+
+const post = (id, over = {}) => ({ id, createdTs: 0, createdSec: 0, likes: 0, itemKind: 'post', ...over });
+const quoting = (id, original, over = {}) => post(id, { quoted: { uri: original.id }, original, ...over });
+const answering = (id, root, parent = root.id, over = {}) => post(id, { itemKind: 'reply', replyTo: { uri: parent }, original: root, ...over });
+// a topic as its shape: [id, [response, depth, what it stands under], …]
+const shape = (topics) => topics.map((t) => [t.post.id, ...t.responses.map((r) => [r.post.id, r.depth, r.under])]);
+
+test('the owner\'s case: a quote whose original is not loaded stands under it', () => {
+  const [topic] = topicsOf([quoting('zicklag', post('nick'))]);
+  assert.deepEqual(shape([topic]), [['nick', ['zicklag', 0, 'nick']]]);
+  assert.equal(topic.loaded, false);
+});
+
+test('two quotes of one original are one topic, where the first of them stood', () => {
+  const nick = post('nick');
+  assert.deepEqual(shape(topicsOf([post('a'), quoting('q1', nick), post('b'), quoting('q2', { ...nick })])),
+    [['a'], ['nick', ['q1', 0, 'nick'], ['q2', 0, 'nick']], ['b']]);
+});
+
+test('an original the board also holds is the topic, before or after its quote', () => {
+  const attached = post('nick', { attached: true });
+  for (const posts of [[post('nick'), quoting('q', attached)], [quoting('q', attached), post('nick')]]) {
+    const topics = topicsOf(posts);
+    assert.deepEqual(shape(topics), [['nick', ['q', 0, 'nick']]]);
+    assert.equal(topics[0].loaded, true);
+    assert.equal(topics[0].post.attached, undefined, 'the board\'s own copy is the one drawn');
+  }
+});
+
+test('a quote of a quote is nested', () => {
+  const a = post('a');
+  const b = quoting('b', a);
+  assert.deepEqual(shape(topicsOf([quoting('c', b), b])), [['a', ['b', 0, 'a'], ['c', 1, 'b']]]);
+});
+
+test('a reply stands under its parent when that is loaded, else under the top of its thread', () => {
+  const root = post('root');
+  assert.deepEqual(shape(topicsOf([answering('r2', root, 'r1'), answering('r1', root)])),
+    [['root', ['r1', 0, 'root'], ['r2', 1, 'r1']]]);
+  assert.deepEqual(shape(topicsOf([answering('r2', root, 'r1')])), [['root', ['r2', 0, 'root']]]);
+});
+
+test('a reply that brought no thread (a hashtag\'s) stands under a loaded parent, else by itself', () => {
+  const bare = post('r', { itemKind: 'reply', replyTo: { uri: 'p' } });
+  assert.deepEqual(shape(topicsOf([bare])), [['r']]);
+  assert.deepEqual(shape(topicsOf([bare, post('p')])), [['p', ['r', 0, 'p']]]);
+});
+
+test('two posts about each other, and one about itself, do not hang the page', () => {
+  assert.deepEqual(shape(topicsOf([quoting('x', post('y')), quoting('y', post('x'))])), [['y', ['x', 0, 'y']]]);
+  assert.deepEqual(shape(topicsOf([quoting('x', post('x'))])), [['x']]);
+});
+
+test('a post seen twice comes out once', () => {
+  assert.deepEqual(shape(topicsOf([post('a'), post('b'), post('a', { itemKind: 'repost' })])), [['a'], ['b']]);
+});
+
+test('an original the reader hid or deleted is no topic: its quote stands by itself', () => {
+  const posts = [quoting('q', post('nick')), post('z')];
+  assert.deepEqual(shape(topicsOf(posts, { isGone: (id) => id === 'nick' })), [['q'], ['z']]);
+});
+
+test('an attached copy that knows what the reader did is preferred to one that does not', () => {
+  const [t] = topicsOf([quoting('q1', post('n', { stateKnown: false })), quoting('q2', post('n', { stateKnown: true }))]);
+  assert.equal(t.post.stateKnown, true);
+});
+
+// generated boards: quotes, replies, repeats and loops at random
+function board(seed) {
+  let s = seed;
+  const rnd = (n) => { s = (s * 1103515245 + 12345) % 2147483648; return Math.floor((s / 2147483648) * n); };
+  const id = () => `p${rnd(12)}`;
+  return Array.from({ length: 1 + rnd(25) }, () => {
+    const at = id();
+    const about = post(id());
+    return [() => post(at), () => quoting(at, about), () => answering(at, about, id()), () => post(at, { replyTo: { uri: id() } })][rnd(4)]();
+  });
+}
+test('over 2,000 generated boards every loaded post comes out exactly once, and nothing else but a topic\'s own post', () => {
+  for (let seed = 1; seed <= 2000; seed += 1) {
+    const posts = board(seed);
+    const topics = topicsOf(posts);
+    const out = topics.flatMap((t) => [...(t.loaded ? [t.post.id] : []), ...t.responses.map((r) => r.post.id)]);
+    assert.deepEqual([...out].sort(), [...new Set(posts.map((p) => p.id))].sort(), `seed ${seed}`);
+    for (const t of topics) {
+      assert.ok(t.loaded || t.responses.length, `seed ${seed}: a topic nobody loaded and nobody answered`);
+      const above = new Map([[t.post.id, -1]]);
+      for (const r of t.responses) {
+        assert.equal(r.depth, above.get(r.under) + 1, `seed ${seed}: ${r.post.id} stands one deeper than, and below, what it is under`);
+        above.set(r.post.id, r.depth);
+      }
+    }
+  }
+});
+
+const NOW = Date.parse('2026-12-23T12:00:00Z');
+const hours = (n) => { const createdTs = NOW - n * 3600e3; return { createdTs, createdSec: createdTs / 1000 }; };
+const ids = (topics) => topics.map((t) => t.post.id);
+test('New puts a topic where its newest loaded post is; Default leaves the board\'s order', () => {
+  const topics = topicsOf([post('middle', hours(5)), quoting('q', post('old', hours(90)), hours(1)), post('late', hours(3))]);
+  assert.deepEqual(ids(orderTopics(topics, 'feed', 'all', NOW)), ['middle', 'old', 'late']);
+  assert.deepEqual(ids(orderTopics(topics, 'new', 'all', NOW)), ['old', 'late', 'middle']);
+});
+
+test('Top and Hot rank the topic\'s own post, by its own date', () => {
+  const topics = topicsOf([quoting('q', post('old', { ...hours(90), likes: 900 }), { ...hours(1), likes: 1 }), post('today', { ...hours(3), likes: 50 }), post('quiet', { ...hours(3), likes: 5 })]);
+  assert.deepEqual(ids(orderTopics(topics, 'top', 'all', NOW)), ['old', 'today', 'quiet']);
+  assert.deepEqual(ids(orderTopics(topics, 'top', 'day', NOW)), ['today', 'quiet'], 'a new quote does not make an old post one of today\'s');
+  assert.deepEqual(ids(orderTopics(topics, 'hot', 'day', NOW)), ['today', 'quiet']);
+});
+
+test('a mix\'s weight counts for a topic whose own post is not on the board', () => {
+  const topics = topicsOf([post('plain', { likes: 10, mixWeight: 1 }), quoting('q', post('n', { likes: 6 }), { mixWeight: 2 })]);
+  assert.deepEqual(ids(orderTopics(topics, 'top', 'all', NOW)), ['n', 'plain']);
+});
+
+test('what the reader did to one copy of a post is true of every copy', () => {
+  const liked = post('n', { likes: 8, myVote: 1, likeUri: 'at://like', saved: true, repostUri: null, actedAt: 5, stateKnown: true, title: 'one' });
+  const other = post('n', { likes: 7, myVote: 0, likeUri: null, saved: false, repostUri: null, title: 'two' });
+  const quote = quoting('q', other);
+  copiesAgree([quote, liked]);
+  assert.deepEqual([other.likes, other.myVote, other.likeUri, other.saved, other.title], [8, 1, 'at://like', true, 'two']);
+  const later = post('n', { likes: 7, myVote: 0, likeUri: null, saved: false, actedAt: 9 });
+  copiesAgree([quote, liked, later]);
+  assert.deepEqual([liked.myVote, liked.likes, other.myVote], [0, 7, 0], 'the last thing they did stands');
+});

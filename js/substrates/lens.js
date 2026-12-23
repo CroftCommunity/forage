@@ -243,6 +243,34 @@ export function trimCardLink(text, facets, cardUri) {
 const maskedByViewer = (post) =>
   !!(post.author?.viewer?.muted || post.author?.viewer?.blockedBy || post.viewer?.muted);
 
+// Labels, mutes, muted words, and what the reader hid by hand: does any of them keep this
+// post from them? The ring is not asked; it says whose board this is.
+const isMasked = (post, posture) => labelDisposition(post, posture)?.mode === 'hide' || maskedByViewer(post)
+  || posture.mutedDids.has(post.author?.did) || !!posture.hiddenUris?.has(post.uri)
+  || posture.mutedWords.some((w) => mutedWordHits(w, post));
+// The same for a post that arrives inside another, where a block has to be asked as well.
+const withheldBy = (post, posture) => (post.author?.viewer?.blockedBy || posture.blockedDids.has(post.author?.did) ? 'blocked'
+  : isMasked(post, posture) ? 'hidden' : null);
+
+// What the network counts on a post, and what the reader did to it.
+const stateOf = (post) => ({
+  // Was `downs: 0` under DL-011 ("lens scores are likes-only"). That
+  // tolerance RETIRED 2026-08-27 when the sandbox dropped downvotes too: the
+  // two populations agree now, so there is no divergence to pin a zero for.
+  likes: post.likeCount ?? 0,
+  myVote: post.viewer?.like ? 1 : 0,
+  likeUri: post.viewer?.like ?? null,
+  // Phase 4a (plan 2026-08-29 post-and-thread): Save IS Bluesky's private
+  // bookmark — viewer.bookmarked on the way in, the createBookmark /
+  // deleteBookmark procedures on the way out (D1-verified).
+  saved: !!post.viewer?.bookmarked,
+  commentCount: post.replyCount ?? 0,
+  repostCount: post.repostCount ?? 0,
+  quoteCount: post.quoteCount ?? 0, // v12 decision 25: the ⟳ figure is reposts + quotes, bsky.app's
+  repostUri: post.viewer?.repost ?? null, // 4a-iii: the unrepost input, like likeUri
+  threadMute: !!post.viewer?.threadMuted, // 4b: Mute thread / Unmute thread (named so no "muted" string reaches a shaped board — lens-posture.test pins that)
+});
+
 // One bsky post view -> our post shape. `src` names the Feed this lens
 // surface renders as: { feedId, feedSlug, feedTitle }.
 // board-cards Phase 5a: the embed's `aspectRatio {width,height}` as `{w,h}`, so
@@ -315,10 +343,12 @@ function mediaOf(embedView) {
 // (self-thread embeds) for the same reason mediaOf was extracted for quote-embed:
 // a second copy of this two-line ladder is how the two surfaces drift apart, and
 // the hoisted self-thread part needs exactly the same answer the head needs.
-function quotedIn(emb) {
-  return quotedOf(emb?.$type === 'app.bsky.embed.record#view' ? emb.record
-    : emb?.$type === 'app.bsky.embed.recordWithMedia#view' ? emb.record?.record : null);
-}
+const quotedRecord = (emb) => (emb?.$type === 'app.bsky.embed.record#view' ? emb.record
+  : emb?.$type === 'app.bsky.embed.recordWithMedia#view' ? emb.record?.record : null);
+const quotedIn = (emb, posture) => quotedOf(quotedRecord(emb), posture);
+// A quoted post as the post it is: the same view, with its words under another name.
+const isQuotedPost = (rec) => rec?.$type === 'app.bsky.embed.record#viewRecord' && !!rec.uri;
+const asPostView = (rec) => ({ ...rec, record: rec.value, embed: rec.embeds?.[0] });
 
 // 3e inbound: what a quote post is quoting. quote-embed (owner, 2026-09-01):
 // the quoted record arrives HYDRATED — #viewRecord carries `embeds[]`, the same
@@ -337,10 +367,14 @@ const QUOTE_GONE = {
   'app.bsky.embed.record#viewBlocked': 'blocked',
   'app.bsky.embed.record#viewDetached': 'detached',
 };
-function quotedOf(rec) {
+function quotedOf(rec, posture) {
   const gone = QUOTE_GONE[rec?.$type];
   if (gone) return { uri: rec.uri, unavailable: gone };
-  if (rec?.$type !== 'app.bsky.embed.record#viewRecord' || !rec.uri) return undefined;
+  if (!isQuotedPost(rec)) return undefined;
+  // The reader's own rules reach the quoted person too (plan 2026-12-23): the card is the
+  // quoter's sentence half finished, so it says something is withheld and not what.
+  const withheld = withheldBy(asPostView(rec), posture);
+  if (withheld) return { uri: rec.uri, unavailable: withheld };
   // The first embed that yields media wins: `embeds` is a list because a record
   // can carry recordWithMedia, and only one of them is ever the picture.
   const media = (rec.embeds || []).reduce((found, e) => found || mediaOf(e), undefined);
@@ -373,12 +407,8 @@ export function shapeLensPost(post, src, posture = EMPTY_POSTURE) {
     createdTs, createdSec: Math.floor(createdTs / 1000),
     locked: false, pinned: false, edited: false,
     removed: false, deleted: false, held: false,
-    // Was `downs: 0` under DL-011 ("lens scores are likes-only"). That
-    // tolerance RETIRED 2026-08-27 when the sandbox dropped downvotes too: the
-    // two populations agree now, so there is no divergence to pin a zero for.
-    likes: post.likeCount ?? 0,
-    myVote: post.viewer?.like ? 1 : 0,
-    cid: post.cid ?? null, likeUri: post.viewer?.like ?? null, // 3c: the boost write pair's inputs
+    ...stateOf(post),
+    cid: post.cid ?? null, // 3c: with likeUri, the boost write pair's inputs
     facets: record.facets || [],
     // 3u: the post's SELF-DECLARED language(s) — app.bsky.feed.post.langs,
     // verified present in the lexicon and live. Optional: a post that said
@@ -387,25 +417,12 @@ export function shapeLensPost(post, src, posture = EMPTY_POSTURE) {
     verified: posture.hideBadges ? null
       : post.author?.verification?.verifiedStatus === 'valid' ? 'valid'
       : post.author?.verification?.trustedVerifierStatus === 'valid' ? 'trusted' : null,
-    // Phase 4a (plan 2026-08-29 post-and-thread): Save IS Bluesky's private
-    // bookmark — viewer.bookmarked on the way in, the createBookmark /
-    // deleteBookmark procedures on the way out (D1-verified).
-    saved: !!post.viewer?.bookmarked,
-    commentCount: post.replyCount ?? 0,
-    repostCount: post.repostCount ?? 0,
-    quoteCount: post.quoteCount ?? 0, // v12 decision 25: the ⟳ figure is reposts + quotes, bsky.app's
-    repostUri: post.viewer?.repost ?? null, // 4a-iii: the unrepost input, like likeUri
-    threadMute: !!post.viewer?.threadMuted, // 4b: Mute thread / Unmute thread (named so no "muted" string reaches a shaped board — lens-posture.test pins that)
     // Decision 8 (plan 2026-08-29 post-and-thread): the byline draws the
     // author's PICTURE; null (never undefined) when the account has none, so
     // the component falls back to initials on one check.
     avatar: post.author?.avatar || null,
   };
   // 3f: the posture applies here — policy in the shape layer, never components.
-  const disp = labelDisposition(post, posture);
-  if (disp?.mode === 'hide') {
-    return { ...base, title: '', body: '', url: '', author: null, authorId: null, maskedRemoved: true, hidden: true };
-  }
   // OWNER, 2026-08-26: muting makes content ABSENT, never present-with-a-label.
   // The old rendering left a row reading "[muted — matches your muted words]",
   // which defeats the mute twice: the row still costs the reader a line of
@@ -413,10 +430,7 @@ export function shapeLensPost(post, src, posture = EMPTY_POSTURE) {
   // a muted account is client-side rendering guidance — "do not show me this" —
   // and the only rendering that honours it is nothing at all. `hidden` is what
   // the boards filter on, which is how blocked authors already disappear.
-  if (maskedByViewer(post) || posture.mutedDids.has(post.author?.did) || posture.hiddenUris?.has(post.uri)) {
-    return { ...base, title: '', body: '', url: '', author: null, authorId: null, maskedRemoved: true, hidden: true };
-  }
-  if (posture.mutedWords.some((w) => mutedWordHits(w, post))) {
+  if (isMasked(post, posture)) {
     return { ...base, title: '', body: '', url: '', author: null, authorId: null, maskedRemoved: true, hidden: true };
   }
   // blocks -> mutes -> RING -> display (owner, 2026-09-03). Last, so that
@@ -436,7 +450,8 @@ export function shapeLensPost(post, src, posture = EMPTY_POSTURE) {
   // 3i: media embeds surface as post.media (card mode renders them; compact
   // and text-only surfaces skip them). recordWithMedia splits into both.
   const emb = post.embed;
-  const quoted = quotedIn(emb);
+  const disp = labelDisposition(post, posture);
+  const quoted = quotedIn(emb, posture);
   const media = mediaOf(emb);
   // an image/video-only post titles from its alt text, never renders blank.
   // When even the alt is missing the title is a PLACEHOLDER — a name for
@@ -746,28 +761,47 @@ export function absentStops(authors, membersByStop) {
 // bare post whose RECORD carries reply refs (search-style wrapping hands us
 // {post} only) still classifies, linking by uri alone.
 export function feedItemMeta(item) {
+  const replyTo = answered(item);
   if ((item.reason?.$type || '').endsWith('#reasonRepost')) {
-    return { itemKind: 'repost', repostBy: item.reason.by?.handle || null };
+    return { itemKind: 'repost', repostBy: item.reason.by?.handle || null, ...(replyTo ? { replyTo } : {}) };
   }
+  return replyTo ? { itemKind: 'reply', replyTo } : { itemKind: 'post' };
+}
+function answered(item) {
   const parent = item.reply?.parent;
   if (parent?.uri) {
     const full = !!parent.record; // postView; notFound/blocked carry no record
-    return { itemKind: 'reply', replyTo: { uri: parent.uri,
+    return { uri: parent.uri,
       author: full ? (parent.author?.handle || null) : null,
-      excerpt: full ? (parent.record.text || '').slice(0, 200) : '' } };
+      excerpt: full ? (parent.record.text || '').slice(0, 200) : '' };
   }
   const recParent = item.post?.record?.reply?.parent;
-  if (recParent?.uri) {
-    return { itemKind: 'reply', replyTo: { uri: recParent.uri, author: null, excerpt: '' } };
-  }
-  return { itemKind: 'post' };
+  return recParent?.uri ? { uri: recParent.uri, author: null, excerpt: '' } : null;
+}
+
+// What a post is ABOUT, as a post of its own (plan 2026-12-23): the top of the thread it
+// answers, or the post it quotes. Both arrive with the feed. The reader's blocks, mutes,
+// labels and ring judge it like any post, and one they hide is no topic. A quoted copy
+// does not say what the reader did to it, and `stateKnown: false` says so.
+function originalOf(item, src, posture) {
+  const root = item.reply?.root;
+  const quoted = quotedRecord(item.post?.embed);
+  const view = root?.record ? root : isQuotedPost(quoted) && quoted.value ? asPostView(quoted) : null;
+  if (!view || withheldBy(view, posture)) return null;
+  const post = shapeLensPost(view, src, posture);
+  if (post.hidden) return null;
+  return view === root ? post : { ...post, stateKnown: false };
 }
 
 // One bsky feed page -> our feed result shape.
 export function shapeLensFeed(feedResponse, src, { sort = 'lens', timeframe = 'all' } = {}, posture = EMPTY_POSTURE) {
   const posts = (feedResponse.feed || [])
     .filter((item) => !posture.blockedDids.has(item.post?.author?.did)) // blocked: never renders
-    .map((item) => ({ ...shapeLensPost(item.post, src, posture), ...feedItemMeta(item) }))
+    .map((item) => {
+      const post = { ...shapeLensPost(item.post, src, posture), ...feedItemMeta(item) };
+      const original = post.hidden ? null : originalOf(item, src, posture);
+      return original ? { ...post, original } : post;
+    })
     .filter((p) => !p.hidden); // label-hidden: dropped from lists
   return {
     scope: `lens:${src.feedSlug}`, sort, timeframe,
@@ -914,6 +948,7 @@ export function countRecent(rows, nowMs) {
 export const LIKE_PAGE = 100;
 const WINDOW_MS = { d7: 7 * 86400_000, d30: 30 * 86400_000 };
 
+const STATE_WAIT_MS = 1500;
 const withTimeout = (promise, ms) => Promise.race([promise,
   new Promise((_, rej) => setTimeout(() => rej(new Error(`timed out after ${ms}ms`)), ms))]);
 
@@ -1409,6 +1444,30 @@ export function createLens({ session = null, transport = fetch, hiddenUris = new
     return res.json();
   }
 
+  // A quoted original does not say whether the reader liked, reposted or saved it: ask for
+  // all of a page's at once. A page is worth more than that answer, so it is not waited for
+  // past STATE_WAIT_MS, and a post still without it reads its own before a write.
+  async function withReaderState(pages) {
+    const posts = pages.flat();
+    const held = new Set(posts.map((p) => p.id));
+    const uris = [...new Set(posts.filter((p) => p.original?.stateKnown === false && !held.has(p.original.id)).map((p) => p.original.id))];
+    if (!session || !uris.length) return pages;
+    const batches = Array.from({ length: Math.ceil(uris.length / 25) }, (_, i) => uris.slice(i * 25, (i + 1) * 25));
+    try {
+      const answers = await withTimeout(Promise.all(batches.map((b) => get('app.bsky.feed.getPosts', { uris: b }))), STATE_WAIT_MS);
+      const known = new Map(answers.flatMap((a) => a.posts || []).map((v) => [v.uri, { ...stateOf(v), stateKnown: true }]));
+      return pages.map((page) => page.map((p) => (known.has(p.original?.id) ? { ...p, original: { ...p.original, ...known.get(p.original.id) } } : p)));
+    } catch (e) {
+      console.warn('forage: could not read what you did to the quoted posts', e);
+      return pages;
+    }
+  }
+  const shapePage = async (data, src) => {
+    const shaped = shapeLensFeed(data, src, {}, posture);
+    const [posts] = await withReaderState([shaped.posts]);
+    return { ...shaped, posts };
+  };
+
   // One RAW page from a source, in feed-page shape ({ feed: [envelope], cursor })
   // whatever the kind — a hashtag's searchPosts answer is wrapped to match.
   // Raw, so a caller can shape it under a src of its own: feed() shapes under
@@ -1491,7 +1550,7 @@ export function createLens({ session = null, transport = fetch, hiddenUris = new
       const data = await fetchSource(source, { cursor, limit: 30 });
       const src = srcCtx(source, title);
       if (slug) { src.feedSlug = slug; src.feedId = `lens:${slug}`; } // 3i: display slug override
-      return { ...shapeLensFeed(data, src, {}, posture), ...src };
+      return { ...await shapePage(data, src), ...src };
     },
 
     // A MIX (plan 2026-09-08, § C): one request per enabled row, in parallel,
@@ -1533,6 +1592,8 @@ export function createLens({ session = null, transport = fetch, hiddenUris = new
           return { id: row.id, title: row.title, weight: row.weight, ok: false, error: e.message, posts: [] };
         }
       }));
+      const read = await withReaderState(sources.map((s) => s.posts));
+      sources.forEach((s, i) => { s.posts = read[i]; });
       const heaviest = new Map();
       for (const s of sources) for (const p of s.posts) heaviest.set(p.id, Math.max(heaviest.get(p.id) || 0, s.weight));
       // Stamped ON THE SOURCES, not only on the dealt list: the board keeps the
@@ -1871,6 +1932,13 @@ export function createLens({ session = null, transport = fetch, hiddenUris = new
       await post('com.atproto.repo.deleteRecord', {
         repo: session?.did, collection: REPOST_COLLECTION, rkey,
       }, 'unrepost');
+    },
+
+    // What the reader did to one post, read before a write to a copy that does not say.
+    async readerState(uri) {
+      const { posts } = await get('app.bsky.feed.getPosts', { uris: [uri] });
+      if (!posts?.length) throw new Error('lens: that post is no longer there');
+      return { ...stateOf(posts[0]), stateKnown: true };
     },
 
     // boost: create MY like of the post (D1-pinned shape). Returns the like's
@@ -2221,7 +2289,7 @@ export function createLens({ session = null, transport = fetch, hiddenUris = new
         // wholeCorpus: this ordering came from the server over EVERYTHING that
         // matched, so the board must not print the "sorted within the loaded
         // posts" caveat — it would be a lie here.
-        return { ...shapeLensFeed(data, src, {}, posture), ...src, wholeCorpus: true };
+        return { ...await shapePage(data, src), ...src, wholeCorpus: true };
       }
       throw new Error(`lens: unknown stream kind: ${kind} (known: feed, hashtag)`);
     },

@@ -2463,6 +2463,7 @@ const QUOTE_GONE_WORDS = {
   notFound: 'the quoted post has been deleted',
   blocked: 'the quoted post is from someone you have blocked, or who has blocked you',
   detached: 'its author detached the quoted post from this quote',
+  hidden: 'the quoted post is hidden by your settings',
 };
 function quotedContext(quoted) {
   if (quoted.unavailable) {
