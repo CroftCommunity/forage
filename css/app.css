@@ -1416,7 +1416,8 @@ dialog.authsheet::backdrop, dialog.sheet::backdrop { background: var(--scrim); }
 .topic-more { display: flex; align-items: center; min-height: 44px; width: 100%; padding: 0 var(--s3); border: 0; background: none;
   color: var(--link, var(--brand)); font: inherit; font-size: var(--t-sm); text-align: left; cursor: pointer; }
 @media (max-width: 800px) {
-  .card.topics { background: transparent; border: 0; border-radius: 0; padding: 0; margin-inline: 0; }
+  .main .card.topics { background: transparent; border: 0; border-radius: 0; padding: 0; margin-inline: 0; }
+  .topic > .postrow .rowbody > .stage { margin-inline: calc(-1 * var(--s3)); width: auto; border-radius: 0; border-left: 0; border-right: 0; }
   .topic { padding: var(--s3) var(--s3) 0; border-bottom: 0; }
   .topic + .topic { border-top: 3px solid color-mix(in srgb, var(--brand) 45%, var(--border)); }
   .topic > .postrow { padding: 0; }
