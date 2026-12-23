@@ -49,6 +49,14 @@ export async function run() {
     await page.waitForSelector('.comment');
     await until(page, 'nav_board__to__thread');
 
+    // Back from a board to a thread is a screen and not a move
+    await page.locator('.wordmark').first().click();
+    await until(page, 'page_board', 2);
+    await page.goBack();
+    await until(page, 'page_thread', 2);
+    assert.equal((await counted(page)).nav_board__to__thread, 1);
+    await page.waitForSelector('.head-actions');
+
     // a like, a save, a reply
     await page.locator('.head-actions button[aria-label="Like"]').click();
     await until(page, 'feature_liked');
@@ -62,9 +70,9 @@ export async function run() {
     await until(page, 'feature_replied');
 
     let all = await counted(page);
-    assert.equal(all.page_board, 1, 'a board, once, whatever it redrew');
+    assert.equal(all.page_board, 2, 'a board, once a visit, whatever it redrew');
     assert.deepEqual([all.feature_liked, all.feature_saved, all.feature_replied, all.feature_followed], [1, 1, 1, undefined]);
-    assert.equal(Object.values(only(all, 'time_board')).reduce((a, b) => a + b, 0), 1, `one board timing: ${JSON.stringify(only(all, 'time_'))}`);
+    assert.equal(Object.values(only(all, 'time_board')).reduce((a, b) => a + b, 0), 2, `one timing a visit: ${JSON.stringify(only(all, 'time_'))}`);
     assert.ok(Object.keys(only(all, 'time_thread')).length >= 1, 'and the thread was timed');
 
     // a person, a follow; then a reload keeps counting right, and the link after it
@@ -103,7 +111,8 @@ export async function run() {
     await page.locator('.navburger').click();
     await page.locator('nav.nav a[href="/usage"]').click();
     await page.waitForSelector('[data-usage] .tally-panel');
-    await page.waitForFunction(() => document.querySelector('[data-usage]').textContent.includes('page_usage'));
+    await page.waitForFunction(() => /"page_usage": 1|page_usage\s+logged 1/.test(document.querySelector('[data-usage]').innerText)); // counted after it was drawn
+    assert.equal(await page.locator('nav.nav [aria-current="page"]').getAttribute('href'), '/usage');
     const words = await page.locator('[data-usage]').innerText();
     for (const name of ['feature_liked', 'feature_saved', 'feature_replied', 'feature_followed']) assert.match(words, new RegExp(name), name);
     assert.match(words, /logged/i);
@@ -118,6 +127,8 @@ export async function run() {
 
     // it fits, in every skin
     await page.setViewportSize({ width: 320, height: 700 });
+    const inset = await page.evaluate(() => Math.min(...[...document.querySelectorAll('[data-usage] h1, [data-usage] p')].map((e) => e.getBoundingClientRect().left)));
+    assert.ok(inset >= 8, `the words keep off the screen's edge (${inset}px)`);
     for (const skin of Object.keys(SKINS)) {
       await page.evaluate(async (id) => { const m = await import('/js/skins.js'); m.setSkin(id); }, skin);
       await page.waitForFunction((id) => { const l = document.getElementById('skin-sheet'); return id === 'default' || (l?.sheet && l.href.endsWith(`/${id}.css`)); }, skin);
@@ -134,6 +145,30 @@ export async function run() {
     assert.match(await page.locator('[data-usage]').innerText(), /Sharing is off because you turned it off/);
     assert.deepEqual(await s.shimMisses(), []);
   } finally { await s.close(); }
+
+  // a guest: `/` is Trending once it is known that nobody is signed in, and a board is timed
+  const guest = await scenario('first-visit', { mode: 'bluesky', responses: RESPONSES });
+  try {
+    const { page } = guest;
+    await page.goto(`${guest.origin}/`);
+    await until(page, 'page_trending');
+    await page.goto(`${guest.origin}/f/whats-hot`);
+    await page.waitForSelector('.postrow');
+    await until(page, 'page_board');
+    const all = await counted(page);
+    assert.equal(Object.values(only(all, 'time_board')).reduce((a, b) => a + b, 0), 1, JSON.stringify(all));
+  } finally { await guest.close(); }
+
+  // a reader coming back to `/` is moved to their own board, and never looks like a Trending visit
+  const back = await scenario('first-visit', { mode: 'bluesky', responses: { ...WRITES, ...RESPONSES },
+    initScripts: [FAKE_SIGNED_IN, "try { localStorage.setItem('forage.lastboard', 'whats-hot'); } catch {}"] });
+  try {
+    const { page } = back;
+    await page.goto(`${back.origin}/`);
+    await page.waitForSelector('.postrow');
+    await until(page, 'page_board');
+    assert.deepEqual(only(await counted(page), 'page_'), { page_board: 1 });
+  } finally { await back.close(); }
 
   const box = await scenario('seeded');
   try {
