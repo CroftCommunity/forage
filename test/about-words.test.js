@@ -18,7 +18,7 @@ const about = () => {
 
 test('it no longer says that Forage has no backend, no login, or sends nothing', () => {
   const said = words(about());
-  assert.match(said, /dev bar/); // the page was read
+  assert.match(said, /In the Memory sandbox, .* the dashed strip across the top is the dev bar/, 'the Bluesky view has no strip');
   assert.doesNotMatch(said, /nothing is sent anywhere|no backend|There is no login|Forage has no login|runs entirely in your browser/i);
 });
 
