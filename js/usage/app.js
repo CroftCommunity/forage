@@ -65,7 +65,7 @@ export function createUsage({ win, endpoint, inBluesky, log = consoleLog, write,
 
   const listeners = new Set();
   const changed = () => { for (const fn of listeners) fn(); };
-  const send = (ask) => { if (inBluesky()) void ask().then(changed); };
+  const send = (ask) => void ask().then(changed);
 
   let begun = false;
   const begin = () => {

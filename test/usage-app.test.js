@@ -112,7 +112,9 @@ test('choosing the sandbox in another tab stops an open Bluesky page: no count, 
   assert.equal(r.state.posted.length, 1);
   r.usage.action('liked');
   r.state.bluesky = false; r.state.time += 6 * 60_000;
+  const kept = JSON.stringify([...r.local.data]);
   r.setVisible('hidden'); r.setVisible('visible'); r.usage.screen('board', LINK, 0); await r.settle();
+  assert.equal(JSON.stringify([...r.local.data]), kept, 'nothing is even written');
   assert.equal(r.state.posted.length, 1);
   assert.equal(r.counted().page_board, 1);
   r.state.bluesky = true; r.setVisible('visible'); await r.settle();
