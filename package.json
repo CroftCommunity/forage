@@ -22,7 +22,7 @@
     "@axe-core/playwright": "^4.13.0",
     "@playwright/test": "^1.61.1",
     "@stryker-mutator/core": "^10.0.0",
-    "croft-pwa": "github:CroftCommunity/croft-pwa#6005f12c7c22f7807d54f587ef8960da1825638c"
+    "croft-pwa": "github:CroftCommunity/croft-pwa#38c96da491679ecc7063e11076fc5e325055b70c"
   },
   "overrides": {
     "qs": ">=6.15.2"

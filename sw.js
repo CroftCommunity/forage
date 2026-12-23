@@ -7,7 +7,7 @@
 // Bump CACHE whenever you want to force a clean re-cache on the very next load
 // (asset URLs are hashless, so the name is the version).
 
-const CACHE = 'forage-v93';
+const CACHE = 'forage-v94';
 const SHELL = [
   // pds-walker (vendored ESM tree; plan 2026-09-08-plan-beta-pds-walker) — the rings-from-the-
   // data-servers beta; every runtime file listed, per test/shell.test.js.
@@ -22,6 +22,24 @@ const SHELL = [
   '/vendor/pds-walker/pds-walker/transport/pds.js',
   '/vendor/pds-walker/pds-walker/transport/resolve.js',
   '/vendor/pds-walker/pds-walker/walker.js',
+  // The usage-count library, vendored in the same tree (croft-pwa/tally). Nothing loads it yet.
+  '/vendor/pds-walker/tally/agent.js',
+  '/vendor/pds-walker/tally/browser.js',
+  '/vendor/pds-walker/tally/contract.js',
+  '/vendor/pds-walker/tally/destination.js',
+  '/vendor/pds-walker/tally/endpoint.js',
+  '/vendor/pds-walker/tally/index.js',
+  '/vendor/pds-walker/tally/judge.js',
+  '/vendor/pds-walker/tally/keys.js',
+  '/vendor/pds-walker/tally/kinds.js',
+  '/vendor/pds-walker/tally/ledger.js',
+  '/vendor/pds-walker/tally/panel.js',
+  '/vendor/pds-walker/tally/place-table.js',
+  '/vendor/pds-walker/tally/place.js',
+  '/vendor/pds-walker/tally/sharing.js',
+  '/vendor/pds-walker/tally/tally.js',
+  '/vendor/pds-walker/tally/transport.js',
+  '/vendor/pds-walker/tally/words.js',
   '/', '/404.html',
   // feed-index Phase 2: the CODE of the index ships with the shell. The index
   // FILE (data/feed-index.json, ~900 KB raw) deliberately does not: adding it
