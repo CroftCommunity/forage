@@ -18,7 +18,7 @@
 //   8. at a people-scope (Follows) the reel is the scope's people: one ask per
 //      member with the mode's filter, a wave at a time, the count line naming
 //      the source; reaching the last frame asks for the next wave
-//   9. gram shows the alt text a person wrote as the caption
+//   9. a picture with alt text says so with its ALT badge
 //  11. Phase 6: with the Beta switch on, a people-scope reel reads its members' clips
 //      from their DATA SERVERS (listRecords, raw records, URLs derived from blob cids),
 //      never the AppView's author feed; counts and labels are hydrated from the AppView
@@ -132,9 +132,10 @@ export async function run() {
   assert.deepEqual(gramShape, [{ stage: 1, carousel: false }, { stage: 1, carousel: true }], 'a single picture is a stage; four fold into the carousel, as on a row');
   assert.equal(await g.page.locator('.reel').getAttribute('data-reel-frames'), '2');
   assert.equal(await g.page.locator('#main').getByText(/loaded posts/).count(), 0);
-  // 9: the alt a person wrote is the caption in gram, whatever the alt-text setting (D10)
-  assert.equal(await g.page.evaluate(() => localStorage.getItem('forage.alttext')), null, 'the alt-text setting is at its default (hidden on rows)');
-  assert.ok(await g.page.locator('.reel-item .reel-stage .stages').count() >= 1, 'a gram frame carries the alt caption under the picture');
+  // 9: the picture is the whole frame; the words about it are behind its ALT badge
+  // (e2e/board-actions.workflow.mjs holds that it fills the frame)
+  assert.equal(await g.page.locator('.reel-item .stage-alt').first().textContent(), 'ALT');
+  assert.equal(await g.page.locator('.reel-item .alt-caption').count(), 0);
   await g.close();
 
   // ---- 6. a board with no clips is an honest empty reel ---------------------
