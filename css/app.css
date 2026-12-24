@@ -522,31 +522,38 @@ dialog.menu::backdrop { background: transparent; }
    is what gives arrow-key navigation and the group announcement for free, and
    what puts a real tap target under each stop without a button fighting its own
    line-height. Same chip family as .pillsel beside it. */
-/* The thread's own pill sits in one of these. The site-wide pill lives in the
-   left nav (.navring) — it used to have a bar under the masthead too, and that
-   put two identical pills one above the other on a thread. */
+/* A thread's own pill sits in one of these; a board's does too, plainer. */
 .ringbar { display: flex; justify-content: center; padding: var(--s2) var(--s4);
   border-bottom: 1px solid var(--border); background: var(--card); }
-/* In the 200px nav column the pill is full width and the segments share it
-   evenly, so the three stops read as one control rather than three chips that
-   happen to be adjacent. */
-.navring { padding: 2px var(--s3) 6px; }
+/* On a board the bar stands centred above the board's name and the segments share its width, so the
+   stops read as one control rather than chips that happen to be adjacent. The line under
+   the toolbar says what it did. */
+.ringbar.on-board { padding: 0; border: 0; background: none; margin: 0 0 var(--s3); }
+.ringbar.on-board .ringpill { max-width: 560px; }
+.ringbar.on-board:empty { display: none; }
+.ringline { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: 44px; font-size: var(--t-sm); color: var(--muted); }
+.ringline:empty { display: none; }
+.ringline button { flex: none; min-height: 44px; }
+@media (max-width: 800px) { /* boards run edge to edge here, and the line is the top of the board */
+  .ringbar.on-board { margin-inline: var(--s3); }
+  .ringline { padding: 0 var(--s3); background: var(--card); border-bottom: 1px solid var(--border); }
+}
 .ringpill-block { display: flex; width: 100%; }
-.ringpill-block .ringseg { flex: 1 1 0; justify-content: center; padding: 5px 4px; min-height: 36px; }
+.ringpill-block .ringseg { flex: 1 1 0; justify-content: center; padding: 5px 4px; }
 .ringpill { display: inline-flex; align-items: stretch; border: 1px solid var(--border);
   border-radius: var(--radius-chip); background: var(--card); overflow: hidden; }
 .ringpill-in { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
   overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
 .ringseg { display: inline-flex; align-items: center; gap: 5px; cursor: pointer;
   padding: 5px 11px; min-height: 32px; font-size: var(--t-xs); font-weight: 600;
-  color: var(--muted); white-space: nowrap; border-left: 1px solid var(--border); }
+  color: var(--text); white-space: nowrap; border-left: 1px solid var(--border); }
 .ringseg:first-of-type { border-left: 0; }
-.ringseg:hover { background: var(--card-2); color: var(--text); }
+.ringseg:hover { background: var(--card-2); }
 /* Signed out: reachable-looking enough to read as part of one control, plainly
    not pressable. The tooltip carries the reason (js/ring-scope.js). */
 .ringpill-in:disabled + .ringseg { opacity: .45; cursor: not-allowed; }
-.ringpill-in:disabled + .ringseg:hover { background: none; color: var(--muted); }
-.ringpill-in:checked + .ringseg { background: var(--clay-600); color: #fff; }
+.ringpill-in:disabled + .ringseg:hover { background: none; }
+.ringpill-in:checked + .ringseg { background: var(--brand-fill); color: var(--on-brand); }
 /* The focus ring rides the LABEL, because the input it belongs to is the one
    thing on this control nobody can see. */
 .ringpill-in:focus-visible + .ringseg { outline: 2px solid var(--link); outline-offset: -2px; }
@@ -556,9 +563,7 @@ dialog.menu::backdrop { background: transparent; }
    short one and why the icon carries the segment when it has to. */
 @media (max-width: 480px) {
   .ringseg { min-height: 44px; padding: 5px 9px; }
-  /* The nav is a drawer at this width, so its pill has the full sheet to sit
-     in and takes the touch floor like everything else in there. */
-  .ringpill-block .ringseg { min-height: 44px; }
+  .ringpill-block .ringseg { min-height: 44px; min-width: 44px; }
 }
 
 /* ---- a mix's rows (/mixes/:slug) ----------------------------------------
@@ -1248,7 +1253,6 @@ dialog.authsheet::backdrop, dialog.sheet::backdrop { background: var(--scrim); }
   font-weight: 600; box-shadow: inset 3px 0 0 var(--brand-ink); }
 .navitem .ico { width: 17px; text-align: center; opacity: .8; flex: none; }
 .navrule { border: 0; border-top: 1px solid var(--border); margin: 9px 0; }
-.navnote { padding: 6px var(--s3) 10px; font-size: 11px; color: var(--muted); }
 .navburger { display: none; }
 .navscrim { display: none; }
 
