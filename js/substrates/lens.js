@@ -1408,7 +1408,7 @@ export function createLens({ session = null, transport = fetch, hiddenUris = new
   // Who the reader followed (true) or left (false) since the list was read. The network can
   // take a while to list a new follow, so the ring does not ask it again.
   const moves = new Map();
-  const withMoves = (follows) => [...follows.filter((did) => moves.get(did) !== false), ...[...moves].filter(([did, on]) => on && !follows.includes(did)).map(([did]) => did)];
+  const withMoves = (follows) => [...new Set([...follows, ...moves.keys()])].filter((did) => moves.get(did) !== false);
 
   async function post(path, body, verb) {
     if (!session) throw new Error(`lens: ${verb} needs a session — sign in first`);

@@ -170,8 +170,8 @@ test('a shaped page keeps posts from outside the ring, and blocks and mutes stil
 });
 
 const by = (did, extra = {}) => ({ $type: 'app.bsky.feed.defs#reasonRepost', by: { did, handle: `${did.split(':').pop()}.test`, ...extra }, indexedAt: '2026-09-03T10:00:00Z' });
-const ringedLens = async (feed, { follows = [IN], followers = [], mutes = [], scope = 'fol' } = {}) => {
-  const { session } = postSession({ ...MOD, 'app.bsky.graph.getMutes': { mutes: mutes.map((did) => ({ did })) }, 'app.bsky.feed.getTimeline': { feed } },
+const ringedLens = async (feed, { follows = [IN], followers = [], mutes = [], blocks = [], scope = 'fol' } = {}) => {
+  const { session } = postSession({ ...MOD, 'app.bsky.graph.getMutes': { mutes: mutes.map((did) => ({ did })) }, 'app.bsky.graph.getBlocks': { blocks: blocks.map((did) => ({ did })) }, 'app.bsky.feed.getTimeline': { feed } },
     { [`getFollows:${ME}`]: [follows], [`getFollowers:${ME}`]: [followers] });
   const lens = createLens({ session });
   await lens.loadPosture();
@@ -191,7 +191,8 @@ test('at Mutuals the person who shared has to be a mutual', async () => {
   assert.deepEqual((await ringedLens(feed, { follows: [IN, IN2], followers: [IN2], scope: 'mut' })).kept, ['did:plc:dee']);
 });
 
-test('a muted follow sharing a post does not bring it in', async () => {
+test('a muted or blocked follow sharing a post does not bring it in', async () => {
+  assert.deepEqual((await ringedLens([{ post: mkPost('did:plc:bob'), reason: by(IN) }], { blocks: [IN] })).kept, []);
   assert.deepEqual((await ringedLens([{ post: mkPost('did:plc:bob'), reason: by(IN) }], { mutes: [IN] })).kept, []);
   assert.deepEqual((await ringedLens([{ post: mkPost('did:plc:bob'), reason: by(IN, { viewer: { muted: true } }) }])).kept, [], 'nor one muted through a list');
 });
@@ -321,6 +322,8 @@ test('a post that opens this way shows its replies by the reader\'s own setting,
   assert.deepEqual(shapeLensThread(root(), SRC, { posture: openRing([IN2], false) }).comments.map((c) => c.body), ['a friend answers']);
   const muted = withRing({ ...EMPTY_POSTURE, mutedDids: new Set([IN2]) }, { members: [IN2], opensThreads: true });
   assert.equal(shapeLensThread(root(), SRC, { posture: muted }).post.hiddenReason, 'scope');
+  const blocked = withRing({ ...EMPTY_POSTURE, blockedDids: new Set([IN2]) }, { members: [IN2], opensThreads: true });
+  assert.equal(shapeLensThread(root(), SRC, { posture: blocked }).post.hiddenReason, 'scope');
 });
 
 test('a post the reader blocked, muted or hid does not open for being shared', () => {
@@ -538,6 +541,42 @@ test('a shared post opens from the board that showed it, and at Mutuals only a m
   assert.equal((await lens.thread(uri, SRC)).post.hidden, undefined);
   assert.equal((await lens.topReplies(uri)).length, 1, 'and its replies open under the topic');
   assert.equal((await lens.thread(uri, SRC, { ringOverride: 'mut' })).post.hiddenReason, 'scope', 'a follow who is not a mutual opens nothing at Mutuals');
+});
+
+test('a stranger\'s reply a friend shared opens the thread it stands in', async () => {
+  const top = `at://${OUT}/app.bsky.feed.post/root`;
+  const kid = { ...THREAD(OUT, IN2).thread.replies[0].post, record: { text: 'the reply', createdAt: '2026-09-03T11:00:00Z', reply: { root: { uri: top }, parent: { uri: top } } } };
+  const { session } = postSession({ ...MOD, 'app.bsky.feed.getQuotes': { posts: [] }, 'app.bsky.feed.getTimeline': { feed: [{ post: kid, reason: by(IN) }] } }, { [`getFollows:${ME}`]: [[IN]] });
+  const answer = session.fetchHandler;
+  session.fetchHandler = async (path, init) => (path.includes('getPostThread')
+    ? { ok: true, status: 200, json: async () => (path.includes(encodeURIComponent(kid.uri)) ? { thread: { post: kid, replies: [] } } : THREAD(OUT, IN2)) } : answer(path, init));
+  const lens = createLens({ session });
+  await lens.applyScope('fol', { opensThreads: true });
+  await lens.feed({ kind: 'timeline' });
+  const t = await lens.thread(kid.uri, SRC);
+  assert.equal(t.focus, kid.uri, 'premise: a reply opens its thread');
+  assert.equal(t.post.hidden, undefined);
+});
+
+test('the search behind the hashtag page is read whole: it is for the tags in use, not for reading', async () => {
+  const { session } = postSession({ ...MOD, 'app.bsky.feed.searchPosts': { posts: [mkPost(OUT, 'words')] } }, { [`getFollows:${ME}`]: [[IN]] });
+  const lens = createLens({ session });
+  await lens.applyScope('fol');
+  assert.deepEqual((await lens.search('words')).posts.map((p) => p.body), ['words']);
+});
+
+test('a failure for a ring the reader has left is not said of the newer one', async () => {
+  let fail;
+  const held = new Promise((r) => { fail = r; });
+  const { session } = postSession(MOD, {});
+  const answer = session.fetchHandler;
+  session.fetchHandler = async (path, init) => { if (!path.includes('getFollows')) return answer(path, init); await held; return { ok: false, status: 502, json: async () => ({ error: 'UpstreamFailure' }) }; };
+  const lens = createLens({ session });
+  const slow = assert.rejects(lens.applyScope('fol'));
+  await lens.applyScope('world');
+  fail();
+  await slow;
+  assert.deepEqual(lens.ringState(), { asked: 'world', applied: 'world', error: null });
 });
 
 test('without an override, a thread obeys the site-wide scope', async () => {

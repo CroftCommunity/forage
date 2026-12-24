@@ -265,3 +265,20 @@ test('following a whole pack changes the ring, and so does leaving it', async ()
   await lens.unfollowAll([made.get('did:plc:p')], { dids: ['did:plc:p'] });
   assert.deepEqual([inIt('did:plc:p'), inIt('did:plc:q')], [false, true]);
 });
+
+test('leaving somebody the list had takes them out, and only the ones really left', async () => {
+  const them = Array.from({ length: 201 }, (_, i) => `did:plc:x${i}`);
+  const { session } = graphSession({ [`getFollows:${ME}`]: [them] });
+  const graph = session.fetchHandler;
+  let calls = 0;
+  session.fetchHandler = async (path, init) => {
+    if (!path.includes('com.atproto.repo.')) return graph(path, init);
+    calls += 1;
+    return calls === 1 ? { ok: true, status: 200, json: async () => ({ results: [] }) } : { ok: false, status: 502, json: async () => ({ error: 'UpstreamFailure' }) };
+  };
+  const lens = createLens({ session });
+  await lens.applyScope('fol');
+  await assert.rejects(lens.unfollowAll(them.map((_, i) => `at://${ME}/app.bsky.graph.follow/${i}`), { dids: them }), (e) => { assert.ok(e.done > 0 && e.done < 201, `premise: it stopped part way (${e.done})`); return true; });
+  assert.equal(lens.inRing({ id: 'at://x', authorId: them[0] }), false, 'the first chunk went');
+  assert.equal(lens.inRing({ id: 'at://x', authorId: them[200] }), true, 'the last did not');
+});

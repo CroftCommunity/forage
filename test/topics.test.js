@@ -161,6 +161,12 @@ test('an answer to a stranger who is left out hangs under what is above them', (
   assert.deepEqual(shape(ringed(posts, from('friend'))), [['top', ['friend', 0, 'top']]]);
 });
 
+test('answers by people in the ring keep standing under each other', () => {
+  const top = post('top');
+  const [topic] = ringed([top, answering('a', top), answering('b', top, 'a')], from('a', 'b'));
+  assert.deepEqual(shape([topic]), [['top', ['a', 0, 'top'], ['b', 1, 'a']]]);
+});
+
 test('two follows answering one stranger are one topic, however their answers arrived', () => {
   const root = post('root');
   const bare = (id) => post(id, { itemKind: 'reply', replyTo: { uri: 'root' } }); // a search result, or a top that is gone
