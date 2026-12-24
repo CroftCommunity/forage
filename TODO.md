@@ -358,6 +358,14 @@ Found by capturing the engine beside the drawing (`plans/mocks/post-and-thread.h
 
 ## Small
 
+- [ ] **A page in a journey stalls now and then on the harness's own server.** Seen 2026-08-26
+  (twice) and 2026-12-23 (CI run 51393598932); never repeated on purpose, in 3,752 loads on CI
+  runners and about 1,000 locally. Nothing to build until it is seen again: then read the
+  `outstanding requests` lines the runner prints. *Never asked* by the server and *no answer
+  began* means Playwright or the worker held it. *Answered from the worker but the contents never
+  finished* means the worker's cached copy stopped part way, which a reader could meet too: look at
+  `sw.js` first. *All of them arrived* 3 s later means it was slow. If it is the harness, fix it here.
+
 - [x] **Count that Chirp was chosen** — _done 2026-12-23_: `feature_chirp_view` in
   `js/usage/registry.js`, after the receiver learned it. The receiver keeps `feature_clip_view`
   until 2027-01-27, because a device may still hold counts of it (croft-stack `TODO.md`).
