@@ -15,7 +15,7 @@ const COUNT = `window.__feedCalls = []; const _f = window.fetch;
     if (s.includes('getFeed?')) window.__feedCalls.push(s); } catch {} return _f.apply(this, arguments); };`;
 
 const board = async (vp) => {
-  const s = await scenario('first-visit', { mode: 'bluesky', initScripts: [FAKE_SIGNED_IN, COUNT], responses: RESPONSES });
+  const s = await scenario('first-visit', { doors: true, mode: 'bluesky', initScripts: [FAKE_SIGNED_IN, COUNT], responses: RESPONSES });
   await s.page.setViewportSize(vp);
   await s.page.goto(`${s.origin}${BOARD_PATH}`);
   await s.page.waitForSelector('.postrow');

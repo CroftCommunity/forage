@@ -23,7 +23,7 @@ const pick = (p, type) => p.locator('[data-type-select]').selectOption(type);
 const said = async (p) => (await p.locator('[data-type-few]').count() ? p.locator('[data-type-few]').textContent() : null);
 const asks = (p, what) => p.evaluate((w) => window.__shimHits.filter((h) => h.url.includes(w)).length, what);
 const open = async (responses, path, fn, scripts = []) => {
-  const s = await scenario('first-visit', { mode: 'bluesky', initScripts: [FAKE_SIGNED_IN, ...scripts], responses });
+  const s = await scenario('first-visit', { doors: true, mode: 'bluesky', initScripts: [FAKE_SIGNED_IN, ...scripts], responses });
   try { await s.page.setViewportSize({ width: 390, height: 844 }); await s.page.goto(s.origin + path);
     await s.page.waitForSelector('.postrow', { timeout: 15000 }); await s.page.waitForTimeout(400); await fn(s.page, s); } finally { await s.close(); }
 };

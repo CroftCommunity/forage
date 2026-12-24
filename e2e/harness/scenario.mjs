@@ -112,6 +112,8 @@ export async function diagnoseLive() {
 // journey would read the real file while the guest half read the fixture.
 // A workflow's own `responses` entry for the path wins over the default.
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+const REPO = join(import.meta.dirname, '..', '..');
 const FIXTURE_INDEX = JSON.parse(readFileSync(new URL('./fixtures/feed-index.json', import.meta.url), 'utf8'));
 const FIXTURE_META = JSON.parse(readFileSync(new URL('./fixtures/feed-index-meta.json', import.meta.url), 'utf8'));
 
@@ -122,7 +124,12 @@ const FIXTURE_META = JSON.parse(readFileSync(new URL('./fixtures/feed-index-meta
 // (or an init-script repo, as own-index-pds.workflow.mjs does), which wins.
 const NO_INDEX_RECORD = { 'collection=fyi.forage.feedindex&rkey=self': { __status: 400, __body: { error: 'RecordNotFound', message: 'Could not locate record' } } };
 
-export async function scenario(state, { initScripts = [], mode, root, realIndex = false, ...shimOpts } = {}) {
+// With BUILT set, journeys run on the bundle, as it is published: `dist/`. A journey that imports one of the
+// app's own files (`import('/js/…')`) asks for `doors`: the same build with those modules reachable, because a
+// second copy of a module has a state of its own. Without `doors` such an import is a 404 there.
+const builtRoot = (doors) => (process.env.BUILT ? join(REPO, doors ? 'dist-doors' : 'dist') : undefined);
+
+export async function scenario(state, { initScripts = [], mode, doors = false, root = builtRoot(doors), realIndex = false, ...shimOpts } = {}) {
   if (!realIndex) {
     shimOpts = { ...shimOpts, responses: { ...NO_INDEX_RECORD, '/data/feed-index-meta.json': FIXTURE_META, '/data/feed-index.json': FIXTURE_INDEX, ...(shimOpts.responses || {}) } };
   } else {

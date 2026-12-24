@@ -28,7 +28,7 @@ const more = async (p, id) => { await p.locator('[data-more-state] button').clic
 const clip = FEED.feed.find((it) => it.post.uri === CLIP_URIS[0]);
 
 async function onMix(responses, scripts, fn) {
-  const s = await scenario('first-visit', { mode: 'bluesky', initScripts: [FAKE_SIGNED_IN, ...scripts], responses });
+  const s = await scenario('first-visit', { doors: true, mode: 'bluesky', initScripts: [FAKE_SIGNED_IN, ...scripts], responses });
   try {
     await s.page.setViewportSize({ width: 390, height: 844 });
     await s.page.goto(`${s.origin}/m/home`);

@@ -21,7 +21,7 @@ const KNOWN_HERE = `localStorage.setItem('forage.accounts', JSON.stringify([{ di
 const STORED_FOLLOWS = `localStorage.setItem('forage.ringscope', 'fol');`;
 
 const open = async (path, { init = [], responses = {} } = {}) => {
-  const s = await scenario('first-visit', {
+  const s = await scenario('first-visit', { doors: true,
     mode: 'bluesky', root: process.env.ROOT, initScripts: [FAKE_SIGNED_IN, ...init],
     responses: { ...MIX, 'getTimeline': BOARD, 'getFeed': BOARD, 'getFollows': FOLLOWS, ...responses } });
   await s.page.setViewportSize({ width: 1280, height: 900 });

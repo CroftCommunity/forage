@@ -1,8 +1,8 @@
 {
-  "source": "github:CroftCommunity/croft-pwa#38c96da491679ecc7063e11076fc5e325055b70c",
+  "source": "github:CroftCommunity/croft-pwa#1edb8e8f6e0a80bf882016d61d22e4a4cb3c55e6",
   "tag": "pds-walker-v0.1.0",
   "packageVersion": "0.1.0",
-  "syncedAt": "2026-12-23",
+  "syncedAt": "2026-12-24",
   "files": {
     "atproto/read.d.ts": "1fbc9cfe36ca9ba1f0ae2156bda2596d88377649597a534ddd9e02dbdaa300a0",
     "atproto/read.js": "50f59a09240de202206720094317e95b5d53b2915861ed32e5812a3e88882d7f",

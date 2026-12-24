@@ -7,7 +7,8 @@ import { readFile } from 'node:fs/promises';
 import { extname, join, normalize, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const ROOT = normalize(join(dirname(fileURLToPath(import.meta.url)), '..'));
+// the source, or the folder named: `npm run preview:built` builds and serves dist/
+const ROOT = normalize(join(dirname(fileURLToPath(import.meta.url)), '..', process.argv[2] ?? ''));
 const PORT = Number(process.env.PORT || 8737);
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript',
   '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png',

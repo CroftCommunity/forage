@@ -146,7 +146,7 @@ export async function run() {
       ],
     });
     try {
-      await boot.page.context().route((u) => u.pathname.endsWith('/js/main.js'), (r) => r.abort());
+      await boot.page.context().route((u) => /^\/(js\/main|app\/main-\w+)\.js$/.test(u.pathname), (r) => r.abort()); // the source's, or the bundle's
       await boot.page.goto(`${boot.origin}${path}`);
       await boot.page.waitForSelector('link#skin-sheet', { state: 'attached' });
 

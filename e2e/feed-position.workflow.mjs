@@ -24,7 +24,7 @@ const SECOND = { feed: RESPONSES[FEED].feed.map((it) => ({ ...it, post: { ...it.
 const PAGED = { 'cursor=p2': SECOND, ...RESPONSES, [FEED]: { ...RESPONSES[FEED], cursor: 'p2' } };
 
 const open = async (vp, responses = RESPONSES) => {
-  const s = await scenario('first-visit', { mode: 'bluesky',
+  const s = await scenario('first-visit', { doors: true, mode: 'bluesky',
     initScripts: [FAKE_SIGNED_IN, COUNT], responses });
   await s.page.setViewportSize(vp);
   await s.page.goto(`${s.origin}${BOARD_PATH}`);

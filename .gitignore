@@ -5,3 +5,6 @@ reports/
 FEATURE.md
 # screen recordings and their unpacked bundles, kept beside the checkout for reference
 debug/
+# what `npm run build` writes
+dist/
+dist-*/
