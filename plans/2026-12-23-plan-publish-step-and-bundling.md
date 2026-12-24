@@ -1,6 +1,7 @@
 # Forage gets a publish step, and ships as a bundle
 
-**Status:** READY 2026-12-23, after two independent reviews (§ Review Log). Phases 1 to 5 are built.
+**Status:** READY 2026-12-23, after two independent reviews (§ Review Log). Phases 1 to 6 are done: forage.fyi
+has served the bundle since 2026-12-24 06:28 (UTC-6). Phase 7 is left (§ Execution Log).
 
 Parent: discovery `alpha/plans/2026-12-22-plan-croft-pwa-standards-three-sites.md`, milestone S2
 (decision D1, owner: "let's do 7d for now"). Worked example: crofting_site
@@ -266,3 +267,25 @@ hashing every file to copy unchanged ones from the previous version, an optimisa
 the pin without the publish script; the import without a name; jobs that install nothing; the proof that could
 not fail; five journeys that test nothing; documents wrong from the moment of the switch; what was put off had no
 home. Not taken: making the security scan stop a publish (stated above as an exception).
+
+## Execution Log
+
+**2026-12-24, phases 5 and 6** (pull requests #118 and #119; the owner approved the switch).
+
+- **A failing check cannot publish.** On a throwaway branch allowed to publish, a journey failing on purpose left
+  `deploy` skipped and no `gh-pages` (run 51511458586). Without it the same branch published what a local build
+  makes, file by file (run 51512936491).
+- **The weekly feed index ends in a publish**: started by hand, it committed `2bd9bd3` and that commit was published.
+- **Setting the Pages source does not start a build.** The site served `main` for 7 more minutes, until
+  `gh api -X POST repos/CroftCommunity/forage/pages/builds`.
+- **Live, sharing off:** 231 files equal to `gh-pages`; a saved v102 copy went to the bundle and then to the next one;
+  no page errors and no usage request in Chromium and WebKit. One supervised visit: two reports, both 200, nothing dropped.
+- **Found on the way:** the `skins` journey refused a version name that starts with a letter, 6 builds in 16.
+
+**Not done yet:**
+
+- **A real run of `rollback.yml`.** Its rules pass in `tools/publish-gate.mjs`, and its prepare step works from a one-commit
+  clone of the real repository. The push from GitHub has not been tried, because it would change what readers get.
+- **The refusal of an older commit** is proven in `tools/publish-gate.mjs` only, not by two real merges.
+- **The owner's phone:** open Forage twice, and sign in.
+- **Phase 7**, after a few quiet days.
