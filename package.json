@@ -14,7 +14,7 @@
     "workflows:built": "node build.mjs && node build.mjs --doors && BUILT=1 node e2e/run.mjs",
     "updates": "node e2e/run.mjs update update-built",
     "build": "node build.mjs",
-    "build-gate": "node --test tools/build-gate.mjs",
+    "build-gate": "node --test tools/build-gate.mjs tools/publish-gate.mjs",
     "preview": "node scripts/preview.mjs",
     "preview:built": "node build.mjs && node scripts/preview.mjs dist",
     "import-phpbb": "node scripts/import-phpbb-style.mjs",

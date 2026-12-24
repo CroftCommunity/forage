@@ -112,6 +112,19 @@ Verifying a deploy actually took: `curl -s https://forage.fyi/sw.js | grep CACHE
 should show the version you shipped, and Settings → the version row should say
 *current* rather than *stale* after a reload.
 
+## The publish job (not served yet)
+
+Since phase 5 of `plans/2026-12-23-plan-publish-step-and-bundling.md`, a merge to `main` also builds the app and,
+only when every job of `ci.yml` has passed, writes it to the `gh-pages` branch. **forage.fyi still serves `main`**
+until the Pages source is switched, which is the owner's step.
+
+- Files a build replaces stay for 7 days. `published.json` on `gh-pages` says since when.
+- An older merge that finishes after a newer one does not publish.
+- **Going back:** `git log origin/gh-pages`, then
+  `gh workflow run rollback.yml -f to=<full sha of the version you want>`. The next merge publishes over it, so
+  fix or revert on `main` too.
+- The weekly feed index starts `ci.yml` itself: a push by a workflow starts no other workflow.
+
 ## Brand assets
 
 - In-repo, web-ready: `icons/` (favicon-32, 192/512, maskable-512 with real paper

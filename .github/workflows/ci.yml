@@ -1,8 +1,9 @@
 name: ci
 
 # Workspace CI pattern (CroftC/.claude/CI-PATTERN.md; canonical reasoning in
-# croft-pwa/docs/CI.md). Gate on every PR and every push to main. No deploy
-# job: GitHub Pages serves this repo's main branch directly, untouched here.
+# croft-pwa/docs/CI.md). Gate on every PR and every push to main; on main, and only when every job has passed,
+# publish the bundle to gh-pages. GitHub Pages still serves main itself: the switch is phase 6 of
+# plans/2026-12-23-plan-publish-step-and-bundling.md.
 on:
   push:
     branches: [main]
@@ -15,12 +16,11 @@ on:
 permissions:
   contents: read
 
-# Per-ref group: a new push to the same ref supersedes its own stale run and
-# can never cancel a run on another ref. (Rule 4 is about protecting a deploy;
-# there is no deploy job, so per-ref is sufficient.)
+# A new push to a pull request supersedes its own stale run. A run on main is never cancelled, nor does it wait
+# for another: it may be publishing (croft-pwa docs/CI.md rule 4), and `deploy` keeps the order itself.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   gate:
@@ -102,7 +102,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: bash scripts/ci-browser.sh chromium
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4
         if: matrix.site == 'bundle'
         with:
@@ -115,7 +115,7 @@ jobs:
   # bundle, between bundles, and back. WebKit too, because iPhones run it.
   updates:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -129,5 +129,44 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - run: bash scripts/ci-browser.sh ${{ matrix.engine }}
       - run: npm run updates
+
+  # Publishes the bundle the journeys ran on. `needs` is what makes a failing check stop it. The secrets and
+  # dependency scans are a workflow of their own (security.yml) and do not.
+  deploy:
+    needs: [gate, reference-gate, build, journeys, updates]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # push to the gh-pages branch
+    # Shared with rollback.yml: one writer at a time, none dropped while waiting.
+    concurrency:
+      group: gh-pages
+      cancel-in-progress: false
+      queue: max
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+        with:
+          fetch-depth: 0 # to tell whether what is published is newer
+          filter: blob:none
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020  # v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4
+        with:
+          name: bundle
+      - run: tar -xf bundle.tar dist
+      # UNTIL THE SWITCH of the Pages source (phase 6): the source files too, at the addresses forage.fyi has
+      # today, for tabs that are open across it. Without this step they stay for a week more, then go.
+      - run: |
+          cp -R js scenarios ledger dist/
+          cp -R vendor/. dist/vendor/
+          cp data/seed.js dist/data/
+      - run: node tools/prepare-publish.mjs
+        id: prepare
+      - run: bash node_modules/croft-pwa/scripts/pages-deploy.sh root dist "deploy ${{ github.sha }} to Pages"
+        if: steps.prepare.outputs.publish == 'true'

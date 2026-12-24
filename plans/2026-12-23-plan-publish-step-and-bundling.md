@@ -1,6 +1,6 @@
 # Forage gets a publish step, and ships as a bundle
 
-**Status:** READY 2026-12-23, after two independent reviews (§ Review Log). Phases 1 to 4 are built.
+**Status:** READY 2026-12-23, after two independent reviews (§ Review Log). Phases 1 to 5 are built.
 
 Parent: discovery `alpha/plans/2026-12-22-plan-croft-pwa-standards-three-sites.md`, milestone S2
 (decision D1, owner: "let's do 7d for now"). Worked example: crofting_site
@@ -215,8 +215,8 @@ one manual feed index run ends in a publish.
 **Done when:** `gh-pages` holds the build while forage.fyi still serves `main`.
 
 ### Phase 6: The switch (owner), and the words that change with it
-**Asked first**, with the list of addresses that stop working (`plans/`, `test/`, `docs/` and the like). The commit whose
-source files are kept for 7 days is set to `main` as served that moment.
+**Asked first**, with the list of addresses that stop working (`plans/`, `test/`, `docs/` and the like). Today's
+addresses are published with every build until then; removing that step from `ci.yml` starts their 7 days.
 **With it:** a link to the source on the About page, because what is served no longer is it (AGPL-3.0); `README.md` (no build step), `AGENTS.md` 11b (a merge is the release), `docs/HOSTING.md`, whose recipe for a stuck
 certificate would otherwise point Pages back at `main`.
 **Check, with sharing off:** the pages, a deep link, `sw.js`, `client-metadata.json` byte for byte, the domain and
