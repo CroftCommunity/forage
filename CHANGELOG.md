@@ -10,6 +10,8 @@ below are the landings of that month, and everything earlier is in `git log`.
 
 - 2026-12-23 **Choosing Chirp is counted**, as choosing Gram is: that it was chosen, on which day and
   nothing else. The Usage data page lists it, and sharing off means it is never sent.
+- 2026-12-24 **Gram no longer starts the wrong video while it signs you in.** With your ring on Follows, a video from
+  the board itself could load for a moment before the people you follow appeared.
 - 2026-12-24 **Forage loads as about ten files instead of a hundred.** A first visit downloads about half as
   many bytes of script. Nothing looks or works differently, and an installed copy updates by itself. A change is now
   published only after every check on it has passed. *About* links to the source code.
