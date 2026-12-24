@@ -1,0 +1,1 @@
+import{a,b,c,d,e,f,g,h,i}from"./chunk-64363NXU.js";import"./chunk-WOT6VMZA.js";export{a as OAUTH_SCOPE,b as PRODUCTION_ORIGIN,d as authModeFor,e as buildLoopbackClientId,g as createAccountRoster,h as createSessionManager,i as initSession,c as isLoopbackHostname,f as isOAuthCallback};

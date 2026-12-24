@@ -1,0 +1,1498 @@
+/* Forage app styles. Quiet everywhere; the thread rail and the brand green carry the identity. */
+
+/* Native chrome (scrollbars, form controls, caret) follows the active palette.
+   Applied here rather than in tokens.css so that a SKIN, which may only assign
+   custom properties, can drive it via --color-scheme. */
+:root { color-scheme: var(--color-scheme); }
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  /* the art slot paints OVER the ground; `none` is today's look exactly */
+  background: var(--page-art), var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--t-md);
+  line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
+}
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; color: var(--link-hover); }
+
+/* WCAG 1.4.1 (Use of Color): a link sitting inside a run of text has to be
+   distinguishable by more than colour. Forage's default is
+   `text-decoration: none`, which is right for CHROME links — nav, tabs,
+   buttons, the wordmark — where position and shape carry the affordance, and
+   where an underline would strike through every control on the page. It is
+   wrong for a link inside prose, where colour is the only cue left.
+
+   So: scoped to prose containers rather than inverting the global default.
+   The containers below are the ones a census of every link in the app found
+   holding text AROUND a link (e2e/a11y-skins.workflow.mjs enforces the result;
+   the `link-in-text-block` exclusion it used to carry is gone). Standalone
+   links — a post title, a settings row value, a heading — are their block's
+   entire content, are not "in a text block", and stay bare.
+
+   `.stack > div:not(.row)` is deliberately narrow. The first attempt was
+   `.stack > div`, which also caught the Fields sidebar: that list is
+   `div.row.spread` holding a link and a member count pushed apart, i.e.
+   NAVIGATION, and axe never flagged it. Underlining a whole nav list is the
+   noise this rule exists to avoid. The lens browse row is a bare div where a
+   descriptive span follows the link in one run of text, and that one does
+   qualify. */
+p a,
+.clamp a,
+.comment-text a,
+.notice a,
+.empty a,
+.frontier-item a,
+.stack > div:not(.row) > a { text-decoration: underline; }
+button { font-family: inherit; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 600; line-height: 1.2; }
+h1 { font-size: var(--t-xl); margin: 0 0 var(--s3); }
+h2 { font-size: var(--t-lg); margin: 0 0 var(--s2); }
+code, kbd { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.9em; }
+kbd { background: var(--green-100); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0 4px; }
+
+/* ---- Dev bar (§9) ---- */
+.devbar {
+  /* scaffolding scrolls away; only the masthead pins (board-cards Phase 1) */
+  z-index: 50;
+  background:
+    repeating-linear-gradient(45deg, transparent, transparent 6px, var(--stripe) 6px, var(--stripe) 12px),
+    var(--card);
+  border-bottom: 1px dashed var(--muted);
+  padding: var(--s2) var(--s4);
+  display: flex; flex-wrap: wrap; gap: var(--s2) var(--s3); align-items: center;
+  font-size: var(--t-xs);
+}
+.devbar .grp { display: inline-flex; gap: var(--s2); align-items: center; }
+.devbar label { color: var(--muted); }
+.devbar select, .devbar button {
+  font-size: var(--t-xs); padding: 3px 8px; border: 1px solid var(--border);
+  background: var(--card); color: var(--text); border-radius: var(--radius-sm); cursor: pointer;
+}
+.devbar button:hover { background: var(--green-100); }
+.devbar button.armed { border-color: var(--danger); color: var(--danger); font-weight: 600; }
+.devbar .sep { width: 1px; align-self: stretch; background: var(--border); }
+.devbar a.about {
+  font-size: var(--t-xs); padding: 3px 8px; border: 1px solid var(--border);
+  border-radius: var(--radius-sm); color: var(--brand-ink); background: var(--card); white-space: nowrap;
+}
+.devbar a.about:hover { background: var(--tint); text-decoration: none; border-color: var(--green-300); }
+
+/* ---- Header ---- */
+/* The masthead is PINNED (board-cards decision 9). `#masthost` is the render
+   pipeline's wrapper and it is `display: contents` on purpose: a sticky
+   element's range is its parent's box, and a wrapper exactly the masthead's
+   own height gave it a range of zero — the rule below sat dead since V1. */
+#masthost { display: contents; }
+.masthead {
+  position: sticky; top: 0; z-index: 40;
+  background: var(--band-art), var(--band-fill); color: var(--band-ink);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: var(--s4);
+  padding: var(--s2) var(--s4);
+}
+/* --band-brand, not --brand: the wordmark sits on the masthead band, so a
+   skin that fills the band must be able to move it too. Defaults to
+   var(--brand), so the default look is unchanged. */
+.wordmark { font-family: var(--font-display); font-size: var(--t-lg); color: var(--band-brand); font-weight: 700; text-shadow: var(--accent-glow); }
+.wordmark:hover { text-decoration: none; }
+.wordmark-glyph { width: 28px; height: 28px; border-radius: var(--radius-round); vertical-align: -7px; margin-right: 8px; }
+.hero-gate { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+.hero-art { height: 76px; max-width: 46%; object-fit: contain; border-radius: var(--radius-media); flex: none; }
+.hero-copy { flex: 1 1 200px; min-width: 180px; }
+.signup-art { display: block; max-width: 420px; width: 100%; border-radius: var(--radius-media); margin: 0 0 var(--s4); border: 1px solid var(--border); }
+.about-banner { display: block; width: 100%; max-width: 720px; border-radius: var(--radius-media); margin: 0 0 var(--s4); border: 1px solid var(--border); }
+.masthead .search { flex: 1; max-width: 520px; }
+.masthead .search input {
+  width: 100%; padding: 6px 12px; border: 1px solid var(--border);
+  border-radius: var(--radius-chip); background: var(--bg); color: var(--text);
+}
+.masthead nav a, .masthead .who a { color: var(--band-link); }
+.masthead .who { margin-left: auto; font-size: var(--t-sm); color: var(--muted); display: flex; gap: var(--s3); align-items: center; }
+.masthead .who .bell { position: relative; }
+.masthead .badge {
+  background: var(--clay-600); color: #fff; border-radius: var(--radius-chip);
+  font-size: 11px; padding: 0 5px; position: absolute; top: -6px; right: -8px;
+}
+.themetoggle {
+  background: none; border: 1px solid var(--border); border-radius: var(--radius-chip);
+  width: 30px; height: 30px; cursor: pointer; color: var(--text); font-size: 15px;
+  line-height: 1; display: inline-flex; align-items: center; justify-content: center;
+}
+.themetoggle:hover { background: var(--card-2); border-color: var(--muted); }
+
+/* ---- Layout: the column and the rail (board-cards decision 6) ----------
+   A 680px content column, and a 300px right rail that is OPTIONAL (on by
+   default, `data-rail` from js/rail.js) and quieter than the column. The lens
+   adds a slim 200px nav on the left (`.with-nav`). Off, the rail's track goes
+   and the column stays 680, centred — not Reddit's ratio (its rail sells);
+   ours is content and one door. Below 1100px the rail FOLDS under the column
+   regardless of the setting (O5: three tracks need the width); below 860 the
+   page is one column, and there the guest's sign-in card leads while the
+   suggestion cards follow the content. */
+.shell { max-width: 1260px; margin: 0 auto; padding: var(--s4); display: grid; gap: var(--s4);
+  grid-template-columns: minmax(0, 680px) 300px; justify-content: center; }
+.shell[data-rail="off"] { grid-template-columns: minmax(0, 680px); }
+.shell[data-rail="off"] #side { display: none; }
+.main { min-width: 0; }
+.side { display: flex; flex-direction: column; gap: var(--s4); }
+.side .card { background: var(--panel); font-size: var(--t-sm); padding: var(--s3); }
+.side .card h2 { font-size: var(--t-sm); }
+@media (max-width: 1100px) {
+  .shell { grid-template-columns: minmax(0, 680px); }
+  .shell #side { grid-column: 1 / -1; }
+}
+@media (max-width: 860px) {
+  /* the off state is restated here: its selector outranks this block's,
+     and a two-track grid at 320 overflowed (mobile-fit caught it) */
+  .shell, .shell[data-rail="off"] { grid-template-columns: 1fr; }
+  /* one column: the rail's cards follow the content. The sign-in card does
+     NOT lead here — on the home page the hero is the door and owns the fold
+     (e2e/hero holds a 55% ceiling; a card above it reached 81%), and on a
+     board the like pill and the ⋯ are the doors (decisions 1, 8). */
+  #side, .side { display: contents; }
+  .side > .card { order: 2; }
+}
+
+/* ---- Cards ---- */
+.card {
+  background: var(--card-art), var(--card); border: 1px solid var(--border);
+  border-radius: var(--radius-card); padding: var(--s4);
+  box-shadow: var(--card-shadow);
+}
+.card h2 { font-size: var(--t-md); background: var(--row-head); }
+.muted { color: var(--muted); }
+.small { font-size: var(--t-sm); }
+.xs { font-size: var(--t-xs); }
+
+/* ---- Touch floor -------------------------------------------------------
+   44x44 CSS px, WCAG 2.5.5, held as the workspace bar (croft-pwa
+   docs/MOBILE-FIRST.md, settled 2026-08-26). The fix is PADDING, not a bigger
+   glyph: labels and icons stay the size they were and the target grows around
+   them. Links inline in prose carry the criterion's own exemption and are
+   deliberately untouched — a sentence cannot be padded to 44px without
+   breaking the text flow it lives in.
+
+   SCOPED TO TOUCH WIDTHS, and that is a judgement worth stating rather than
+   hiding. It is a TOUCH floor: at 320-480px a thumb is the pointer, and the
+   gate measures exactly those widths. At desktop widths the pointer is a mouse,
+   where the criterion's own AA sibling (2.5.8) sets 24px. Applying 44 to the
+   vote arrows at every width would make the vote column 88px tall and undo the
+   compact density this app ships as a feature — a real cost paid where nobody
+   is using a thumb. e2e/mobile-fit.workflow.mjs asserts the padded box at
+   320/360/390, so what is enforced and what is implemented are the same set. */
+@media (max-width: 480px) {
+  /* .devbar is excluded for the same reason the gate excludes it: it is
+     scaffolding that would not ship, and inflating it to the touch floor costs
+     a third of a phone screen for controls no user taps. The CSS and the gate
+     have to agree about this or one of them is lying. */
+  .devbar button, .devbar select { min-height: 0; min-width: 0; }
+  button:not(.devbar *), .btn, .btn.sm, .tab,
+  select:not(.devbar *), .format-tabs .ft {
+    min-height: 44px; min-width: 44px;
+  }
+  .btn, .btn.sm, .tab { display: inline-flex; align-items: center; justify-content: center; }
+  .themetoggle { width: 44px; height: 44px; }
+  /* 4j: the masthead is a CHROME region, not prose, so the touch floor reaches
+     its links — which the gate's own comment already said and its selector did
+     not do. Measured before this rule at 320px: wordmark 107x30, Home 38x21,
+     Settings 53x21, Sign in 44x21. `white-space: nowrap` and `flex: none` are
+     load-bearing, not tidiness: without them the flex row shrinks the items to
+     satisfy min-width and the LABELS break instead — a measured pass showing
+     "Settin gs" wrapped over two lines and "Home" clipped to "H". */
+  /* The floor alone is not the goal — a COMPLIANT two-row bar is worse than
+     the one-row bar we started with, and the gate cannot tell the difference
+     (121px passes exactly as well as 61px). Tightening the gap at touch widths
+     is what actually fits the four items on one row: measured at 320px,
+     121px -> 61px, which is 17% of the fold back down to 9%. Wrap is left ON
+     as a safety valve: if a future item does not fit, a second row is a far
+     better failure than a clipped label. */
+  .masthead { gap: var(--s2); }
+  .masthead a { min-height: 44px; display: inline-flex; align-items: center;
+                white-space: nowrap; flex: none; }
+  .masthead nav a, .masthead .who a { min-width: 44px; justify-content: center; }
+  /* Icon-only, and the smallest things on the page — padding, not a bigger
+     glyph, so the arrows look the same and the thumb has somewhere to land. */
+  button.vote { min-width: 44px; min-height: 44px; }
+}
+
+/* ---- Buttons ---- */
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 14px; border-radius: var(--radius-card); cursor: pointer;
+  border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: var(--t-sm);
+}
+.btn:hover { background: var(--green-100); }
+.btn.primary { background: var(--brand-fill); border-color: var(--brand-fill); color: var(--on-brand); }
+.btn.primary:hover { background: var(--brand-fill-hover); border-color: var(--brand-fill-hover); }
+.btn.danger { color: var(--danger); border-color: var(--danger); }
+.btn.danger:hover { background: var(--danger-tint); }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn.sm { padding: 4px 10px; font-size: var(--t-xs); }
+
+/* ---- Chips / tags ---- */
+.chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  border-radius: var(--radius-chip); padding: 2px 10px; font-size: var(--t-xs);
+  border: 1px solid var(--border); background: var(--card); color: var(--muted);
+}
+.chip.joined { background: var(--tint); border-color: var(--green-300); color: var(--brand-ink); }
+.tag { border-radius: var(--radius-chip); padding: 1px 9px; font-size: var(--t-xs);
+  background: color-mix(in srgb, var(--gold-500) 18%, var(--card)); color: var(--gold-strong); border: 1px solid color-mix(in srgb, var(--gold-500) 45%, transparent); }
+.badge-steward { color: var(--gold-strong); font-weight: 600; }
+.badge-pin { color: var(--gold-strong); }
+.badge-nsfw { color: var(--danger); border-color: var(--danger); }
+.badge-spoiler { color: var(--muted); }
+.badge-locked { color: var(--muted); }
+
+/* ---- Feed / post rows ---- */
+.postrow { display: block; padding: var(--card-pad-y) var(--s2);
+  border-bottom: 1px solid var(--border); }
+.postrow:nth-child(odd) { background: var(--row-odd); }
+.postrow:nth-child(even) { background: var(--row-even); }
+.postrow:last-child { border-bottom: 0; }
+/* feed-row v10, decision 22 (owner, 2026-08-30: "we give a mouseover underline …
+   bsky and reddit both give a subtle highlight to the moused over card and that's
+   a better model"): under the pointer the ROW lights and the text stays as it is.
+   Only where a pointer exists — on a phone :hover sticks to the last tap, and a
+   row that stays lit after a tap reads as selected. The rule sits after the
+   stripes so it wins the tie on an even row. A control on a lit row still
+   shows its own hover: --card-2 is where --row-hover points on most skins, so
+   the control mixes the ink in over the lit ground instead. */
+@media (hover: hover) {
+  .postrow:hover { background: var(--row-hover); }
+  .postrow:hover .actions > :is(button, a):hover { background: color-mix(in srgb, var(--text) 10%, var(--row-hover)); }
+}
+/* the vote — one control, two layouts (plan 2026-08-29 post-and-thread, decision 1) */
+/* the row's action row (board-cards decision 2): like · replies · reposts · share */
+.actions { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; margin-top: 4px; }
+/* feed-row v1 (2026-08-30 — Bluesky's shape, the owner's phone as the measure): a
+   post row's action row is replies · reposts · like · share in four EQUAL cells, so
+   every row's controls line up down the board and the row is one line under any
+   count; the like sits where Bluesky's heart does. A grid, not the flex gap above:
+   flex put each control wherever the previous count ended, and "7315 · 270
+   comments · 1225" wrapped the share arrow under the row at 390px. The four share
+   one weight — the like loses its pill border (the guest's person glyph is still
+   the tell) — and the cells stretch, so the hit areas are equal too. */
+.postrow .actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; justify-items: start; align-items: stretch; }
+.postrow .actions > .share { margin-left: 0; grid-column: 4; }
+.postrow .actions .vote, .comment-actions .vote { border: 0; background: none; padding: 0 8px; font-weight: 400; }
+.postrow .actions .vote:hover, .postrow .actions .vote:focus-visible, .comment-actions .vote:hover, .comment-actions .vote:focus-visible { background: var(--card-2); }
+.actions .replies:hover { text-decoration: none; }
+.actions .n { font-variant-numeric: tabular-nums; }
+.postrow.compact .actions { margin-top: 0; }
+.postrow.compact .actions .cbtn { min-height: 26px; }
+.n { font-variant-numeric: tabular-nums; }
+.vote { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--border); border-radius: var(--radius-chip);
+  background: var(--card); color: var(--muted); padding: 3px 10px; font: inherit; font-size: var(--t-xs); font-weight: 600;
+  line-height: 1.2; cursor: default; }
+button.vote { cursor: pointer; }
+button.vote:hover { color: var(--text); border-color: var(--muted); }
+button.vote[aria-pressed="true"] { color: var(--boost); border-color: var(--boost); }
+/* the guest's door (board-cards decision 1): dashed says "not yet", the person
+   glyph says who is missing; the count stays as legible as the live pill's */
+.vote[data-guest] { border-style: dashed; }
+.vote .arrow { font-size: .95em; }
+/* feed-row v13 decision 27: the glyph comes from the token, so a skin can make it a heart */
+.vote .arrow::before { content: var(--like-glyph); }
+.vote .glyph { display: inline-flex; width: 1.05em; height: 1.05em; }
+.vote .glyph svg { width: 100%; height: 100%; }
+.posttitle { font-size: var(--title-size); font-weight: 600; }
+.posttitle a { color: var(--text); }
+.posttitle a:hover { text-decoration: none; } /* feed-row 22: the row lights instead */
+/* feed-row v13 (E): the row's text is faceted — its anchors are links (a tag, a url, a
+   mention), not the title link the rule above paints as text */
+.posttitle.posttext a { color: var(--link); }
+.posttitle.posttext a:hover { text-decoration: underline; }
+/* feed-row v1: a Bluesky post's TEXT is body text, not a heading — on the row at the
+   title's size and body weight; at the thread head one step up (20px), body face and
+   weight, where it was a 26px serif heading (the owner's phone, 2026-08-30). */
+.posttext { font-weight: 400; }
+/* post-text (2026-09-01): the author's LINE STRUCTURE. A Bluesky record keeps
+   its newlines and 30% of live posts use them (a 60-post sample of f/whats-hot
+   that day); every surface here collapsed them into one run, so a three-block
+   post read as one paragraph. `pre-wrap` restores them without touching the
+   DOM, which matters because the head is an <h1> — facetNodes returns phrasing
+   content, and blocks would make it invalid. `break-word` is for the other half
+   of the same post: a 43-character url token that at 390px is wider than the
+   column, and would otherwise push the row sideways. */
+.posttext { white-space: pre-wrap; overflow-wrap: break-word; }
+h1.posttext { font-family: var(--font-body); font-size: var(--t-lg); font-weight: 400; line-height: 1.35; }
+/* the head's words are a paragraph of prose now, not a headline: give them a
+   measure. 68 characters is the readable line the rest of the app already
+   assumes (the 680px content column at the body size). */
+h1.posttext { max-width: 68ch; letter-spacing: 0; }
+.postmeta { color: var(--muted); font-size: var(--t-xs); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 2px; }
+
+/* self-thread (2026-09-03): the seam between one part of a post and the next.
+   Owner: parts 1, 2, 3 are ONE POST read as one narrative — so the seam is a
+   hairline and a number, and everything else (when it landed, its link, its own
+   delete) lives in the part's ⋯ menu. It cannot be nothing: a part with no mark
+   at all is what made a reply read as the post's own words. */
+.part-seam { display: flex; align-items: center; gap: 8px; margin: 14px 0 8px; }
+.part-badge { font-size: var(--t-xs); color: var(--muted); font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+.part-rule { flex: 1 1 auto; height: 1px; background: var(--line); }
+.part-seam .kebab { flex: 0 0 auto; }
+.postmeta .domain { color: var(--link); }
+/* the byline — avatar slot · who · bare time · ⋯ (plan 2026-08-29 post-and-thread) */
+.byline { display: flex; align-items: center; gap: 8px; font-size: var(--t-xs); color: var(--muted); min-width: 0; flex-wrap: wrap; }
+.byline .who { color: var(--text); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* feed-row v13 decision 32 (owner: "bump the size up on the top left author attribution"): the
+   chosen name at the post's size on rows and the thread head — bsky.app's byline is its post's size */
+.postrow .byline .who, .head-byline .who { font-size: var(--t-md); }
+/* feed-row v2: the provider mark — text-sized, muted, right after the name; the byline's
+   own flex rules keep it on the line (`.byline > :not(.who)` is flex: none) */
+.provider-mark { display: inline-flex; width: 1em; height: 1em; color: var(--muted); opacity: .8; vertical-align: -0.1em; }
+.provider-mark svg { width: 100%; height: 100%; display: block; }
+/* feed-row v4: the head's Reply at the right end of the like's row; the reply box (the
+   /reply page's, and the quick one under a comment); the post being answered, walled
+   like a quote so it reads as context, not as the thing you are writing */
+.actions .reply-right { margin-left: auto; }
+/* the head's row keeps ONE line: the meta yields (wraps inside itself) before Reply drops */
+.actions.head-actions { flex-wrap: nowrap; }
+.head-actions .postmeta { flex: 1 1 auto; min-width: 0; }
+/* post-text v2 decision 7: the head's counts moved down onto Reply's line, so the
+   row sits under the card with a rule above it — it closes the head rather than
+   interrupting it. `.head-reply` (feed-row v11's Reply-alone row) is retired. */
+.actions.head-actions { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+.head-actions .vote { flex: none; white-space: nowrap; }
+/* feed-row v6: the head's top line — the byline with the breadcrumb pushed to the right,
+   one line like a row's; the name yields before anything else does */
+.head-byline { margin-bottom: 6px; }
+.head-byline .byline { flex-wrap: nowrap; }
+.head-byline .byline > .who { flex: 0 1 auto; min-width: 0; }
+.head-byline .byline > :not(.who) { flex: none; white-space: nowrap; }
+.head-byline .head-crumb { margin-left: auto; }
+/* the post being answered: its byline is one line like a row's (the ⋯ stays in the corner) */
+.reply-target .byline { flex-wrap: nowrap; }
+.reply-target .byline > .who { flex: 0 1 auto; min-width: 0; }
+.reply-target .byline > :not(.who) { flex: none; white-space: nowrap; }
+.reply-box textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: var(--t-md); padding: 8px; border: 1px solid var(--border);
+  border-radius: var(--radius-sm); background: var(--card); color: var(--text); resize: vertical; }
+.reply-box.quick { margin-top: 8px; padding: 8px; }
+.reply-target { border-left: 3px solid var(--brand-ink); margin-bottom: 8px; }
+.linkish { background: none; border: 0; padding: 0; color: var(--link); cursor: pointer; font: inherit; text-decoration: underline; }
+/* feed-row v6: the reply box's bottom bar — tools left (image · GIF · emoji, line icons at
+   one weight, 44px on a phone like every .cbtn), the count with its ring right */
+.reply-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.reply-tools { display: flex; align-items: center; gap: 2px; }
+.reply-bar-right { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-left: auto; }
+.iconbtn { padding: 0 6px; color: var(--link); }
+.iconbtn svg { width: 1.45em; height: 1.45em; }
+.count { display: inline-flex; align-items: center; gap: 6px; font-size: var(--t-sm); color: var(--muted); font-variant-numeric: tabular-nums; }
+.count-ring { display: inline-flex; width: 20px; height: 20px; color: var(--link); }
+.count-ring svg { width: 100%; height: 100%; }
+.count.over { color: var(--danger); } .count.over .count-ring { color: var(--danger); }
+.emoji-palette { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 2px; margin-top: 6px; padding: 6px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card); }
+.emoji-palette .emoji { min-width: 40px; min-height: 40px; font-size: 20px; background: none; border: 0; border-radius: var(--radius-sm); cursor: pointer; }
+.emoji-palette .emoji:hover, .emoji-palette .emoji:focus-visible { background: var(--card-2); }
+@media (max-width: 480px) { .emoji-palette .emoji { min-width: 44px; min-height: 44px; } }
+/* A comment's byline is ONE line (post-and-thread decision 7, mock v18 claim A): a real
+   handle is up to 30 characters, and at 390px it wrapped the time, "⟳ quoted this" and
+   the ⋯ onto second and third lines (forage.fyi, owner screenshots 2026-08-30). The name
+   is the only part that yields — it ellipsizes; everything after it keeps its width. */
+.comment > .comment-body > .byline, .postrow .byline { flex-wrap: nowrap; }
+.comment > .comment-body > .byline > .who, .postrow .byline > .who { flex: 0 1 auto; min-width: 0; }
+.comment > .comment-body > .byline > :not(.who), .postrow .byline > :not(.who) { flex: none; white-space: nowrap; }
+/* the kind label ("⟳ quoted this") yields after the name does — at 320px nine deep there
+   is no room for both (e2e/mobile-fit's deep thread), and the time and ⋯ never yield.
+   `.postrow .byline` joined 2026-08-30 (mock-captures): the board row wrapped the same way
+   under a 30-character handle, found by the shipped capture for board-cards / § A. */
+.comment > .comment-body > .byline > .kind, .postrow .byline > .kind { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.byline .who.muted { color: var(--muted); }
+.byline .dot::before { content: "\b7"; }
+.av { width: 28px; height: 28px; border-radius: var(--radius-round); flex: none; display: grid; place-items: center; overflow: hidden;
+  font-size: 11px; font-weight: 600; color: var(--on-brand); background: var(--brand-fill); }
+.av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.kebab { margin-left: auto; flex: none; width: 36px; height: 36px; border-radius: var(--radius-round); border: 0; background: none;
+  color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; display: grid; place-items: center; }
+.kebab:hover, .kebab[aria-expanded="true"] { background: var(--card-2); color: var(--text); }
+.comment .kebab { width: 32px; height: 32px; margin-top: -4px; margin-bottom: -4px; }
+/* a settings switch (the haptics toggle, decision 6): a button[role=switch] on the tap floor */
+.switch { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px 0 8px;
+  border: 1px solid var(--border); border-radius: var(--radius-chip); background: var(--card); color: var(--text);
+  font: inherit; font-size: var(--t-xs); font-weight: 600; cursor: pointer; }
+.switch::before { content: ""; width: 28px; height: 16px; border-radius: var(--radius-chip); background: var(--border); flex: none; }
+.switch[aria-checked="true"] { border-color: var(--boost); }
+.switch[aria-checked="true"]::before { background: var(--boost); }
+.switch-state { min-width: 2em; }
+.haptics-silenced { margin-left: 8px; vertical-align: middle; }
+@media (max-width: 480px) { .switch { min-height: 44px; } }
+/* the ⋯ menu (js/ui/menu.js): ONE <dialog> — a popover pinned beside the kebab
+   on a desktop, a bottom sheet on a phone. Same element, CSS moves the box. */
+dialog.menu { border: 1px solid var(--border); border-radius: var(--radius-card); padding: 4px;
+  background: var(--card); color: var(--text); box-shadow: var(--card-shadow);
+  position: fixed; width: 270px; max-width: calc(100vw - 16px); }
+dialog.menu::backdrop { background: transparent; }
+.menu .sheet-title { display: none; }
+.mi { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; text-align: left;
+  min-height: 40px; padding: 8px 12px; border: 0; background: none; color: var(--text); font-size: var(--t-sm);
+  border-radius: var(--radius-sm); cursor: pointer; }
+.mi:hover, .mi:focus-visible { background: var(--card-2); }
+.mi.danger { color: var(--danger); }
+.mi-icon { color: var(--muted); font-size: var(--t-xs); }
+.msep { height: 1px; background: var(--border); margin: 4px 4px; }
+.sheet-close { width: 36px; height: 36px; border-radius: var(--radius-round); border: 0; background: var(--card-2);
+  color: var(--text); font-size: var(--t-md); cursor: pointer; }
+@media (max-width: 480px) {
+  dialog.menu { left: 0; right: 0; bottom: 0; top: auto; margin: 0; width: 100%; max-width: 100%;
+    border: 0; border-top: 1px solid var(--border);
+    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+    padding: var(--s3) var(--s3) calc(var(--s3) + env(safe-area-inset-bottom, 0px)); }
+  dialog.menu::backdrop { background: var(--scrim); }
+  .menu .sheet-title { display: flex; align-items: center; justify-content: space-between; padding: 0 4px 8px; font-weight: 600; }
+  .mi { min-height: 44px; }
+  .sheet-close { width: 44px; height: 44px; }
+}
+/* compact rows keep the same header, drawn tighter — density.workflow.mjs holds
+   compact to >25% shorter than card, and the byline must not eat that margin */
+.postrow.compact .byline { font-size: 0.75em; gap: 6px; }
+.postrow.compact .av { width: 18px; height: 18px; font-size: 9px; }
+.postrow.compact .kebab { width: 28px; height: 28px; font-size: 16px; margin-top: -6px; margin-bottom: -6px; }
+@media (max-width: 480px) { .kebab, .comment .kebab, .postrow.compact .kebab { width: 44px; height: 44px; margin-top: -8px; margin-bottom: -8px; } }
+.clamp { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; color: var(--muted); font-size: var(--t-sm); margin-top: 4px; }
+.thumb { width: 72px; height: 54px; border-radius: var(--radius-sm); object-fit: cover; background: var(--green-100); }
+.pinned-row { background: color-mix(in srgb, var(--gold-500) 6%, transparent); }
+.removed-stub { color: var(--muted); font-style: italic; }
+/* Ring kind context (plan 2026-08-28-1): the line above a reply naming the
+   comment it answers, and a repost's byline. */
+.reply-context { color: var(--muted); margin-bottom: 2px; }
+.reply-context a { color: var(--link); }
+.repost-context { margin-bottom: 2px; }
+
+/* ---- Sort tabs ---- */
+/* the sort bar (js/ui/sortbar.js): two selects dressed as pills, on boards and threads */
+/* feed-position 5a: the bar STRETCHES to its host. It is a flex ITEM of `.row`
+   on a board, so it shrink-wrapped — 295px inside a 680px column — and its
+   `.grow` spacer measured 0, which meant nothing in it was right-aligned and
+   the density and card-size dials sat against the Sort pill with 385px of
+   empty bar to their right (measured 2026-09-01). `flex: 1` is the whole fix;
+   everywhere the bar's parent is a plain block it already filled the width. */
+.sortbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: var(--s3);
+  flex: 1; min-width: 0; }
+
+/* the refresh control (js/ui/refresh-control.js): the pill family the sort
+   selects belong to, without a select's caret — it is a button, not a choice */
+.pillbtn { appearance: none; border: 1px solid var(--border); border-radius: var(--radius-chip);
+  background: var(--card); color: var(--text); font: inherit; font-size: var(--t-xs); font-weight: 600;
+  padding: 6px 12px; min-height: 32px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.pillbtn:hover { border-color: var(--muted); }
+.refresh[data-state="news"] { border-color: var(--brand-ink); color: var(--brand-ink); }
+.refresh[data-state="busy"] { cursor: progress; opacity: .7; }
+.refresh[data-state="busy"] .refresh-glyph { animation: refresh-spin 900ms linear infinite; }
+@keyframes refresh-spin { to { transform: rotate(360deg); } }
+/* a reader who asked for less motion gets the state without the spin */
+@media (prefers-reduced-motion: reduce) { .refresh[data-state="busy"] .refresh-glyph { animation: none; } }
+.refresh-glyph { display: inline-block; line-height: 1; }
+.refresh-words { white-space: nowrap; }
+/* Right-aligned on WHATEVER ROW it lands on. `.grow` only right-aligns while
+   everything fits one line: at 390 the count state ("3 new") pushed the bar to
+   two rows, the spacer stayed up on row one, and the control came down on the
+   LEFT of row two — the opposite of what was asked for. Caught by the first
+   capture (feed-refresh v1, phone/news); the at-rest frame fits one row and
+   could never have shown it. */
+.refresh { margin-left: auto; }
+
+/* D14 (b): the count follows the reader down only while the bar is off-screen
+   and there is something to say. Centred over the column, clear of the phone's
+   home indicator, and above the board but under any dialog. */
+.newspill { position: fixed; left: 50%; transform: translateX(-50%);
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 30;
+  min-height: 44px; padding: 10px 18px; border-radius: var(--radius-round);
+  border: 1px solid var(--brand-fill); background: var(--brand-fill); color: var(--on-brand);
+  font: inherit; font-size: var(--t-sm); font-weight: 600; cursor: pointer;
+  /* a ring in the page's own ground, so the pill separates from whatever it is
+     over. Without it the brand green sat on a green video frame and all but
+     vanished — the first capture's phone/pill frame, over the fixture's clip. */
+  box-shadow: 0 0 0 2px var(--bg), 0 4px 16px rgba(0,0,0,.3); }
+
+@media (max-width: 480px) { .pillbtn { min-height: 44px; } }
+.pillsel { appearance: none; -webkit-appearance: none; border: 1px solid var(--border); border-radius: var(--radius-chip);
+  background: var(--card); color: var(--text); font: inherit; font-size: var(--t-xs); font-weight: 600;
+  padding: 6px 26px 6px 12px; min-height: 32px; cursor: pointer;
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: calc(100% - 15px) 55%, calc(100% - 10px) 55%; background-size: 5px 5px; background-repeat: no-repeat; }
+.pillsel:hover { border-color: var(--muted); }
+@media (max-width: 480px) { .pillsel { min-height: 44px; } }
+/* The ring pill — one segmented control, in the masthead and at the top of a
+   thread. Native radios, visually hidden, with the LABELS as the segments: that
+   is what gives arrow-key navigation and the group announcement for free, and
+   what puts a real tap target under each stop without a button fighting its own
+   line-height. Same chip family as .pillsel beside it. */
+/* The thread's own pill sits in one of these. The site-wide pill lives in the
+   left nav (.navring) — it used to have a bar under the masthead too, and that
+   put two identical pills one above the other on a thread. */
+.ringbar { display: flex; justify-content: center; padding: var(--s2) var(--s4);
+  border-bottom: 1px solid var(--border); background: var(--card); }
+/* In the 200px nav column the pill is full width and the segments share it
+   evenly, so the three stops read as one control rather than three chips that
+   happen to be adjacent. */
+.navring { padding: 2px var(--s3) 6px; }
+.ringpill-block { display: flex; width: 100%; }
+.ringpill-block .ringseg { flex: 1 1 0; justify-content: center; padding: 5px 4px; min-height: 36px; }
+.ringpill { display: inline-flex; align-items: stretch; border: 1px solid var(--border);
+  border-radius: var(--radius-chip); background: var(--card); overflow: hidden; }
+.ringpill-in { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
+.ringseg { display: inline-flex; align-items: center; gap: 5px; cursor: pointer;
+  padding: 5px 11px; min-height: 32px; font-size: var(--t-xs); font-weight: 600;
+  color: var(--muted); white-space: nowrap; border-left: 1px solid var(--border); }
+.ringseg:first-of-type { border-left: 0; }
+.ringseg:hover { background: var(--card-2); color: var(--text); }
+/* Signed out: reachable-looking enough to read as part of one control, plainly
+   not pressable. The tooltip carries the reason (js/ring-scope.js). */
+.ringpill-in:disabled + .ringseg { opacity: .45; cursor: not-allowed; }
+.ringpill-in:disabled + .ringseg:hover { background: none; color: var(--muted); }
+.ringpill-in:checked + .ringseg { background: var(--clay-600); color: #fff; }
+/* The focus ring rides the LABEL, because the input it belongs to is the one
+   thing on this control nobody can see. */
+.ringpill-in:focus-visible + .ringseg { outline: 2px solid var(--link); outline-offset: -2px; }
+.ringseg .ico { font-size: 1em; line-height: 1; }
+/* 44px tap floor (docs/MOBILE-FIRST.md). Four stops at this size is 176px of a
+   390px viewport before any text lands, which is why the visible label is the
+   short one and why the icon carries the segment when it has to. */
+@media (max-width: 480px) {
+  .ringseg { min-height: 44px; padding: 5px 9px; }
+  /* The nav is a drawer at this width, so its pill has the full sheet to sit
+     in and takes the touch floor like everything else in there. */
+  .ringpill-block .ringseg { min-height: 44px; }
+}
+
+/* ---- a mix's rows (/mixes/:slug) ----------------------------------------
+   Two blocks per row: the source's name, then its switch and its weight dial.
+   The name is the part that varies, so the name is the part that gives — it
+   takes whatever line is left and wraps INSIDE its own block. The controls
+   never wrap and never shrink.
+
+   The name's width is a flex BASIS rather than its text, and that is the whole
+   point. Sized by content (`.row.spread.wrap`, what this replaced) a long
+   title pushed its OWN controls onto a second line while its neighbours kept
+   theirs on the first, so a single long name left every dial in the card at a
+   different x. Measured on the Home rows at 390px before this rule: Science's
+   controls at x=98 on a 62px row, the other three at x=25 on 94px rows. With a
+   fixed basis every row in a card breaks at the same width, so they are all
+   inline or all stacked — and the column edge is the same one either way.
+
+   10em is the basis because the controls are ~273px wide at the phone tap
+   floor: a row goes inline once the card's content box can hold 10em + that,
+   so the crossover is around 440px of card — measured stacked at a 480px
+   viewport and inline at 700. A phone gets the stack, and gets it on every
+   row at once, which is the property being bought. */
+.mixrow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); padding: var(--s2) 0; }
+.mixrow-name { flex: 1 1 10em; min-width: 0; display: flex; flex-wrap: wrap; align-items: center;
+  gap: var(--s2); overflow-wrap: anywhere; }
+/* Right-aligned in both states — beside the name, or alone on the line under
+   it. That is the edge the eye follows down the card, and it is also why the
+   switch carries `.switch-state`: "Off" is wider than "On", and without the
+   2em floor the dial beside it sat a few px left on the rows that were off. */
+.mixrow-controls { flex: 0 0 auto; margin-left: auto; display: flex; align-items: center; gap: var(--s2); }
+/* Add a hashtag, under the hashtag rows: the field takes the line, the button
+   keeps its size. */
+.mixadd { padding: var(--s2) 0; }
+.mixadd-line { display: flex; align-items: center; gap: var(--s2); margin-bottom: var(--s1); }
+.mixadd-line input { flex: 1 1 0; min-width: 0; max-width: 24em; }
+.mixadd-line .btn { flex: 0 0 auto; }
+@media (max-width: 480px) { .mixadd-line input { min-height: 44px; } }
+.tabs { background: var(--nav-fill); display: flex; gap: var(--s1); border-bottom: 1px solid var(--border); margin-bottom: var(--s3); flex-wrap: wrap; }
+.tab { padding: 6px 12px; cursor: pointer; color: var(--muted); border-bottom: 2px solid transparent; font-size: var(--t-sm); background: none; border-top: 0; border-left: 0; border-right: 0; }
+.tab.active { color: var(--brand); border-bottom-color: var(--brand); font-weight: 600; }
+
+/* ---- Comments: the rail and the fold (plan 2026-08-29 post-and-thread, decision 2) ---- */
+.comment { --kids-indent: 22px; position: relative; display: grid; grid-template-columns: 32px minmax(0, 1fr); column-gap: 10px; padding: 8px 0 2px; }
+.comment-body { display: contents; }
+.comment > .avcol { grid-column: 1; grid-row: 1 / span 4; display: flex; flex-direction: column; align-items: center; }
+.comment > .avcol .line { flex: 1; width: 2px; margin-top: 4px; background: var(--border); pointer-events: none; }
+.comment.leaf:not(.quote) > .avcol .line, .comment.collapsed:not(.quote) > .avcol .line { display: none; }
+.comment > .comment-body > .byline { grid-column: 2; }
+.comment > .comment-body > .comment-text { grid-column: 2; }
+/* reply-embeds (owner, 2026-09-01): a reply's pictures, video, link card and
+   quote card sit in the body column, between its words and its action row.
+   The avatar column spans one row more than a wordy reply needs; a comment
+   with no embed grows no taller for it, because the grid sets column-gap only
+   and an unused implicit row is 0px. */
+.comment > .comment-body > .comment-embed { grid-column: 2; margin: 6px 0 2px; display: grid; gap: 6px; }
+/* the vote stack sits in the avatar column at the vertical MIDDLE of the comment's body — text
+   through action row, below the avatar — the rail passing behind it (owner, 2026-08-29; it was
+   parked on the action row's line before) */
+.comment > .comment-body > .comment-actions { grid-column: 2; }
+/* `--in` is the indent this level of kids was given, set HERE and read by the
+   children's elbows below. It is not the same thing as `--kids-indent`, which
+   every `.comment` sets on itself: a child's `::before` that reads
+   `--kids-indent` resolves it on the CHILD, so it only ever agreed with the
+   padding because every comment carried the same number. thread-depth Phase A
+   makes them disagree on purpose (a chain gets no indent), and the elbow has
+   to follow the padding, not the default. */
+.comment > .kids { grid-column: 1 / span 2; --in: var(--kids-indent); --elbow: 25px; padding-left: var(--in); }
+/* each child draws its own elbow: from the rail into its avatar's left edge, turning at the avatar's centre;
+   a child that is not the last continues the rail below its elbow.
+   The indent and the elbow are ONE number, so they are written once. The parent's
+   rail sits 15px in from the comment's left edge — a 32px avatar column with a 2px
+   line centred in it, (32 - 2) / 2 — so a child indented by `--kids-indent` reaches
+   back to it at `15px - indent`, and the horizontal run from there to its own
+   avatar's left edge is `indent - 15px`. Both were written as a bare 7px, which is
+   only correct at the 22px indent: the phone's 14px indent left every elbow floating
+   8px LEFT of the rail it was drawn to meet (owner, 2026-09-01, on a 390px frame:
+   "why do these thread guides not line up?").
+   Below a 15px indent the run goes NEGATIVE — the child's avatar starts level with or
+   left of the parent's rail, so there is no elbow to draw — and `max(0px, …)` is that
+   case: the vertical stroke still lands on the rail and the guide continues straight
+   into the child's avatar instead of curving into it. That is what a phone gets, and
+   it is not a preference. Raising the phone indent to 20px so the curve fits was
+   measured and REFUSED by the gate: this thread nests ten deep, and at 320px the
+   deepest reply's 44px controls then ran 35px off the screen
+   (e2e/mobile-fit.workflow.mjs). The budget allows at most 16px, which buys a 1px
+   curve — so the straight continuation is the honest shape at this width.
+   e2e/mock-thread.workflow.mjs measures elbow against rail at both widths. */
+.kids > .comment::before { content: ""; position: absolute; left: calc(15px - var(--in)); top: 0;
+  width: max(0px, calc(var(--in) - 15px)); height: var(--elbow);
+  border-left: 2px solid var(--border); border-bottom: 2px solid var(--border); border-radius: 0 0 0 10px; pointer-events: none; }
+.kids > .comment:not(:last-child)::after { content: ""; position: absolute; left: calc(15px - var(--in)); top: 25px; bottom: 0; width: 2px; background: var(--border); pointer-events: none; }
+.comment.collapsed > .kids, .comment.collapsed > .comment-body > .comment-text,
+.comment.collapsed > .comment-body > .comment-embed { display: none; }
+
+/* ---- thread-depth Phase A: a chain is not a tree -------------------------
+   Owner, 2026-09-02, on a thread seven levels deep: "we have deep nested
+   threads not collapsed by default … it can get a little hard to follow and
+   read". Every rung of that chain was a comment with EXACTLY ONE reply, and an
+   indent is the renderer saying "this branched" about something that never
+   branched. The indent is spent and nothing is bought with it. Measured on main
+   at 390px against e2e/harness/mock-deepthread.mjs, a reply's words get 284px at
+   depth 1 and 158px at depth 10 — about twenty characters a line — losing 14px a
+   level the whole way; the frame we captured off main
+   (snaps/thread-depth/deep-lens-tail.phone.current.png) shows what 172px buys at
+   depth 9: a display name truncated to "Thes…" and a two-digit like count broken
+   across two lines. Flattened, every rung past the second keeps 270px.
+
+   So: a comment whose replies are ONE reply (js/ui/components.js marks it
+   `.chain`) gives that reply no new indent, past the depth where the indent has
+   stopped paying for itself. Nothing is hidden and nothing moves that the
+   reader has to find again — the rail runs straight on through the avatar,
+   which is the same shape the phone already draws below a 15px indent (see the
+   `max(0px, …)` note above), so this adds no geometry, it reuses the geometry
+   the narrow case already had.
+
+   The threshold is a width judgement, so it lives in CSS and differs by width:
+   the first four levels keep their indent on a desktop, the first two on a
+   phone. `:not([data-depth=…])` reads as what it is — "not one of the shallow
+   ones" — and keeps the number in ONE place per breakpoint.
+
+   Tildes ran this experiment in 2018 (flatten at depth 4+ when a comment has
+   exactly one reply) and kept it; theirs labels the flattened reply "(Reply to
+   above comment)" in words. We rely on the unbroken rail instead — an open
+   decision on the mock, not a settled one. */
+/* `--elbow` shrinks with the indent: at no indent there is no corner to turn,
+   and the connector is just the 8px of the comment's own top padding between
+   the parent's rail and this avatar. Drawing the full 25px would run the stroke
+   straight down the middle of the avatar it is pointing at — visible at a 0
+   indent, and only invisible at the phone's 14px because the stroke lands on
+   the avatar's outermost 2px. */
+/* The reader picks the threshold (js/thread-shape.js writes `data-flatten` on the
+   root; Phase C, owner 2026-09-03). One declaration, one selector per choice —
+   `:not([data-depth=…])` reads as "not one of the shallow ones", so each line
+   states its own number. `off` has no line, which is how it is off.
+
+   `auto` is the pair below: a desktop keeps four levels of indent, a phone two,
+   because a phone runs out of column two levels sooner. It is the default and it
+   is the only choice whose answer depends on the screen. */
+[data-flatten="auto"] .comment.chain:not([data-depth="0"]):not([data-depth="1"]):not([data-depth="2"]):not([data-depth="3"]) > .kids,
+[data-flatten="1"] .comment.chain:not([data-depth="0"]) > .kids,
+[data-flatten="2"] .comment.chain:not([data-depth="0"]):not([data-depth="1"]) > .kids,
+[data-flatten="4"] .comment.chain:not([data-depth="0"]):not([data-depth="1"]):not([data-depth="2"]):not([data-depth="3"]) > .kids,
+[data-flatten="6"] .comment.chain:not([data-depth="0"]):not([data-depth="1"]):not([data-depth="2"]):not([data-depth="3"]):not([data-depth="4"]):not([data-depth="5"]) > .kids { --in: 0px; --elbow: 8px; }
+
+/* ---- thread-depth Phase B: the depth the tree arrives open to -------------
+   Past `DEEP_FOLD_AT` (js/ui/components.js) a comment's replies arrive behind
+   one bar that says how many there are. The bar sits where the first reply
+   would, at the same indent, so the fold is legible as "there is more under
+   this one" and not as the thread ending.
+
+   The subtree is rendered and hidden, never skipped: a ?focus= permalink has to
+   be able to find its target, and find-in-page cannot see either way. */
+.comment.folded > .kids > :not(.deep-bar) { display: none; }
+.deep-bar { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 10px 0 4px;
+  border: 0; border-radius: var(--radius-chip); background: none; color: var(--brand);
+  font: inherit; font-size: var(--t-xs); cursor: pointer; white-space: nowrap; }
+.deep-bar .glyph { font-size: 16px; line-height: 1; }
+.deep-bar:hover, .deep-bar:focus-visible { background: var(--card-2); }
+@media (max-width: 480px) { .deep-bar { min-height: 44px; } } /* the tap floor (MOBILE-FIRST) */
+.fold { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 8px; border-radius: var(--radius-chip); border: 0;
+  background: none; color: var(--muted); font: inherit; font-size: var(--t-xs); cursor: pointer; white-space: nowrap; }
+.fold .glyph { font-size: 16px; line-height: 1; }
+.fold .lbl:empty { display: none; }
+.fold:hover, .fold:focus-visible { background: var(--card-2); color: var(--text); }
+.comment-text { font-size: var(--t-sm); margin: 4px 0; }
+/* feed-row v12 decision 25: five controls on a comment's row (fold · Reply · ⟳ · ▲ ·
+   share) — at 390px "↩ Reply" ran 9px into ⟳'s cell. On a narrow screen the word
+   goes and the glyph stays (bsky.app's mobile row is glyphs only); the button keeps
+   its name. mock-thread holds "no cell runs into the next". */
+@media (max-width: 480px) { .comment-actions .reply .word { display: none; } }
+/* feed-row v9: the comment's action row is equal cells like a post row's — fold · Reply ·
+   like · share (the like third of four under a comment with children, the middle one
+   otherwise); the like is the unboxed pill the rows use */
+.comment-actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); justify-items: start; align-items: stretch; min-height: 36px; font-size: var(--t-xs); color: var(--muted); }
+.comment-actions > .share { margin-left: 0; }
+.comment-actions button { background: none; border: none; color: var(--muted); cursor: pointer; padding: 0; font-size: var(--t-xs); }
+.comment-actions button:hover { color: var(--brand); }
+.comment-actions .reply { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 8px; border-radius: var(--radius-chip); font-weight: 600; white-space: nowrap; }
+.comment-actions .reply:hover, .comment-actions .reply:focus-visible { background: var(--card-2); }
+@media (max-width: 480px) { .comment-actions .reply { min-height: 44px; } } /* the tap floor; after the base rule, or the base rule wins */
+.comment > .comment-body > .reply-host { grid-column: 2; grid-row: 4; }
+.comment > .comment-body > .reply-host:empty { display: none; }
+/* Phase 2: an armed delete. The colour change IS the second thought — the
+   button you are about to press is visibly not the one you pressed. */
+.btn.danger { color: var(--danger, #b4432b); border-color: var(--danger, #b4432b); font-weight: 600; }
+
+/* 3w: the composer. The counter turns when the post would be refused. */
+[data-composer] textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: var(--t-sm); padding: 8px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); color: var(--ink); resize: vertical; }
+[data-remaining].over { color: var(--danger, #b4432b); font-weight: 600; }
+
+/* 3u: the language chip — a post's own declaration, not our guess. */
+.chip.lang-chip { text-transform: uppercase; letter-spacing: .04em; font-size: var(--t-xs); }
+
+/* 3s: the favorite star. Pressed = pinned to the top row of your feeds. */
+.btn.star { padding: 4px 8px; line-height: 1; font-size: 16px; }
+.btn.star[aria-pressed="true"] { color: var(--brand); border-color: var(--brand); }
+
+/* 3q: a quote-response at the top of a thread. It is drawn by the comment rules
+   above — .cmeta/.cbody had no rules at all before 3q, which is why the node
+   rendered as unstyled body text (2026-08-26). What marks it as quoted material
+   lives under "a quote is a COMMENT marked as quoted material" below: since v14
+   decision 34 that is the node's own rail in the brand ink, not a second bar. */
+/* deep links (decision 10): the addressed comment, its bar, and the quiet share glyph */
+.cbtn.share { margin-left: auto; opacity: .7; }
+.cbtn.share .glyph { display: inline-flex; width: 1.15em; height: 1.15em; }
+.cbtn.share .glyph svg { width: 100%; height: 100%; }
+.cbtn.share:hover, .cbtn.share:focus-visible { opacity: 1; }
+.comment.focused { scroll-margin-top: 88px; }
+.comment.focused > .comment-body > .comment-text { border-radius: var(--radius-sm); animation: focus-tint 2s ease-out; }
+@keyframes focus-tint { from { background: var(--tint); box-shadow: 0 0 0 6px var(--tint); } to { background: transparent; box-shadow: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .comment.focused { animation: none; }
+  .comment.focused > .comment-body > .comment-text { animation: none; background: var(--tint); box-shadow: 0 0 0 6px var(--tint); }
+}
+.focus-bar { background: var(--tint); color: var(--text); font-size: var(--t-sm); padding: 8px 12px; border-radius: var(--radius-card); margin-bottom: var(--s3); }
+@media (max-width: 480px) { .cbtn { min-height: 44px; } }
+/* Phase 9 (decision 5): a quote is a COMMENT marked as quoted material — no tint,
+   no box. feed-row v11 decision 24 kept that mark off the quote's replies (a wall
+   spanning its own three rows, outside the avatar column).
+   feed-row v14 decision 34 (owner: "make that line the one that has the highlight
+   and do away with sort of the secondary indent one … so many lines"): the mark is
+   the node's OWN rail, painted in the brand ink and a shade wider. The second bar
+   and the 13px indent it needed are gone, so a quote sits on the same left edge as
+   every other comment and the thread is one column of lines, not two. The rail
+   runs the quote's three rows and meets the elbow of its first reply; with no
+   replies it simply stops at the bottom of the action row. The elbows below stay
+   grey — decision 24's rule still holds: the pronounced bar is on the repost, not
+   on its comments. */
+.comment.quote { margin: 4px 0; }
+.comment.quote > .avcol .line { width: 3px; background: var(--brand-ink); border-radius: var(--radius-sm); }
+.kind { display: inline-flex; align-items: center; gap: 2px; color: var(--muted); }
+.cbtn { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 8px; border-radius: var(--radius-chip); border: 0;
+  background: none; color: var(--muted); font: inherit; font-size: var(--t-xs); cursor: default; }
+button.cbtn, a.cbtn { cursor: pointer; } /* v9: the replies link is a control too — it showed the arrow cursor (owner) */
+button.cbtn:hover, button.cbtn:focus-visible { background: var(--card-2); color: var(--text); }
+button.cbtn[aria-pressed="true"] { color: var(--boost); }
+.continue-stub { font-size: var(--t-xs); padding: 6px 0; }
+/* under a board: More, Loading, Retry, or the words that say it is all here */
+.more { padding: var(--s3) 0; text-align: center; }
+.more .btn { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; }
+.more .btn[aria-disabled="true"] { cursor: progress; opacity: .7; }
+.more p { margin: 0; padding: var(--s3) 0; font-size: var(--t-sm); }
+.more-why { color: var(--danger-ink); }
+.loadmore { font-size: var(--t-xs); padding: 4px 0; }
+
+/* ---- Vote control on comments ---- */
+
+/* ---- Notices ---- */
+.notice { border: 1px solid var(--border); border-radius: var(--radius-card); padding: var(--s3); margin-bottom: var(--s3); font-size: var(--t-sm); }
+.notice.ban { border-color: var(--danger); background: var(--danger-tint); color: var(--danger-ink); }
+.notice.lock { border-color: var(--gold-500); background: color-mix(in srgb, var(--gold-500) 12%, var(--card)); }
+.notice.limit { border-color: var(--bury); background: color-mix(in srgb, var(--bury) 14%, var(--card)); color: var(--bury); }
+.notice.gate { border-color: var(--green-300); background: var(--tint); }
+
+/* ---- Empty / skeleton / error states ---- */
+.empty { text-align: center; padding: var(--s7) var(--s4); color: var(--muted); }
+.empty h2 { color: var(--text); }
+.skeleton { animation: pulse 1.1s ease-in-out infinite; }
+.sk-line { height: 12px; background: var(--border); border-radius: var(--radius-sm); margin: 8px 0; }
+@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .5; } }
+.errstate { border: 1px solid var(--danger); border-radius: var(--radius-card); padding: var(--s4); color: var(--danger-ink); background: var(--danger-tint); }
+
+/* ---- Toasts ---- */
+#toasts { position: fixed; bottom: var(--s4); right: var(--s4); z-index: 100; display: flex; flex-direction: column; gap: var(--s2); }
+/* Toasts are overlay chrome: theme-stable so they read the same in both modes. */
+.toast { background: #1F2A1C; color: #F5F7F2; padding: 10px 14px; border-radius: var(--radius-card); font-size: var(--t-sm); box-shadow: 0 4px 12px rgba(0,0,0,.28); max-width: 320px; }
+.toast.err { background: #9E2F26; color: #fff; }
+.toast.ok { background: #2D5A34; color: #fff; }
+
+/* ---- Forms / wizard ---- */
+.field-row { margin-bottom: var(--s3); }
+.field-row label { display: block; font-size: var(--t-sm); font-weight: 600; margin-bottom: 4px; }
+input[type=text], input[type=url], input[type=email], textarea, select.form {
+  width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius-card);
+  background: var(--bg); color: var(--text); font-family: inherit; font-size: var(--t-sm);
+}
+textarea { min-height: 120px; resize: vertical; }
+.wizard-steps { display: flex; gap: var(--s2); margin-bottom: var(--s4); font-size: var(--t-xs); }
+.wizard-steps .step { color: var(--muted); }
+.wizard-steps .step.active { color: var(--brand); font-weight: 600; }
+.format-tabs { display: flex; gap: var(--s2); margin-bottom: var(--s3); }
+.format-tabs .ft { flex: 1; text-align: center; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius-card); cursor: pointer; font-size: var(--t-sm); }
+.format-tabs .ft.active { border-color: var(--brand); background: var(--green-100); color: var(--brand); }
+/* The locked format tab is a FRONTIER MARKER — it says "Media, frontier", i.e.
+   deliberately deferred. `opacity: .5` dropped it to 3.09:1 on white, so the
+   one thing a person needs to read in order to understand why the option is
+   unavailable was the thing they could not read. Muted via the palette instead
+   of dimmed, so it stays legible in every skin and still reads as inert. */
+.format-tabs .ft.locked {
+  color: var(--muted); background: var(--card-2); cursor: not-allowed;
+}
+
+/* ---- Frontier chips ---- */
+.frontier-chip { display: inline-block; border: 1px dashed var(--muted); border-radius: var(--radius-chip); padding: 3px 12px; font-size: var(--t-xs); color: var(--muted); margin: 3px; }
+.frontier-item { border: 1px dashed var(--border); border-radius: var(--radius-card); padding: var(--s3); margin-bottom: var(--s3); }
+
+/* ---- Audit / mod tables ---- */
+.logrow { border-bottom: 1px solid var(--border); padding: var(--s2) 0; font-size: var(--t-sm); display: flex; gap: var(--s3); }
+.logrow .when { color: var(--muted); font-size: var(--t-xs); min-width: 90px; }
+.action-tag { font-size: var(--t-xs); font-weight: 600; padding: 1px 8px; border-radius: var(--radius-chip); }
+.action-tag.removed { color: var(--danger-ink); background: var(--danger-tint); }
+.action-tag.banned { color: var(--danger-ink); background: var(--danger-tint); }
+.action-tag.pinned, .action-tag.locked { color: var(--gold-strong); background: color-mix(in srgb, var(--gold-500) 14%, var(--card)); }
+.action-tag.approved, .action-tag.unbanned, .action-tag.unlocked, .action-tag.unpinned { color: var(--brand-ink); background: var(--tint); }
+.action-tag.steward { color: var(--gold-strong); }
+
+.queue-item { border: 1px solid var(--border); border-radius: var(--radius-card); padding: var(--s3); margin-bottom: var(--s3); }
+.queue-item.focused { border-color: var(--brand); box-shadow: 0 0 0 2px var(--green-100); }
+
+/* Reputation split */
+.rep { display: flex; gap: var(--s4); }
+.rep .n { font-size: var(--t-lg); font-weight: 700; color: var(--brand); font-family: var(--font-display); }
+
+hr.rule { border: none; border-top: 1px solid var(--border); margin: var(--s4) 0; }
+.row { display: flex; gap: var(--s3); align-items: center; }
+.spread { justify-content: space-between; }
+.wrap { flex-wrap: wrap; }
+.grow { flex: 1; }
+.stack > * + * { margin-top: var(--s2); }
+.hidden { display: none !important; }
+
+/* 3i: board view modes + media */
+.postrow.compact { padding: 4px 8px; }
+.postrow.compact .posttitle { font-size: 0.95em; }
+.postrow.compact .postmeta { font-size: 0.75em; }
+/* The vote column, not the padding, is what sets a row's floor: three stacked
+   elements ignore however tight the row gets. Shrinking the text alone left
+   "compact" only ~17% denser than card, which is not a second density so much
+   as a slightly smaller one. */
+.postrow.compact .vote { padding: 1px 8px; }
+.media-strip { display: flex; gap: 6px; margin: 6px 0; flex-wrap: wrap; }
+/* feed-row v13 decisions 29/31: the external card — the picture on its stage, then the
+   caption (title · description · provider · host) as one link out; a player swaps in */
+.extcard { border: 1px solid var(--border); border-radius: var(--radius-card); overflow: hidden; margin: 6px 0; background: var(--card); }
+.extcard .stage { margin: 0; border: 0; border-radius: 0; }
+.ext-caption { display: block; padding: 8px 10px; color: var(--text); }
+.ext-caption:hover { text-decoration: none; }
+.ext-title { font-weight: 600; }
+.ext-desc { font-size: var(--t-sm); color: var(--muted); margin-top: 2px; }
+.ext-host { font-size: var(--t-xs); color: var(--muted); margin-top: 4px; display: flex; gap: 10px; align-items: center; }
+.ext-provider { font-weight: 600; color: var(--text); }
+.stage > button.stage-play { pointer-events: auto; cursor: pointer; border: 0; font: inherit; font-size: 22px; }
+.stage .stage-video, .stage .ext-embed { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #000; z-index: 3; }
+/* the strip is the EXTERNAL card's thumbnail now (board-cards Phase 5c);
+   pictures and video stand on the stage below */
+.media-strip img { max-height: 220px; max-width: 100%; border-radius: var(--radius-card); border: 1px solid var(--border); }
+
+/* ---- the media stage (board-cards decision 4) ------------------------------
+   A card-wide frame whose height is `width / ratio`, clamped by the card
+   size's cap. The ratio arrives with the embed (Phase 5a), so the frame is
+   sized before the picture loads. The fore picture is contain-fit and centred;
+   the backdrop is the same picture blurred, cover-fit and overscanned so the
+   blur has no hard edge. Video: no backdrop, black bands. */
+/* a post's stages, stacked (Phase 6 folds them into a carousel or a grid) */
+.stages { display: grid; gap: 6px; }
+.stage { position: relative; width: 100%; aspect-ratio: var(--aspect, auto); max-height: var(--stage-cap);
+  margin: 6px 0; overflow: hidden; border-radius: var(--radius-media); border: 1px solid var(--border);
+  background: #000; display: block; }
+.stage[data-aspect="none"] { height: var(--stage-cap); }
+.stage-link { position: absolute; inset: 0; display: block; }
+.stage img.stage-fore { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; z-index: 1;
+  border: 0; border-radius: 0; margin: 0; }
+.stage .stage-back { position: absolute; inset: -24px; width: calc(100% + 48px); height: calc(100% + 48px);
+  object-fit: cover; filter: blur(22px) brightness(.55) saturate(1.1); transform: scale(1.15); border: 0; border-radius: 0; }
+.stage-play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 2; width: 56px; height: 56px;
+  border-radius: var(--radius-round); background: rgba(0, 0, 0, .55); color: #fff; font-size: 22px;
+  display: grid; place-items: center; pointer-events: none; }
+/* gif-embeds (owner, 2026-09-02): a GIF plays on its stage, and the whole
+   surface is the play/pause control. The glyph and the scrim show only while
+   paused, so a playing GIF is unobstructed; the badge names the kind, because
+   a paused GIF and a photo are otherwise the same picture. */
+.stage[data-stage="gif"] .stage-gif { position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: contain; z-index: 1; border: 0; border-radius: 0; margin: 0; background: transparent; }
+.stage-toggle { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; padding: 0;
+  border: 0; background: transparent; cursor: pointer; display: grid; place-items: center; font: inherit; }
+.stage-toggle-glyph { width: 56px; height: 56px; border-radius: var(--radius-round);
+  background: rgba(0, 0, 0, .55); color: #fff; font-size: 22px; display: grid; place-items: center; }
+/* playing: no glyph, no scrim — but the button still covers the stage, so the
+   next tap pauses wherever it lands */
+.stage[data-playing="true"] .stage-toggle-glyph { display: none; }
+.stage[data-playing="false"] .stage-toggle { background: rgba(0, 0, 0, .2); }
+.stage-badge { position: absolute; left: 8px; bottom: 8px; z-index: 3; font-size: var(--t-xs);
+  font-weight: 700; color: #fff; background: rgba(0, 0, 0, .6); padding: 2px 6px;
+  border-radius: var(--radius-sm); letter-spacing: .04em; }
+/* alt text printed under a picture, when the reader asked for it (Advanced) */
+.alt-caption { font-size: var(--t-sm); color: var(--muted); display: grid; gap: 2px; }
+
+/* a flat band instead of the blur: for readers who asked (prefers-reduced-transparency),
+   and — had a phone dropped frames on ten blurred stages — as a phone default via
+   `data-flat`. D1 measured 2026-09-14 on the Samsung SM-S947U1: card size 4, 18 stages,
+   5,000 px scrolled, 0 frames over the 60 Hz budget with the blur on. No phone default;
+   `data-flat` stays an explicit opt-in (TODO.md, the D1 line, has the numbers). */
+@media (prefers-reduced-transparency: reduce) { .stage .stage-back { display: none; } .stage { background: #111; } }
+.stage[data-flat] .stage-back { display: none; }
+
+/* the carousel (decision 5): one stage, a track of slides the width of the
+   frame each, moved by transform; controls float over it */
+.stage.carousel { touch-action: pan-y; outline-offset: 2px; }
+.stage-track { position: absolute; inset: 0; display: flex; transition: transform .25s ease; will-change: transform; }
+@media (prefers-reduced-motion: reduce) { .stage-track { transition: none; } }
+.stage-slide { position: relative; flex: 0 0 100%; height: 100%; overflow: hidden; }
+.stage-prev, .stage-next { position: absolute; top: 50%; transform: translateY(-50%); z-index: 3; width: 44px; height: 44px;
+  border-radius: var(--radius-round); border: 0; background: rgba(0, 0, 0, .55); color: #fff; font-size: 26px; line-height: 1;
+  display: grid; place-items: center; cursor: pointer; }
+.stage-prev { left: 8px; } .stage-next { right: 8px; }
+.stage-prev:hover, .stage-next:hover { background: rgba(0, 0, 0, .8); }
+.dots { position: absolute; left: 0; right: 0; bottom: 8px; z-index: 3; display: flex; justify-content: center; gap: 6px; }
+.dots button { width: 8px; height: 8px; padding: 0; border: 0; border-radius: var(--radius-round); background: rgba(255, 255, 255, .5); cursor: pointer; }
+.dots button[aria-current="true"] { background-color: #fff; }
+/* a thumb's 44px to press, and a 10px dot to look at; past six pictures they would not fit
+   beside each other, and the count, the arrows and the swipe are there */
+@media (max-width: 480px) {
+  .dots { gap: 0; bottom: -6px; }
+  .dots button { width: 44px; height: 44px; padding: 17px; background-clip: content-box; }
+  .dots:has(> :nth-child(7)) { display: none; }
+}
+/* alt-title (2026-09-16): bsky.app's corner badge — the word ALT, small, low
+   corner, translucent; it says a description exists, it does not print it */
+.stage-alt { position: absolute; bottom: 8px; right: 8px; z-index: 3; font-size: 8px; font-weight: 700; line-height: 1;
+  letter-spacing: .02em; color: #fff; background: rgba(0, 0, 0, .55); padding: 4px 5px; border-radius: var(--radius-sm); pointer-events: none; }
+.stage-counter { position: absolute; top: 8px; right: 8px; z-index: 3; font-size: var(--t-xs); font-weight: 600; color: #fff;
+  background: rgba(0, 0, 0, .55); padding: 2px 8px; border-radius: var(--radius-chip); font-variant-numeric: tabular-nums; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* the grid (decision 5): Bluesky's shapes, cover-cropped cells, capped like a stage */
+.stage-grid { display: grid; gap: 3px; width: 100%; aspect-ratio: 2 / 1; max-height: var(--stage-cap); margin: 6px 0;
+  border-radius: var(--radius-media); overflow: hidden; border: 1px solid var(--border); background: #000; }
+.stage-grid[data-count="2"] { grid-template-columns: 1fr 1fr; }
+.stage-grid[data-count="3"] { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+.stage-grid[data-count="3"] .stage-cell:first-child { grid-row: 1 / 3; }
+.stage-grid[data-count="4"] { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+.stage-cell { position: relative; display: block; min-width: 0; min-height: 0; overflow: hidden; } /* relative: the ALT badge's box */
+.stage-grid img.stage-fore { display: block; width: 100%; height: 100%; object-fit: cover; border: 0; border-radius: 0; margin: 0; }
+
+/* the four notches (board-cards decision 7): the stylesheet owns the numbers;
+   js/card-size.js writes the notch onto the root. Notch 4 is the default and
+   the mock as drawn (520px laptop / 420px phone); notch 1 is the smallest
+   frame and the tightest card. The defaults on :root ARE notch 4, so an
+   unattributed root (a test page, a first paint) looks like the default. */
+:root { --stage-cap: 520px; --card-pad-y: var(--s3); --title-size: var(--t-md); }
+:root[data-cardsize="1"] { --stage-cap: 220px; --card-pad-y: var(--s1); --title-size: var(--t-sm); }
+:root[data-cardsize="2"] { --stage-cap: 320px; --card-pad-y: var(--s2); --title-size: var(--t-sm); }
+:root[data-cardsize="3"] { --stage-cap: 420px; --card-pad-y: var(--s2); --title-size: var(--t-md); }
+@media (max-width: 480px) {
+  :root { --stage-cap: 420px; }
+  :root[data-cardsize="1"] { --stage-cap: 180px; }
+  :root[data-cardsize="2"] { --stage-cap: 260px; }
+  :root[data-cardsize="3"] { --stage-cap: 340px; }
+}
+/* the notch picker in Settings: four 44px buttons in a radiogroup (mobile-fit
+   measures buttons; a 13px radio would fail the floor) */
+.notches { display: inline-flex; gap: 6px; }
+.notches button { min-width: 44px; min-height: 44px; border: 1px solid var(--border); border-radius: var(--radius-chip);
+  background: var(--card); color: var(--muted); font: inherit; font-size: var(--t-sm); font-weight: 600; cursor: pointer; }
+.notches button[aria-checked="true"] { color: var(--brand-ink); border-color: var(--brand-ink); background: var(--tint); }
+/* A compact row's handle for a placeholder-titled media post: a fixed tiny
+   thumb standing where '[image]' used to. Fixed both ways — object-fit crops —
+   because compact is a density promise an image must not be able to break. */
+
+/* ---- 3i mobile-fit pass (croft-pwa lesson: no overflow at 320/360/390) ----
+   Long unbroken tokens (handles, URLs, joke hashtags, feed names) are THE
+   culprit class. Break them at the CONTAINER — overflow-wrap inherits, so one
+   rule covers every descendant present and future. An element allowlist here
+   was the first attempt and it leaked immediately (the trending rail's link
+   wasn't on it): same allowlist-drop trap the e2e harness warns about.
+   Flex children also need min-width:0 or they refuse to shrink. */
+.masthead, .shell, .devbar { overflow-wrap: anywhere; }
+.postrow { min-width: 0; }
+.postrow > div { min-width: 0; }
+.postmeta { flex-wrap: wrap; }
+.masthead { flex-wrap: wrap; }
+.media-strip img { max-width: 100%; height: auto; }
+@media (max-width: 480px) {
+  .comment { --kids-indent: 14px; }
+  /* thread-depth Phase A: `auto` on a phone runs out of column two levels sooner.
+     The fixed choices are width-independent by definition and stay in the base rule. */
+  [data-flatten="auto"] .comment.chain:not([data-depth="0"]):not([data-depth="1"]) > .kids { --in: 0px; --elbow: 8px; }
+  .shell { padding: var(--s2) 0; }
+  /* Phone feed: edge to edge, rows that read as rows (owner, 2026-09-14, from the
+     Samsung captures: "each post on mobile naturally takes up side to side … that
+     negative side space makes a poor use of space … each post is not quite distinct
+     enough"). The posts' card stops being a tile: the column meets the screen edge,
+     each row paints its own surface, an 8px band of ground separates rows, and the
+     media stage runs the full width. Every OTHER card keeps a gutter. Mock:
+     plans/mocks/phone-feed-edge.html. */
+  .main > div > .row { padding-inline: var(--s3); }
+  /* the control bar keeps the row's 12px inset: on a phone "the column's edge" for
+     alignment is where a post's text ends, not the screen (feed-refresh R1/R9 measure
+     against the row's content box at <= 480) */
+  .main .card:not(:has(> .postrow)) { margin-inline: var(--s2); }
+  .card:has(> .postrow) { background: transparent; border: 0; border-radius: 0; padding: 0; }
+  .card:has(> .postrow) > .postrow { background: var(--card); padding: var(--s3); border-bottom: 0; }
+  /* mock v2, decision 1 (owner): not rows floating on the ground with a gap — a
+     STREAM: one continuous surface, and between posts an active rule, thin but
+     thick enough to be read, drawn from the skin's own tokens (the brand tinting
+     the border) so every skin draws its own line. */
+  .card:has(> .postrow) > .postrow + .postrow { margin-top: 0; border-top: 3px solid color-mix(in srgb, var(--brand) 45%, var(--border)); }
+  /* decision 2: a BARE picture bleeds; a picture inside a quote card or a link card stays
+     inside that card's frame — the frame is what says whose words / whose page it is. */
+  :is(.card:has(> .postrow), .topic) > .postrow .stage:not(.quoted .stage, [data-quoted] .stage, .extcard .stage) { margin-inline: calc(-1 * var(--s3)); width: auto; border-radius: 0; border-left: 0; border-right: 0; }
+  /* mock v2 (owner, first look): the four actions centred in their equal cells —
+     "4 across" — and one step bigger and heavier, the same for all four (replies,
+     reposts, like, share), glyphs included. */
+  :is(.card:has(> .postrow) > .postrow, .topic .postrow) .actions { justify-items: stretch; }
+  :is(.card:has(> .postrow) > .postrow, .topic .postrow) .actions > .cbtn,
+  :is(.card:has(> .postrow) > .postrow, .topic .postrow) .actions > .vote { justify-content: center; font-size: var(--t-sm); font-weight: 500; gap: 6px; }
+  :is(.card:has(> .postrow) > .postrow, .topic .postrow) .actions .glyph { width: 1.3em; height: 1.3em; }
+  :is(.card:has(> .postrow) > .postrow, .topic .postrow) .actions .arrow { font-size: 1.15em; }
+}
+.feed-avatar { width: 40px; height: 40px; border-radius: var(--radius-card); border: 1px solid var(--border); flex: none; }
+/* 3p: the feed's own description, quoted like a thread quote — the rule is the
+   feed's words, so it reads as a quotation, not as our copy. */
+/* feed-row v7: the feed's own box, outlined a step brighter than the rows */
+.card.highlight { border-color: var(--brand-ink); box-shadow: 0 0 0 3px var(--tint); }
+.feed-line { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.feed-blurb { margin: 8px 0 0; padding-left: 10px; border-left: 3px solid var(--border); font-size: var(--t-sm); white-space: pre-wrap; overflow-wrap: anywhere; }
+.profile-banner { width: 100%; max-height: 140px; object-fit: cover; border-radius: var(--radius-card); margin-bottom: 8px; }
+.profile-avatar { width: 72px; height: 72px; border-radius: var(--radius-chip); border: 2px solid var(--card); flex: none; }
+
+/* ---- The quoted post (quote-embed, 2026-09-01) --------------------------
+   A quote post shows what it quotes, on the FEED ROW as well as the post page.
+   Before this the card rendered on the post page only, and the row was the
+   quoter's sentence over nothing — the owner's report was a quote of a video
+   where neither surface showed the video and the row showed no quote at all.
+
+   The card is INSET, not another row: it sits inside the post's own card, so it
+   takes a quieter ground and a tighter pad than `.card` gives, and its picture
+   is capped shorter than a first-class one — a quoted stage at the full
+   --stage-cap makes the quote taller than the post quoting it. */
+.rowbody { display: flex; flex-direction: column; gap: var(--s2); min-width: 0; }
+.card.quoted {
+  background: var(--row-head, var(--card)); padding: var(--s3);
+  box-shadow: none; overflow: hidden;
+}
+.card.quoted > * + * { margin-top: 6px; }
+.card.quoted .stage, .card.quoted .stage-grid { --stage-cap: 320px; }
+.card.quoted .small { overflow-wrap: anywhere; }
+/* a quote whose target is gone is one honest line, not an empty card */
+.card.quoted[data-quoted="notFound"], .card.quoted[data-quoted="blocked"],
+.card.quoted[data-quoted="detached"] { padding: var(--s2) var(--s3); }
+
+/* ---- The host sheet (plan 2026-08-26-3, Phase C) ------------------------
+   A bottom sheet on a phone and a centred dialog on a desktop, which is the
+   shape people already know from mobile sign-in flows and the shape the owner
+   asked for by name. It is one element in both: `<dialog>` is positioned by the
+   UA, so the breakpoint moves the box rather than swapping a component.
+
+   The ground and the scrim BOTH come from tokens. ::backdrop otherwise renders
+   a UA colour no skin can reach, which would leave a skinned app with exactly
+   one unskinnable surface — the same gap --band-brand exists to close. */
+/* ONE element, not a box inside a box: the <dialog> IS the sheet. An earlier
+   draft styled `dialog.authsheet` transparent and painted `.authsheet` — the
+   same element by two selectors, where the more specific one won and the sheet
+   rendered see-through over the page. Caught by looking at it; no assertion in
+   this repo can see a transparent modal. */
+/* feed-row v12 decision 25: the repost sheet's box — the reply box's shape, one field */
+.repost-sheet textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: var(--t-md); padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card); color: var(--text); resize: vertical; }
+.repost-sheet .btn.danger { margin-right: auto; }
+dialog.authsheet, dialog.sheet {
+  border: 0; padding: var(--s4); color: var(--text);
+  background: var(--card);
+  border-top: 1px solid var(--border);
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+  position: fixed; left: 0; right: 0; bottom: 0; top: auto;
+  width: 100%; max-width: 100%; max-height: 92dvh; overflow-y: auto;
+  box-shadow: var(--card-shadow);
+}
+dialog.authsheet::backdrop, dialog.sheet::backdrop { background: var(--scrim); }
+/* a generic sheet (the report sheet, the mute-word sheet — 4b): the authsheet's
+   box on a phone, a centred dialog on a desktop */
+@media (min-width: 481px) {
+  dialog.sheet { position: fixed; inset: 0; margin: auto; width: min(420px, calc(100vw - 32px)); height: fit-content;
+    border: 1px solid var(--border); border-radius: var(--radius-card); }
+}
+.sheet-actions { display: flex; gap: var(--s3); justify-content: flex-end; margin-top: var(--s3); }
+.sheet-row input[type="radio"] { width: 20px; height: 20px; margin: 0 8px 0 0; }
+.sheet-x { background: none; border: 0; color: var(--muted); cursor: pointer;
+  font-size: var(--t-md); line-height: 1; padding: 4px 8px; }
+.sheet-x:hover { color: var(--text); }
+.sheet-list { margin: var(--s3) 0; }
+.sheet-row { display: flex; justify-content: space-between; align-items: center;
+  gap: var(--s3); padding: 6px 0; }
+.sheet-row + .sheet-row { border-top: 1px solid var(--border); }
+.sheet-host { font-weight: 600; }
+.sheet-actions { display: flex; align-items: center; gap: 6px; flex: none; }
+/* The words occupy the create slot rather than sitting after the row, so the
+   Sign in column stays aligned down the list and the italic reads as the
+   explanation for the button that is not there. min-width keeps that column
+   honest when one row has a button and its neighbour has words. */
+.sheet-invite { min-width: 92px; text-align: center; font-style: italic;
+  color: var(--muted); font-size: var(--t-xs); }
+.sheet-more { width: 100%; justify-content: center; }
+/* The gloss keeps the UA's dotted underline as the "there is more here" cue
+   and drops the help cursor's fight with the heading font. */
+.sheet-gloss { text-decoration: underline dotted; text-underline-offset: 3px; cursor: help; }
+.sheet-other { margin-top: var(--s3); }
+/* The panel's own row list sits flush under the divider line; the handle form
+   keeps the gap the rows used to have to the button above them. */
+.sheet-other .sheet-list { margin: 0 0 var(--s3); }
+.sheet-other-form { margin-top: var(--s3); }
+.sheet-other input { flex: 1; min-width: 0; padding: 8px 10px;
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--card); color: var(--text); font-size: var(--t-sm); }
+.sheet-open { white-space: nowrap; }
+
+/* The UA styles [hidden] at ELEMENT specificity, so any class that sets
+   `display` silently outranks it and the element stays on screen. .btn does,
+   inside the touch-floor block, which is how "Another server" kept sitting
+   above the field it had just revealed. This is the normalize-style backstop
+   rather than a per-component fix, because the next `hidden` toggle in this
+   codebase will hit exactly the same rule. */
+[hidden] { display: none !important; }
+
+/* Above the sheet breakpoint the same element becomes a centred dialog: the UA
+   positions it, so this moves the box rather than swapping a component. */
+@media (min-width: 700px) {
+  dialog.authsheet { position: fixed; inset: 0; margin: auto; height: fit-content;
+    max-width: 460px; border: 1px solid var(--border);
+    border-radius: var(--radius-card); }
+}
+
+/* ---- The emblem hero (plan 2026-08-26-3, Phase D) -----------------------
+   Side by side where there is room; STACKED on a phone, emblem full width
+   above the copy. The stacked shape is the owner's, picked from built
+   alternatives rather than from a description: the side-by-side variant is
+   smaller (198px against 289px) and rejected on sight, because at 46% width
+   the rook and the wreath stop reading and the emblem becomes a thumbnail.
+   "Getting it seen" does not survive that. */
+/* EVERY rule below is scoped under .hero-lens, and that is not tidiness. The
+   MEMORY population has its own hero (boardView(), `.hero-gate`) which already
+   owns `.hero-copy` and `.hero-art` — two heroes, two populations, one class
+   vocabulary. Unscoped, `.hero-copy { padding-right: 36px }` reached across and
+   broke /popular at 320px in a population this phase never touched. W6 caught
+   it; nothing about the lens did. */
+.hero-lens { position: relative; display: flex; gap: var(--s4); align-items: center; }
+/* `height: auto` is load-bearing, not tidiness. The <img> carries width/height
+   attributes so the browser reserves the right box before the bytes arrive (no
+   layout shift on the first card above the fold), and those attributes map to
+   presentational width/height. Without this the stacked hero renders 576px
+   tall — 103% of a 390px fold — and the fold ceiling in the journey is what
+   caught it. */
+.hero-lens .hero-emblem { max-height: 200px; max-width: 46%; height: auto;
+  object-fit: contain; border-radius: var(--radius-media); flex: none; }
+.hero-lens .hero-copy { flex: 1 1 200px; min-width: 0; }
+.hero-lens .hero-head { font-family: var(--font-display); font-size: var(--t-lg); display: block; }
+.hero-lens .hero-copy p { margin: 6px 0 var(--s3); }
+/* The ✕ RESERVES its corner rather than floating over the content: padding-right
+   on the copy is what keeps it off the headline. The rejected variant showed it
+   overlapping when space got tight, which is a defect that looks fine on a
+   developer's window and appears on a phone. */
+.hero-lens .hero-copy { padding-right: 36px; }
+.hero-lens .hero-x { position: absolute; top: var(--s2); right: var(--s2);
+  background: none; border: 0; color: var(--muted); cursor: pointer;
+  font-size: var(--t-sm); line-height: 1; padding: 4px 8px; }
+.hero-lens .hero-x:hover { color: var(--text); }
+
+@media (max-width: 560px) {
+  .hero-lens { flex-direction: column; align-items: stretch; text-align: center; }
+  /* The 200px cap is INERT here and saying so is the point: the emblem is
+     1600x576, so at full card width its natural height is ~129px. The cap only
+     ever constrained desktop, which was never the problem. Overriding both
+     dimensions is what actually makes it full width. */
+  .hero-lens .hero-emblem { max-height: none; max-width: 100%; width: 100%; }
+  /* flex-basis becomes a HEIGHT once the container is a column. Left as
+     `1 1 200px` it inflates the copy block by ~100px of empty space — which is
+     a real bug that first showed up in the PREVIEW of this layout and was
+     briefly mistaken for the emblem's own cost. */
+  .hero-lens .hero-copy { flex: none; padding-right: 0; }
+  .hero-lens .btn.primary { width: 100%; }
+}
+
+/* ---- the left navigation (V4) ------------------------------------------
+   The shell goes two-column for the lens: nav + content. `.side` keeps its
+   rule for the memory population, which still uses it. On a phone the nav is
+   a DRAWER — off-canvas until asked for — which is the whole reason it beats
+   the strip it replaced: it costs no vertical space until you open it, where
+   a strip always spent a row. */
+.shell.with-nav { grid-template-columns: 200px minmax(0, 680px) 300px; }
+.shell.with-nav[data-rail="off"] { grid-template-columns: 200px minmax(0, 680px); }
+@media (max-width: 1100px) { .shell.with-nav { grid-template-columns: 200px minmax(0, 680px); } .shell.with-nav #side { grid-column: 2; } }
+.nav { border-right: 1px solid var(--border); background: var(--panel); padding: var(--s2) 0; }
+.navsec { font-size: 10px; text-transform: uppercase; letter-spacing: .10em;
+  color: var(--muted); font-weight: 700; padding: 12px var(--s3) 5px; }
+.navitem { display: flex; align-items: center; gap: 9px; font-size: var(--t-sm);
+  color: var(--text); padding: 0 var(--s3); min-height: 44px; text-decoration: none; }
+.navitem:hover { background: var(--card-2); text-decoration: none; }
+.navitem[aria-current="page"] { background: var(--tint); color: var(--brand-ink); text-shadow: var(--accent-glow);
+  font-weight: 600; box-shadow: inset 3px 0 0 var(--brand-ink); }
+.navitem .ico { width: 17px; text-align: center; opacity: .8; flex: none; }
+.navrule { border: 0; border-top: 1px solid var(--border); margin: 9px 0; }
+.navnote { padding: 6px var(--s3) 10px; font-size: 11px; color: var(--muted); }
+.navburger { display: none; }
+.navscrim { display: none; }
+
+/* ---- v11: the centre column scrolls on its own (owner, 2026-09-01) --------
+   "can we make the center column scroll independently like reddit.com?" — yes,
+   and the way reddit does it is the way that survives contact with everything
+   else: the PAGE keeps being the scroller and the two side columns are PINNED
+   to it. Nothing here is a scroll container for the content, so the browser's
+   scrollbar, the space bar, Home/End, `#anchor` links, scroll restoration on
+   Back, and every `scrollIntoView` in the app and its journeys go on meaning
+   what they meant. The alternative — `body { overflow: hidden }` with three
+   `overflow-y: auto` columns — buys the same picture and breaks all of that.
+
+   A rail TALLER than the viewport gets its own scrollbar rather than being
+   clipped, and `overscroll-behavior: contain` stops that inner scroll from
+   handing off to the page when it bottoms out, which is what makes the two
+   feel independent rather than chained.
+
+   Both rules are scoped ABOVE the widths where each column folds into the
+   content flow (the nav becomes a drawer at 800; the rail stacks under the
+   column at 1100). Pinning a stacked column would pin it to the wrong thing. */
+:root { --masthead-h: 61px; } /* measured; e2e/lens-layout holds it to the real one */
+@media (min-width: 801px) {
+  .shell.with-nav > #navhost {
+    position: sticky; top: calc(var(--masthead-h) + var(--s2)); align-self: start;
+    max-height: calc(100vh - var(--masthead-h) - var(--s4));
+    overflow-y: auto; overscroll-behavior: contain;
+  }
+}
+@media (min-width: 1101px) {
+  .shell > #side {
+    position: sticky; top: calc(var(--masthead-h) + var(--s2)); align-self: start;
+    max-height: calc(100vh - var(--masthead-h) - var(--s4));
+    overflow-y: auto; overscroll-behavior: contain;
+  }
+}
+
+@media (max-width: 800px) {
+  .shell.with-nav, .shell.with-nav[data-rail="off"] { grid-template-columns: minmax(0, 1fr); }
+  .shell.with-nav #side { grid-column: auto; }
+  .navburger { display: inline-flex; align-items: center; justify-content: center;
+    width: 44px; height: 44px; flex: none; border: 1px solid var(--border);
+    background: var(--card); color: var(--text); border-radius: var(--radius-card);
+    font-size: 16px; cursor: pointer; }
+  .nav { position: fixed; top: 61px; left: 0; bottom: 0; width: 262px; z-index: 30;
+    overflow-y: auto; box-shadow: 6px 0 24px rgba(0,0,0,.18); }
+  .nav[hidden] { display: none; }
+  .navscrim { display: block; position: fixed; inset: 61px 0 0 0; z-index: 29;
+    background: rgba(0,0,0,.34); border: 0; width: 100%; }
+  .navscrim[hidden] { display: none; }
+}
+
+/* E144: the account stand-in. Round, initials, and 44px of hit area at every
+   width — it is the only account control now, so it cannot be the small one. */
+/* `.masthead .who a` sets the link colour and out-specifies a bare class, so
+   the white-on-brand pairing lost to it and axe caught the result at 1.15:1.
+   Scoped to the same depth rather than fought with !important. */
+.masthead .who a.accountbtn { color: var(--on-brand); }
+.accountbtn { display: inline-flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; border-radius: var(--radius-round);
+  background: var(--brand-fill); color: var(--on-brand); font-size: var(--t-xs);
+  font-weight: 600; text-decoration: none; letter-spacing: .02em; flex: none;
+  position: relative; overflow: hidden; }
+.accountbtn img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* the guest's door: the same 44px control, wide enough for its word */
+.accountbtn.signin { width: auto; padding: 0 14px; border-radius: var(--radius-chip); font-size: var(--t-sm); letter-spacing: 0; }
+.accountbtn:hover { background: var(--brand-fill-hover); text-decoration: none; }
+
+/* The Advanced section toggles. Deliberately NOT `.row`: that sets display:flex
+   on a direct child of a closed <details>, which overrides the UA rule hiding
+   it — the controls then render inside a disclosure that looks shut. */
+.seccheck { display: flex; gap: 8px; align-items: center; min-height: 44px; cursor: pointer; }
+/* The touch floor applies to TOUCH, per the judgement recorded in
+   e2e/mobile-fit.workflow.mjs: at a desktop pointer the AA sibling is 24, and a
+   44px checkbox there is a thumb-sized control for a mouse. */
+.seccheck input[type="checkbox"] { width: 20px; height: 20px; flex: none; }
+@media (max-width: 480px) {
+  .seccheck input[type="checkbox"] { width: 44px; height: 44px; }
+}
+
+/* The trending word cloud. Sizes come from js/tag-stats.js and are bounded so
+   the rarest tag is still readable — the floor is --t-xs, the app's own
+   smallest text. A cloud whose small end cannot be read has hidden its data
+   behind a decoration. */
+.tagcloud { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline;
+  padding: 6px 2px; line-height: 1.7; }
+.tagcloud a { color: var(--link); text-decoration: none; }
+.tagcloud a:hover { text-decoration: underline; }
+
+/* ---- View modes: the pill under the ring, and the reel (plan 2026-09-14-plan-clips) ----
+   The view pill wears the ring pill's classes (js/view-mode.js) and takes the
+   same slot dressing, so the two dials in the nav read as one instrument. */
+/* the View dropdown in the top bar: the sort bar's select, kept narrow so the
+   bar still fits one row at 320px with the burger, the wordmark, the skin
+   toggle and the avatar beside it */
+.masthead .viewsel { max-width: 96px; }
+/* At phone widths the bar has to stay ONE row with the dropdown in it (4j's
+   measurement: 61px one row, 113px two — and the reel and the drawer both
+   assume 61). The wordmark keeps its emblem and loses its word (the link's
+   accessible name is still "Forage": font-size 0 hides the glyphs, not the
+   text), the gaps tighten, the dropdown narrows to its word and its arrow. */
+@media (max-width: 480px) {
+  /* measured 2026-09-25 at 320px signed out: 44 + 44 + (73 + 44 + 74) + gaps + padding
+     = 327 with 8px gaps — seven over. 6px gaps and a 10px-padded door make it 311. */
+  .masthead { gap: 6px; padding-left: var(--s2); padding-right: var(--s2); }
+  .masthead .who { gap: 6px; }
+  .accountbtn.signin { padding: 0 10px; }
+  /* emblem only, but still a 44px target (MOBILE-FIRST's floor; avatar-nav and
+     mobile-fit both measure it) */
+  .masthead .wordmark { font-size: 0; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
+  .masthead .wordmark-glyph { margin-right: 0; }
+  .masthead .viewsel { max-width: 84px; padding-left: 8px; padding-right: 22px; }
+  /* The sum above is a macOS-font sum: Linux's fallback font is wider and CI
+     measured two rows (111px) at 320. So the one row is a rule, not a budget:
+     the bar never wraps here, and the width a wide font takes comes out of
+     the dropdown's word (it clips; its arrow stays) — never the sign-in door.
+     Only the burger bar (js/main.js, the bluesky population): the memory
+     population's masthead carries a nav row and a search and is BUILT to wrap
+     (mobile-fit measures it overflowing to 407px if forced onto one row). */
+  .masthead:has(> .navburger) { flex-wrap: nowrap; }
+  .masthead:has(> .navburger) .who { min-width: 0; }
+  .masthead:has(> .navburger) .viewsel { min-width: 0; flex: 0 1 auto; text-overflow: ellipsis; }
+  .masthead:has(> .navburger) .who > :not(.viewsel) { flex: none; }
+  .masthead:has(> .navburger) .accountbtn.signin { white-space: nowrap; }
+}
+/* The reel is the board's card shown as a snapping stack: the container is the
+   scroller (snap needs the scroller to be the thing with the items), sized to
+   the viewport under the masthead, one frame per screen. `dvh` follows the
+   phone's collapsing browser chrome; the 61px is the masthead's height at
+   every width (the drawer's `top` uses the same number). */
+.reel { position: relative; height: calc(100dvh - 61px); overflow-y: auto; scroll-snap-type: y mandatory;
+  scroll-margin-top: 61px; background: #000; border-radius: var(--radius-card); overscroll-behavior-y: contain; }
+/* The board's own tools, over the frames and holding still while they turn: the type, and where
+   the frames came from. Above a mounted player (.stage-video is z-index 3 inside its stage).
+   Words over somebody's picture stand on .55 black at the least: 4.7:1 on a white one. */
+.reel-bar { position: sticky; top: 0; z-index: 6; height: 0; padding: 0 var(--s3); color: #fff; pointer-events: none; }
+.reel-bar > * { pointer-events: auto; margin-top: var(--s3); }
+.reel-bar > .typesel + .reel-origin { margin-top: 6px; }
+.reel-bar .typesel { background-color: rgba(0,0,0,.6); color: #fff; border-color: rgba(255,255,255,.35); }
+.reel-bar .typesel option { color: #000; background: #fff; }
+/* under the type and clear of a video's two buttons */
+.reel-origin { display: block; width: fit-content; max-width: calc(100% - 72px); padding: 2px 8px; border-radius: var(--radius-chip); background: rgba(0,0,0,.6); color: #fff; }
+/* A frame: the picture, video or words are the whole screen, and the post's row lies over
+   the foot of it. The row lets a press through to the picture except on what can be pressed. */
+.reel-item { scroll-snap-align: start; scroll-snap-stop: always; height: 100%; position: relative; overflow: hidden; background: #000; }
+.reel-stage { position: absolute; inset: 0; }
+.reel-stage > * { height: 100%; }
+.reel-stage > :is(.stage, .stage-grid), .reel-stage > .reel-veil > :is(.stage, .stage-grid), .reel-stage .extcard > .stage { max-height: none; height: 100%; aspect-ratio: auto; margin: 0; border: 0; border-radius: 0; }
+.reel-stage .extcard { height: 100%; margin: 0; border: 0; border-radius: 0; background: none; }
+.reel-stage > .extcard > .ext-caption, .reel-stage > .reel-veil > .extcard > .ext-caption { display: none; } /* the row names it */
+.reel-stage .media-strip { padding: 72px var(--s3) 0; }
+.reel-stage .ext-embed { inset: 0; margin: auto; height: auto; aspect-ratio: 16 / 9; } /* YouTube's own controls stay clear of the words */
+.reel-stage .dots { bottom: auto; top: 56px; }
+.reel-stage .stage-counter, .reel-stage .stage-alt { top: var(--s3); bottom: auto; }
+.reel-stage .stage-slide .stage-alt { top: 36px; }
+.reel-stage .stage-badge { bottom: auto; top: 64px; left: var(--s3); }
+.reel-row { position: absolute; inset: auto 0 0; z-index: 4; pointer-events: none; padding-top: 40px; color: #fff;
+  background: linear-gradient(to top, rgba(0,0,0,.85), rgba(0,0,0,.58) calc(100% - 40px), rgba(0,0,0,0)); }
+.reel-row :is(a, button, .actions, .posttitle) { pointer-events: auto; }
+.reel-row .postrow { position: static; border: 0; background: none; padding: 0 76px var(--s4) var(--s4); min-height: 56px; }
+.reel-row .postrow :is(.who, .who a, .posttitle, .posttitle a, .muted, .byline, .byline *, .reply-context, .reply-context a, .repost-context, .cbtn, .vote, .kebab) { color: #fff; }
+.reel-row .postrow .byline .av { width: 32px; height: 32px; font-size: 12px; }
+.reel-row .byline { font-size: var(--t-sm); align-items: center; }
+.reel-row .posttitle { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: var(--t-sm); }
+.reel-row .reply-context { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.reel-row .posttitle a { text-decoration: underline; }
+.gram-note { display: flex; align-items: center; min-height: 44px; margin-bottom: -8px; color: #fff; font-size: var(--t-sm); font-weight: 600; }
+.reel-row .actions { position: absolute; right: 0; bottom: 52px; width: 68px; display: flex; flex-direction: column; gap: 6px; align-items: center; margin: 0;
+  padding: 0; }
+/* the shade behind the buttons, which stand higher than the words do */
+.reel-row::before { content: ''; position: absolute; right: 0; bottom: 0; z-index: -1; width: 130px; height: 400px;
+  background: linear-gradient(to left, rgba(0,0,0,.58) 68px, rgba(0,0,0,0)); -webkit-mask: linear-gradient(to top, #000 calc(100% - 140px), transparent); mask: linear-gradient(to top, #000 calc(100% - 140px), transparent); }
+.reel-row .postrow.compact .actions > :is(.cbtn, .vote) { flex-direction: column; justify-content: center; align-items: center; min-height: 50px; min-width: 48px; gap: 2px;
+  padding: 0; margin: 0; background: none; border: 0; font-size: 12px; opacity: 1; }
+.reel-row .actions > * > :first-child { font-size: 24px; line-height: 1; }
+.reel-row .actions .glyph { width: 24px; height: 24px; }
+.reel-row .vote[aria-pressed="true"] .arrow { color: var(--boost-on-dark, #ffb35c); }
+.reel-row .postrow.compact .kebab { position: absolute; right: 12px; bottom: 6px; width: 44px; height: 44px; margin: 0; }
+.reel-item:has(.gram-words) .reel-row::before { display: none; } /* those frames are dark already */
+/* pause and sound, for a video that is playing */
+.gram-btns { position: absolute; top: var(--s3); right: var(--s3); z-index: 5; display: flex; gap: var(--s2); }
+.gram-btn { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: var(--radius-round);
+  background: rgba(0,0,0,.6); color: #fff; cursor: pointer; }
+.gram-btn svg { width: 22px; height: 22px; }
+/* the words as the screen: centred while they fit, and scrolling when they do not */
+.gram-words { height: 100%; overflow-y: auto; display: grid; background: linear-gradient(160deg, color-mix(in srgb, var(--brand) 55%, #0c0f0d), #14181d); color: #fff; cursor: pointer; }
+.gram-page { align-self: safe center; min-width: 0; padding: 72px 80px 132px var(--s4); }
+.gram-page > * + * { margin-top: var(--s3); }
+.gram-page > .posttext { font-size: 26px; line-height: 1.3; font-weight: 600; color: #fff; overflow-wrap: anywhere; }
+.gram-words[data-long] .gram-page > .posttext { font-size: 20px; font-weight: 500; }
+.gram-page > .posttext a { color: inherit; text-decoration: underline; }
+.gram-page .stage { max-height: 240px; }
+.gram-page :is(.extcard, .quoted) { margin-inline: 0; background: var(--card); color: var(--text); cursor: auto; }
+.reel-empty { padding: 72px var(--s4) var(--s4); color: #fff; }
+.reel:has(.reel-empty) { height: auto; }
+@media (max-width: 360px) { .gram-page > .posttext { font-size: 22px; } .gram-words[data-long] .gram-page > .posttext { font-size: 17px; } }
+@media (max-width: 800px) {
+  .main .card:has(> .reel) { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; }
+  .reel { border-radius: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .reel { scroll-snap-type: none; } }
+@media (min-width: 801px) {
+  /* Under a desktop's masthead the reel need not be the whole window: a
+     frame taller than a phone reads as a wall, so the column's height is
+     capped and centred like a phone stood on the desk. */
+  .reel { height: min(calc(100dvh - 80px), 860px); }
+}
+/* A labeled frame: the label and a press, the media closed behind it (view
+   modes, the reel's rule for a warn verdict — stricter than the row's blur,
+   because a frame is a screen). */
+.reel-veil { height: 100%; display: grid; place-items: center; color: #fff; }
+.reel-veil > summary { list-style: none; cursor: pointer; text-align: center; padding: var(--s4); min-height: 44px; }
+.reel-veil > summary::-webkit-details-marker { display: none; }
+.reel-veil[open] { display: block; }
+.reel-veil[open] > summary { position: absolute; top: 60px; left: 0; right: 0; z-index: 2; }
+
+/* What is on the board first, how it is drawn second: at phone width they are two lines. */
+@media (max-width: 480px) {
+  .sortbar:has(.typesel) > * { order: 1; }
+  .sortbar:has(.typesel) > :is([data-sort], [data-from], .typesel, .chip, .refresh) { order: 0; }
+  .sortbar:has(.typesel) > .refresh { margin-left: auto; }
+  .sortbar:has(.typesel) > .grow { flex: 0 0 100%; height: 0; margin-top: -8px; }
+}
+
+/* ---- Forum: topics (plan 2026-12-23-plan-formats-and-types) ----
+   The topic's own post is the row it always was; what was said about it stands under it
+   behind a rule, one step in for each level. */
+.topic { background: var(--card); border-bottom: 1px solid var(--border); }
+.topic > .postrow { background: transparent; border-bottom: 0; }
+.topic-said .postrow.said { background: transparent; border: 0; border-left: 2px solid var(--border);
+  margin-left: calc(var(--s3) + var(--depth, 0) * var(--s4)); padding: 4px 0 4px var(--s3); }
+.topic-said .said .posttitle { font-size: .95em; }
+.topic-more { display: flex; align-items: center; min-height: 44px; width: 100%; padding: 0 var(--s3); border: 0; background: none;
+  color: var(--link, var(--brand)); font: inherit; font-size: var(--t-sm); text-align: left; cursor: pointer; }
+.topic-more[aria-disabled] { cursor: default; color: var(--muted); }
+.topic-why { margin: 0; padding: var(--s2) var(--s3) 0; font-size: var(--t-sm); color: var(--muted); }
+.topics-note { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); padding: var(--s2) var(--s3);
+  font-size: var(--t-sm); background: var(--card); border-bottom: 1px solid var(--border); }
+.topics-note .btn { flex: none; min-height: 44px; }
+@media (max-width: 800px) {
+  .main .card.topics { background: transparent; border: 0; border-radius: 0; padding: 0; margin-inline: 0; }
+  .topic { padding: var(--s3) var(--s3) 0; border-bottom: 0; }
+  .topic + .topic { border-top: 3px solid color-mix(in srgb, var(--brand) 45%, var(--border)); }
+  .topic > .postrow { padding: 0; }
+  .topic-said .postrow.said { margin-left: calc(var(--depth, 0) * var(--s4)); }
+  .topic-more, .topic-why { padding-inline: 0; }
+}

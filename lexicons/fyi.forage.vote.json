@@ -1,0 +1,30 @@
+{
+  "lexicon": 1,
+  "id": "fyi.forage.vote",
+  "defs": {
+    "main": {
+      "type": "record",
+      "description": "A boost. Presence IS the vote: retraction is the record deleted, so there is no value to carry. (Bury was removed 2026-08-27; the vestigial value:1 field went 2026-08-29.)",
+      "key": "tid",
+      "record": {
+        "type": "object",
+        "required": [
+          "subject",
+          "createdAt"
+        ],
+        "properties": {
+          "subject": {
+            "type": "string",
+            "format": "at-uri",
+            "description": "The post or comment voted on"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "datetime",
+            "description": "Vote time"
+          }
+        }
+      }
+    }
+  }
+}

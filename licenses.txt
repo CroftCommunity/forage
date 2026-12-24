@@ -1,0 +1,9 @@
+Forage is AGPL-3.0 (/LICENSE). Its source: https://github.com/CroftCommunity/forage
+
+The published scripts also contain:
+
+// Vendored third-party bundle — pinned by test/vendor.test.js (sha256 + version, both directions).
+// @atproto/oauth-client-browser@0.5.3 (+ atprotoLoopbackClientMetadata from @atproto/oauth-types)
+// build: npx esbuild entry.js --bundle --format=esm --minify   (esbuild 0.28.2)
+// entry: export { BrowserOAuthClient } from '@atproto/oauth-client-browser'; export { atprotoLoopbackClientMetadata } from '@atproto/oauth-types';
+// content sha256 (below this header): ad8b0860092bdc5072493ee40101ea1378c788ae0665b3d84370d8dc3901f1cd

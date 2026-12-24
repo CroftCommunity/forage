@@ -1,0 +1,45 @@
+/* Usenet gray (newsprint) — the light half of the pair.
+
+   Was a two-block skin (light + a `:root:not([data-theme="light"])` dark
+   block). When the theme axis retired (ADR-003) that selector began matching
+   UNCONDITIONALLY, so this skin silently rendered its dark palette while the
+   registry called it light. Split into a proper sibling pair; skins/usenet-dark.css
+   carries the other half. test/skins.test.js now refuses any skin that keys off
+   data-theme, or that declares more than one :root block.
+
+   AA: #1C1C1C on #E8E8E4 is ~13:1. */
+
+:root {
+  --bg:          #E8E8E4;
+  --paper:       #E8E8E4;
+  --surface:     #F2F2EE;
+  --card:        #F5F5F1;
+  --card-2:      #EBEBE6;
+  /* the lit row (feed-row 22): the elevated surface itself — the paper ramp is
+     short, and one step off the card IS --card-2 */
+  --row-hover:   #EBEBE6;
+  --text:        #1C1C1C;
+  --ink:         #1C1C1C;
+  --ink-soft:    #444444;
+  --muted:       #575752;
+  --border:      #C4C4BC;
+  --line:        #C4C4BC;
+  --stripe:      #EFEFEA;
+
+  --link:        #20409A;
+  --brand:       #333333;
+  --brand-ink:   #333333;
+  --brand-fill:  #3A3A3A;
+  --brand-fill-hover: #4A4A4A;
+  --on-brand:    #F5F5F1;
+
+  --boost:       #20409A;
+  --bury:        #8A2A2A;
+  --tint:        #DEDED8;
+
+  --font-body:   Verdana, Geneva, Tahoma, sans-serif;
+  --font-display: Verdana, Geneva, Tahoma, sans-serif;
+  --radius-card: 2px;
+  --radius-chip: 2px;
+  --color-scheme: light;
+}

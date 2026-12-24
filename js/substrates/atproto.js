@@ -1,0 +1,460 @@
+// The atproto substrate, first cut (5c): the PURE event <-> record codec.
+// No network in this half — encoding folds an event stream into a record set
+// (create/put/delete on member repos, atproto's native shape); decoding
+// derives events back from records. The wire carries fyi.forage.* records
+// (lexicons/); local-only events (identity, prefs, read-state) bypass it.
+//
+// Design decisions (phase-5 split, probe-evidenced):
+// - Outbound, the local entity id IS the rkey; inbound, a foreign TID rkey
+//   derives `<prefix>_<did>_<rkey>` — cross-actor collision-free because the
+//   did is embedded and the PDS is the rkey authority (ADR-001's revisit).
+// - Retractions (un-vote, unsave, leave) are record DELETES; absence folds to
+//   the same state presence-derivation gives.
+// - Author-deletes are TOMBSTONE puts: content is cleared from the record
+//   (really gone from the wire) but deletedAt survives, so the contract's
+//   '[deleted]' masking behaves identically on every tier.
+// - Edits are puts with editedAt; decode emits created(final) + edited({}).
+
+const PREFIX = {
+  'fyi.forage.post': 'p',
+  'fyi.forage.comment': 'c',
+  'fyi.forage.vote': 'v',
+  'fyi.forage.save': 's',
+  'fyi.forage.feed': 'f',
+  'fyi.forage.membership': 'm',
+  'fyi.forage.mod': 'mod',
+  'fyi.forage.report': 'rep',
+};
+
+const SUBJECT_TYPE = { 'fyi.forage.post': 'post', 'fyi.forage.comment': 'comment' };
+
+export const looksLikeTid = (rkey) => /^[2-7a-z]{13}$/.test(rkey);
+
+export function deriveEntityId(prefix, did, rkey) {
+  return looksLikeTid(rkey) ? `${prefix}_${did}_${rkey}` : rkey;
+}
+
+export function uriToId(uri) {
+  const [, , did, collection, rkey] = uri.split('/');
+  const prefix = PREFIX[collection];
+  if (!prefix) throw new Error(`uriToId: unknown collection in ${uri}`);
+  return deriveEntityId(prefix, did, rkey);
+}
+
+const iso = (ts) => new Date(ts).toISOString();
+const parse = (s) => Date.parse(s);
+
+// ---- decode: one record -> its event(s) ----
+
+export function recordToEvents({ did, collection, rkey, value }) {
+  const id = deriveEntityId(PREFIX[collection] || 'x', did, rkey);
+  const evId = (suffix = '') => `ev_${did}_${rkey}${suffix}`;
+  const base = (type, ts, payload) => ({ id: evId(), type, actor: did, ts, payload });
+  const ts = parse(value.createdAt);
+
+  switch (collection) {
+    case 'fyi.forage.post': {
+      const events = [base('post.created', ts, {
+        id, feedId: uriToId(value.feed), format: value.format, title: value.title,
+        bodyMd: value.bodyMd, url: value.url, tagId: value.tagId,
+        nsfw: value.nsfw, spoiler: value.spoiler, held: value.held,
+      })];
+      if (value.editedAt) events.push({ id: evId('_edit'), type: 'post.edited', actor: did, ts: parse(value.editedAt), payload: { postId: id, patch: {} } });
+      if (value.deletedAt) events.push({ id: evId('_del'), type: 'post.deletedByAuthor', actor: did, ts: parse(value.deletedAt), payload: { postId: id } });
+      return events;
+    }
+    case 'fyi.forage.comment': {
+      const events = [base('comment.created', ts, {
+        id, postId: uriToId(value.subject),
+        parentId: value.parent ? uriToId(value.parent) : undefined,
+        bodyMd: value.bodyMd, quiet: value.quiet,
+      })];
+      if (value.editedAt) events.push({ id: evId('_edit'), type: 'comment.edited', actor: did, ts: parse(value.editedAt), payload: { commentId: id, patch: {} } });
+      if (value.deletedAt) events.push({ id: evId('_del'), type: 'comment.deletedByAuthor', actor: did, ts: parse(value.deletedAt), payload: { commentId: id } });
+      return events;
+    }
+    case 'fyi.forage.vote':
+      return [base('vote.set', ts, {
+        subjectType: subjectTypeOf(value.subject), subjectId: uriToId(value.subject),
+        // The EVENT layer needs a value (0 retracts, 1 boosts, and js/reducers.js
+        // branches on it); the RECORD layer has none, because a retraction is the
+        // record deleted. A record that EXISTS can only mean a boost, so this is the
+        // one value it can decode to — not a default standing in for missing data.
+        value: 1,
+      })];
+    case 'fyi.forage.save':
+      return [base('save.set', ts, {
+        subjectType: subjectTypeOf(value.subject), subjectId: uriToId(value.subject), saved: true,
+      })];
+    case 'fyi.forage.feed':
+      return [base('feed.created', ts, {
+        id, slug: value.slug, title: value.title, description: value.description, settings: value.settings,
+      })];
+    case 'fyi.forage.membership':
+      return [base('feed.joined', ts, { feedId: uriToId(value.feed) })];
+    case 'fyi.forage.mod': {
+      const type = `mod.${value.action}`;
+      const payload = value.subject
+        ? { subjectType: subjectTypeOf(value.subject), subjectId: uriToId(value.subject), reason: value.reason }
+        : { feedId: uriToId(value.feed), userId: value.targetDid, reason: value.reason, duration: value.duration };
+      return [base(type, ts, payload)];
+    }
+    case 'fyi.forage.report':
+      return [base('report.filed', ts, {
+        id, subjectType: subjectTypeOf(value.subject), subjectId: uriToId(value.subject),
+        feedId: uriToId(value.feed), reason: value.reason, ruleId: value.ruleId, detail: value.detail,
+      })];
+    case 'fyi.forage.roster':
+      return []; // configuration, consumed by intake, never an event
+    default:
+      throw new Error(`recordToEvents: unknown collection ${collection}`);
+  }
+}
+
+function subjectTypeOf(uri) {
+  const collection = uri.split('/')[3];
+  const t = SUBJECT_TYPE[collection];
+  if (!t) throw new Error(`subjectTypeOf: ${uri} is not a post or comment`);
+  return t;
+}
+
+// Local-only event types: never on the wire, pass through the codec verbatim.
+export const LOCAL_ONLY = new Set(['account.registered', 'account.suspended', 'prefs.updated', 'notification.read']);
+
+// ---- encode: an event stream -> a record set + the local remainder ----
+
+export function encodeEvents(events) {
+  const store = new Map();   // did \0 collection \0 rkey -> record
+  const index = new Map();   // entityId -> record (posts, comments, feeds, reports)
+  const locals = [];
+
+  // The separator is a NUL because it cannot occur in a did, a collection or an rkey,
+// so the composite key is unambiguous. It is written as the ESCAPE `\0` and not as a
+// literal NUL byte: two literal NULs were committed here, which made the whole file
+// BINARY to git — `git diff` reported only "Binary files differ", `grep` silently
+// matched nothing, and any change to this file was invisible in review. Same value at
+// runtime, and the file is text again. (Found 2026-08-29 when a diff of this file
+// could not be applied.)
+const key = (did, collection, rkey) => `${did}\0${collection}\0${rkey}`;
+  const create = (did, collection, rkey, value) => {
+    const rec = { did, collection, rkey, value };
+    store.set(key(did, collection, rkey), rec);
+    return rec;
+  };
+  const uriFor = (entityId) => {
+    const rec = index.get(entityId);
+    if (!rec) throw new Error(`encodeEvents: subject ${entityId} not in this event set`);
+    return `at://${rec.did}/${rec.collection}/${rec.rkey}`;
+  };
+  const fieldUriForSubject = (entityId) => {
+    const rec = index.get(entityId);
+    if (!rec) throw new Error(`encodeEvents: subject ${entityId} not in this event set`);
+    if (rec.collection === 'fyi.forage.post') return rec.value.feed;
+    return index.get(uriToId(rec.value.subject)).value.feed; // comment -> its post -> feed
+  };
+
+  for (const ev of events) {
+    const p = ev.payload || {};
+    switch (ev.type) {
+      case 'feed.created':
+        index.set(p.id, create(ev.actor, 'fyi.forage.feed', p.id, {
+          $type: 'fyi.forage.feed', slug: p.slug, title: p.title,
+          ...(p.description !== undefined && { description: p.description }),
+          ...(p.settings !== undefined && { settings: p.settings }),
+          createdAt: iso(ev.ts),
+        }));
+        break;
+      case 'feed.settingsUpdated': {
+        const rec = index.get(p.feedId);
+        const { title, description, ...rest } = p.patch;
+        if (title !== undefined) rec.value.title = title;
+        if (description !== undefined) rec.value.description = description;
+        if (Object.keys(rest).length) rec.value.settings = { ...(rec.value.settings || {}), ...rest };
+        rec.value.editedAt = iso(ev.ts);
+        break;
+      }
+      case 'feed.joined':
+        create(ev.actor, 'fyi.forage.membership', p.feedId, {
+          $type: 'fyi.forage.membership', feed: uriFor(p.feedId), createdAt: iso(ev.ts),
+        });
+        break;
+      case 'feed.left':
+        store.delete(key(ev.actor, 'fyi.forage.membership', p.feedId));
+        break;
+      case 'post.created':
+        index.set(p.id, create(ev.actor, 'fyi.forage.post', p.id, {
+          $type: 'fyi.forage.post', feed: uriFor(p.feedId), format: p.format, title: p.title,
+          ...(p.bodyMd !== undefined && { bodyMd: p.bodyMd }),
+          ...(p.url !== undefined && { url: p.url }),
+          ...(p.tagId != null && { tagId: p.tagId }),
+          ...(p.nsfw && { nsfw: true }), ...(p.spoiler && { spoiler: true }),
+          ...(p.held && { held: true }),
+          createdAt: iso(ev.ts),
+        }));
+        break;
+      case 'post.edited': {
+        const rec = index.get(p.postId);
+        Object.assign(rec.value, p.patch, { editedAt: iso(ev.ts) });
+        break;
+      }
+      case 'post.deletedByAuthor': {
+        // tombstone: content leaves the wire, the deletion itself survives
+        const rec = index.get(p.postId);
+        rec.value = {
+          $type: 'fyi.forage.post', feed: rec.value.feed, format: rec.value.format,
+          title: '', createdAt: rec.value.createdAt, deletedAt: iso(ev.ts),
+        };
+        break;
+      }
+      case 'comment.created':
+        index.set(p.id, create(ev.actor, 'fyi.forage.comment', p.id, {
+          $type: 'fyi.forage.comment', subject: uriFor(p.postId),
+          ...(p.parentId != null && { parent: uriFor(p.parentId) }),
+          bodyMd: p.bodyMd, ...(p.quiet && { quiet: true }),
+          createdAt: iso(ev.ts),
+        }));
+        break;
+      case 'comment.edited': {
+        const rec = index.get(p.commentId);
+        Object.assign(rec.value, p.patch, { editedAt: iso(ev.ts) });
+        break;
+      }
+      case 'comment.deletedByAuthor': {
+        const rec = index.get(p.commentId);
+        rec.value = {
+          $type: 'fyi.forage.comment', subject: rec.value.subject,
+          bodyMd: '', createdAt: rec.value.createdAt, deletedAt: iso(ev.ts),
+        };
+        break;
+      }
+      case 'vote.set': {
+        const rkey = `vote-${p.subjectType}-${p.subjectId}`;
+        if (p.value === 0) store.delete(key(ev.actor, 'fyi.forage.vote', rkey));
+        else create(ev.actor, 'fyi.forage.vote', rkey, {
+          // No `value` on the wire: value 0 took the branch above and deleted the
+          // record, so everything reaching here is a boost and the field would be a
+          // required constant. Bury (-1) went 2026-08-27; this went 2026-08-29.
+          $type: 'fyi.forage.vote', subject: uriFor(p.subjectId), createdAt: iso(ev.ts),
+        });
+        break;
+      }
+      case 'save.set': {
+        const rkey = `save-${p.subjectType}-${p.subjectId}`;
+        if (!p.saved) store.delete(key(ev.actor, 'fyi.forage.save', rkey));
+        else create(ev.actor, 'fyi.forage.save', rkey, {
+          $type: 'fyi.forage.save', subject: uriFor(p.subjectId), createdAt: iso(ev.ts),
+        });
+        break;
+      }
+      case 'report.filed':
+        index.set(p.id, create(ev.actor, 'fyi.forage.report', p.id, {
+          $type: 'fyi.forage.report', subject: uriFor(p.subjectId), feed: uriFor(p.feedId),
+          reason: p.reason, ...(p.ruleId != null && { ruleId: p.ruleId }),
+          ...(p.detail !== undefined && p.detail !== '' && { detail: p.detail }),
+          createdAt: iso(ev.ts),
+        }));
+        break;
+      default: {
+        if (ev.type.startsWith('mod.')) {
+          const subjectish = p.subjectId !== undefined;
+          create(ev.actor, 'fyi.forage.mod', ev.id, {
+            $type: 'fyi.forage.mod', action: ev.type.slice(4),
+            feed: subjectish ? fieldUriForSubject(p.subjectId) : uriFor(p.feedId),
+            ...(subjectish && { subject: uriFor(p.subjectId) }),
+            ...(p.userId && { targetDid: p.userId }),
+            ...(p.reason && { reason: p.reason }),
+            ...(p.duration != null && { duration: p.duration }),
+            createdAt: iso(ev.ts),
+          });
+          break;
+        }
+        if (!LOCAL_ONLY.has(ev.type)) throw new Error(`encodeEvents: unmapped event type ${ev.type}`);
+        locals.push(ev);
+      }
+    }
+  }
+  return { records: [...store.values()], locals };
+}
+
+// ---- decode a record set (+ the local remainder) into one event stream ----
+
+export function decodeRecords(records, locals = []) {
+  const events = records.flatMap(recordToEvents).concat(locals);
+  return events.sort((a, b) => a.ts - b.ts);
+}
+
+// ---- scoped intake (pull) ----
+
+// The wire collections: every lexicon except the roster singleton.
+export const WIRE_COLLECTIONS = Object.keys(PREFIX);
+
+async function xrpcGet(service, path, params, transport) {
+  const url = new URL(`${service}/xrpc/${path}`);
+  for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
+  const res = await transport(url.toString());
+  if (!res.ok) throw new Error(`${path} failed: HTTP ${res.status}`);
+  return res.json();
+}
+
+// The deployment's aperture: the roster singleton in the founding DID's repo.
+export async function fetchRoster({ service, rosterDid, transport = fetch }) {
+  const data = await xrpcGet(service, 'com.atproto.repo.getRecord',
+    { repo: rosterDid, collection: 'fyi.forage.roster', rkey: 'self' }, transport);
+  return { members: data.value.members, feeds: data.value.feeds || [], title: data.value.title };
+}
+
+// Pull every member DID x wire collection (unauth listRecords — probe-proven),
+// paginate to exhaustion, decode into one ts-sorted event stream. Records from
+// DIDs outside `dids` cannot enter — the roster IS the scope.
+export async function fetchScopedEvents({ service, dids, transport = fetch }) {
+  const records = [];
+  for (const did of dids) {
+    for (const collection of WIRE_COLLECTIONS) {
+      let cursor;
+      do {
+        const params = { repo: did, collection, limit: 100, ...(cursor ? { cursor } : {}) };
+        const data = await xrpcGet(service, 'com.atproto.repo.listRecords', params, transport);
+        for (const r of data.records) {
+          records.push({ did, collection, rkey: r.uri.split('/').pop(), value: r.value });
+        }
+        cursor = data.cursor;
+      } while (cursor);
+    }
+  }
+  return decodeRecords(records);
+}
+
+// ---- the write path ----
+
+// A session-bound writer for the member's OWN repo. `uriFor` resolves local
+// entity ids to at-uris (built from intake + own writes by the caller).
+// write(type, payload, opts) validates the event, performs the record op(s),
+// and returns the event — the same contract memory.write has, async.
+export function createScopedWriter({ service, did, accessJwt, transport = fetch, uriFor }) {
+  async function xrpcPost(path, body) {
+    const res = await transport(`${service}/xrpc/${path}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${accessJwt}` },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) throw new Error(`${path} failed: HTTP ${res.status}`);
+    return res.json();
+  }
+  const create = (collection, rkey, record) =>
+    xrpcPost('com.atproto.repo.createRecord', { repo: did, collection, rkey, record });
+  const put = (collection, rkey, record) =>
+    xrpcPost('com.atproto.repo.putRecord', { repo: did, collection, rkey, record });
+  const del = (collection, rkey) =>
+    xrpcPost('com.atproto.repo.deleteRecord', { repo: did, collection, rkey });
+  const getOwn = async (collection, rkey) =>
+    (await xrpcGet(service, 'com.atproto.repo.getRecord', { repo: did, collection, rkey }, transport)).value;
+
+  async function write(type, payload, opts = {}) {
+    const p = payload || {};
+    const ts = opts.ts || Date.now();
+    const ev = { id: `ev_${did}_${type}_${ts}`, type, actor: did, ts, payload };
+    if (LOCAL_ONLY.has(type)) throw new Error(`scoped writer: ${type} is local-only, not a wire event`);
+    const { validateEvent } = await import('../schema.js');
+    validateEvent(ev);
+    switch (type) {
+      case 'post.created':
+        await create('fyi.forage.post', p.id, {
+          $type: 'fyi.forage.post', feed: uriFor(p.feedId), format: p.format, title: p.title,
+          ...(p.bodyMd !== undefined && { bodyMd: p.bodyMd }),
+          ...(p.url !== undefined && { url: p.url }),
+          ...(p.tagId != null && { tagId: p.tagId }),
+          ...(p.nsfw && { nsfw: true }), ...(p.spoiler && { spoiler: true }),
+          ...(p.held && { held: true }),
+          createdAt: iso(ts),
+        });
+        break;
+      case 'post.edited': {
+        const cur = await getOwn('fyi.forage.post', p.postId);
+        await put('fyi.forage.post', p.postId, { ...cur, ...p.patch, editedAt: iso(ts) });
+        break;
+      }
+      case 'post.deletedByAuthor': {
+        const cur = await getOwn('fyi.forage.post', p.postId);
+        await put('fyi.forage.post', p.postId, {
+          $type: 'fyi.forage.post', feed: cur.feed, format: cur.format,
+          title: '', createdAt: cur.createdAt, deletedAt: iso(ts),
+        });
+        break;
+      }
+      case 'comment.created':
+        await create('fyi.forage.comment', p.id, {
+          $type: 'fyi.forage.comment', subject: uriFor(p.postId),
+          ...(p.parentId != null && { parent: uriFor(p.parentId) }),
+          bodyMd: p.bodyMd, createdAt: iso(ts),
+        });
+        break;
+      case 'comment.edited': {
+        const cur = await getOwn('fyi.forage.comment', p.commentId);
+        await put('fyi.forage.comment', p.commentId, { ...cur, ...p.patch, editedAt: iso(ts) });
+        break;
+      }
+      case 'comment.deletedByAuthor': {
+        const cur = await getOwn('fyi.forage.comment', p.commentId);
+        await put('fyi.forage.comment', p.commentId, {
+          $type: 'fyi.forage.comment', subject: cur.subject, bodyMd: '',
+          createdAt: cur.createdAt, deletedAt: iso(ts),
+        });
+        break;
+      }
+      case 'vote.set': {
+        const rkey = `vote-${p.subjectType}-${p.subjectId}`;
+        if (p.value === 0) await del('fyi.forage.vote', rkey);
+        else await put('fyi.forage.vote', rkey, {
+          $type: 'fyi.forage.vote', subject: uriFor(p.subjectId), createdAt: iso(ts),
+        });
+        break;
+      }
+      case 'save.set': {
+        const rkey = `save-${p.subjectType}-${p.subjectId}`;
+        if (!p.saved) await del('fyi.forage.save', rkey);
+        else await put('fyi.forage.save', rkey, {
+          $type: 'fyi.forage.save', subject: uriFor(p.subjectId), createdAt: iso(ts),
+        });
+        break;
+      }
+      case 'feed.created':
+        await create('fyi.forage.feed', p.id, {
+          $type: 'fyi.forage.feed', slug: p.slug, title: p.title,
+          ...(p.description !== undefined && { description: p.description }),
+          ...(p.settings !== undefined && { settings: p.settings }),
+          createdAt: iso(ts),
+        });
+        break;
+      case 'feed.joined':
+        await create('fyi.forage.membership', p.feedId, {
+          $type: 'fyi.forage.membership', feed: uriFor(p.feedId), createdAt: iso(ts),
+        });
+        break;
+      case 'feed.left':
+        await del('fyi.forage.membership', p.feedId);
+        break;
+      case 'report.filed':
+        await create('fyi.forage.report', p.id, {
+          $type: 'fyi.forage.report', subject: uriFor(p.subjectId), feed: uriFor(p.feedId),
+          reason: p.reason, ...(p.ruleId != null && { ruleId: p.ruleId }),
+          ...(p.detail && { detail: p.detail }), createdAt: iso(ts),
+        });
+        break;
+      default: {
+        if (!type.startsWith('mod.')) throw new Error(`scoped writer: unmapped event type ${type}`);
+        const subjectish = p.subjectId !== undefined;
+        await create('fyi.forage.mod', ev.id, {
+          $type: 'fyi.forage.mod', action: type.slice(4),
+          feed: uriFor(subjectish ? p.feedId ?? p.subjectId : p.feedId),
+          ...(subjectish && { subject: uriFor(p.subjectId) }),
+          ...(p.userId && { targetDid: p.userId }),
+          ...(p.reason && { reason: p.reason }),
+          ...(p.duration != null && { duration: p.duration }),
+          createdAt: iso(ts),
+        });
+      }
+    }
+    return ev;
+  }
+  return { write };
+}

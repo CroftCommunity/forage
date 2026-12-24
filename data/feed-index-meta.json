@@ -1,0 +1,25 @@
+{
+  "generatedAt": "2026-12-22T13:26:37.502Z",
+  "counts": {
+    "feeds": 1761,
+    "starterPacks": 1365,
+    "edges": 440,
+    "providers": 122
+  },
+  "requests": 3393,
+  "retries": 0,
+  "seconds": 2231,
+  "inputs": {
+    "providers": 122,
+    "pins": 0,
+    "feedQueries": 319,
+    "starterPackQueries": 64
+  },
+  "floors": {
+    "likes": 100,
+    "joins": 10,
+    "perScript": 25,
+    "minLikes": 5,
+    "perCreator": 25
+  }
+}

@@ -1,0 +1,162 @@
+/* Forage design tokens — spec §3, anchored to the Forage brand green and warmed
+   toward the rook-and-wreath illustration (paper, twig browns, moss) in the
+   2026-08 brand pass. Every text/background pair below passes AA
+   (body >= 4.5, large/UI >= 3.0).
+
+   THIS FILE IS THE LIGHT PALETTE. Skins subsumed themes (ADR-003, plan
+   2026-08-26-1): a palette is a skin, so dark lives in skins/forage-dark.css
+   and the OS preference resolves in js/skins.js. This file used to hand-sync
+   the same values across three blocks (:root, [data-theme="dark"], and a
+   duplicated prefers-color-scheme block) — a standing drift hazard. There is
+   one now.
+
+   Two brand roles are split so the wordmark and buttons can differ, and so a
+   dark sibling can lift one without breaking the other:
+     --brand-ink   brand green for TEXT (wordmark, active tab, gutter, accents)
+     --brand-fill  brand green for BUTTON fills (paired with --on-brand text)
+   Here both are deep green. skins/forage-dark.css lifts -ink to a legible leaf
+   green while keeping -fill deep, so white button text still passes.
+
+   --color-scheme carries native chrome (scrollbars, form controls, caret). It
+   is a TOKEN rather than a raw property because skinScan rejects real CSS
+   properties — a raw `color-scheme` here would leave every dark skin with
+   light scrollbars. css/app.css applies it.                                  */
+
+:root {
+  /* Raw brand ramp (theme-independent) */
+  --green-950: #14251A;
+  --green-900: #23492C;
+  --green-700: #33623A;
+  --green-600: #41724A;
+  --green-500: #578A61;
+  --green-300: #AFC9A8;
+  --brown-600: #7A5B3E;   /* twig — accents, art borders */
+  --brown-300: #B99B7B;
+
+  /* ---------- LIGHT palette (default) ---------- */
+  --bg:          #F8F4EC;   /* app background (illustration paper) */
+  --card:        #FFFFFF;   /* cards */
+  --card-2:      #F2EDE2;   /* hover / elevated (warm) */
+  /* The row under the pointer (feed-row v10, decision 22 — bsky.app's and
+     reddit's model: the CARD lights, the text does not underline). One step
+     off the card toward --card-2 and short of it, so a control's own hover
+     still shows on a lit row. EVERY skin declares its own (test/skins.test.js
+     grades it: >= 3 L* off the row's resting ground, <= 12 — a hover, not a
+     selection — and AA for text, muted and link on it). */
+  --row-hover:   #F9F6F1;
+  --text:        #2B251C;   /* primary text (warm ink) */
+  --muted:       #68604F;   /* metadata, timestamps (AA on bg) */
+  --border:      #E3DCCD;   /* borders, collapse gutter at rest (twig-warm) */
+
+  --link:        #38683F;
+  --brand-ink:   #33623A;   /* brand moss as TEXT (lightened from #245029) */
+  --brand-fill:  #41724A;   /* brand moss as button FILL (lightened) */
+  --brand-fill-hover: #4A7F54;
+  --on-brand:    #FFFFFF;   /* text on brand-fill */
+
+  --boost:       #41724A;   /* boost-active */
+  /* Was "bury-active, controversial, limits". Downvotes are gone (plan
+     2026-08-27-1) and Controversial goes with them, so the only role left is
+     the rate-limit notice. The TOKEN keeps its name for now because six skins
+     declare it; renaming it is a six-file sweep for a word, and the comment is
+     what stops the next reader looking for a downvote to match it. */
+  --bury:        #A24D2C;   /* limits (the rate-limit notice) */
+  --tint:        #EAEFDF;   /* moss tint: joined chip, active-tab bg */
+
+  --gold-500:    #C99A3C;   /* gold for fills/borders (pins, steward, tags) */
+  /* Darkened from #8A6A1E 2026-08-26. `.tag` paints this on
+     color-mix(--gold-500 18%, --card), and that computed background put it at
+     4.33 here and 4.02 on the usenet card — under AA, in a role no per-skin
+     contrast note covered because the background is arithmetic rather than a
+     token. Same value the phpBB skins already use, so the palettes converge
+     rather than gaining a variant. test/skins.test.js computes the pair. */
+  --gold-strong: #7A6110;   /* gold as readable TEXT */
+
+  --danger:      #9E2F26;   /* removals, ban, destructive */
+  --danger-ink:  #8F2A22;   /* danger text on danger tint */
+  --danger-tint: #F8ECEA;   /* danger surface */
+
+  --clay-600:    #A24D2C;   /* stable clay for the unread pill (white text) */
+  --stripe:      rgba(0,0,0,.03); /* dev-bar hatch */
+
+  /* Back-compat aliases (older rules reference these names) */
+  --paper:    var(--bg);
+  --surface:  var(--card);
+  --ink:      var(--text);
+  --ink-soft: var(--muted);
+  --line:     var(--border);
+  --brand:    var(--brand-ink);   /* text/accent brand by default */
+  --green-100: var(--tint);
+
+  /* Space — 8pt scale */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
+  /* Type scale 13/14/16/20/26 */
+  --t-xs: 13px; --t-sm: 14px; --t-md: 16px; --t-lg: 20px; --t-xl: 26px;
+
+  /* ---- forum chrome (Phase 2, plan 2026-08-26-1) ----
+     Named for what a FORUM has, because those names come from the selectors
+     real phpBB styles carry (.headerbar/.forumbg, .bg1/.bg2/.bg3, .navbar,
+     .panel, a:hover). Naming them this way makes importing a theme a
+     near-identity mapping instead of a translation with judgement in it.
+
+     EVERY default below is a passthrough to whatever the rule used before, so
+     the default skin renders exactly as it did and only a skin can move it. */
+  --link-hover:   var(--link);      /* today a:hover only underlines */
+  --band-fill:    var(--card);      /* masthead + category bands */
+  --band-ink:     var(--text);
+  --band-link:    var(--link);
+  --band-brand:   var(--brand);     /* the wordmark, which SITS on the band */
+  --nav-fill:     transparent;      /* the tab strip has no fill today */
+  --panel:        var(--card);      /* side/aside surfaces */
+  --row-odd:      transparent;      /* post rows are unstriped today */
+  --row-even:     transparent;
+  --row-head:     transparent;      /* section header bars */
+  --card-shadow:  none;             /* bevels ride here; flat by default */
+  /* The modal scrim. A `<dialog>`'s ::backdrop defaults to a UA colour that no
+     skin can reach, so a skinned app gets one unskinnable surface — which is
+     exactly the class of gap --band-brand exists to close. It DIMS content
+     rather than being a surface of its own, so the default is dark on every
+     skin (a light scrim over a dark skin does not read as "behind"); a skin
+     that wants a different veil now has somewhere to say so. */
+  --scrim:        rgba(0, 0, 0, .55);
+  /* ---- the ART slots (graphical skins, plan 2026-08-30-plan-warm-skins) ----
+     A skin could move colours, fonts and radii and nothing else: a picture had
+     no token to ride on. Each slot is a <bg-image> LAYER LIST that app.css
+     paints OVER the solid token it belongs to (`var(--page-art), var(--bg)`),
+     so `none` renders byte-identically to today and a skin can put a gradient,
+     an inline SVG, or a file under /skins/art/ there. The solid beneath stays
+     the graded surface: text never sits on a picture — a gradient's every
+     colour stop is graded against the ink on it by test/skins.test.js, and a
+     url() must be a low-contrast texture or a veiled banner (docs/SKINS.md).
+     --accent-glow is a text-shadow for the wordmark and the active nav item:
+     the neon that a space skin is made of, and nothing on a light skin. */
+  --page-art:     none;
+  --band-art:     none;
+  --card-art:     none;
+  --accent-glow:  none;
+  /* The like's glyph (feed-row v13 decision 27). A skin restyles and restructures
+     nothing — but bsky.app's like IS a heart, and a Bluesky skin that drew a
+     triangle would be a costume. The glyph is painted from this token by
+     css/app.css (a ::before on .vote .arrow), so a skin may set '♥' and nothing
+     else moves: the control, its name, its count and its states are the same. */
+  --like-glyph:   '▲';
+
+  --radius-sm:    4px;
+  --radius-media: 8px;
+  --radius-round: 50%;
+  --radius-card: 6px;
+  --radius-chip: 999px;
+  /* The bottom sheet's top corners. Larger than a card's on purpose — it is the
+     one surface that slides up from the edge, and the corner is what says so.
+     A token rather than a literal because a skin that squares the UI
+     (--radius-card:0) must be able to square this too; test/skins.test.js is
+     the teeth on that. */
+  --radius-sheet: 16px;
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: ui-serif, Georgia, "Times New Roman", serif;
+  --gutter-rule: 2px;
+  --gutter-hit: 24px;
+
+  --color-scheme: light;
+}
+
