@@ -11,6 +11,7 @@
 //   7. a photo in Gram fills its frame, whatever the alt-text setting
 import assert from 'node:assert/strict';
 import { scenario } from './harness/scenario.mjs';
+import { redrawn } from './harness/redraw.mjs';
 import { RESPONSES as MIX, FAKE_SIGNED_IN } from './harness/mock-mix.mjs';
 import { RESPONSES as REEL, PEOPLE_RESPONSES, FEED, CLIP_URIS, BOARD_PATH, inMode, ofType, inScope, autoplay, HLS_DOUBLE } from './harness/mock-reel.mjs';
 
@@ -102,7 +103,7 @@ async function liked() {
     await like.click();
     await p.waitForFunction(() => window.__shimHits.some((h) => h.url.includes('deleteRecord')));
     assert.deepEqual([await writes(p, 'createRecord'), await writes(p, 'deleteRecord')], [1, 1], 'the second press takes it back');
-    await p.evaluate(async () => (await import('/js/router.js')).rerenderNow());
+    await redrawn(p, () => p.evaluate(async () => (await import('/js/router.js')).rerenderNow()));
     await row(p, 'second0').waitFor();
     assert.deepEqual(await reads(), ['false', '5'], 'and so does taking it back');
   });
