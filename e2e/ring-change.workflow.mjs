@@ -174,6 +174,28 @@ async function byKeyboard() {
   } finally { await s.close(); }
 }
 
+// the bar is one of the board's controls: centred over the board, and dressed as they are
+async function oneOfTheControls() {
+  const s = await open(FEED, { init: [STORED_FOLLOWS, KNOWN_HERE] });
+  try {
+    for (const width of [1280, 390]) {
+      await s.page.setViewportSize({ width, height: 900 });
+      const m = await s.page.evaluate(() => {
+        const box = (n) => n.getBoundingClientRect(); const look = (n) => { const c = getComputedStyle(n); return [c.color, c.fontSize, c.fontWeight].join(' '); };
+        const pill = document.querySelector('[data-board-ring] .ringpill'); const sort = document.querySelector('.sortbar .pillsel'); const board = document.querySelector('.main');
+        const on = getComputedStyle(pill.querySelector(':checked + .ringseg')); const ink = getComputedStyle(document.querySelector('.accountbtn'));
+        return { off: Math.abs((box(pill).left + box(pill).right) - (box(board).left + box(board).right)) / 2, wide: box(pill).width, tall: [box(pill).height, box(sort).height],
+          rest: [look(pill.querySelector('.ringpill-in:not(:checked) + .ringseg')), look(sort)], on: [on.backgroundColor, ink.backgroundColor], gap: box(document.querySelector('.main h1')).top - box(pill).bottom };
+      });
+      assert.ok(m.off <= 1, `centred over the board @${width}: ${JSON.stringify(m)}`);
+      assert.ok(m.wide >= (width === 390 ? 360 : 540), `wide @${width}: ${m.wide}`);
+      assert.ok(Math.abs(m.tall[0] - m.tall[1]) <= 2, `as tall as the sort control @${width}: ${m.tall}`);
+      assert.equal(m.rest[0], m.rest[1], `lettered as the sort control is @${width}`);
+      assert.equal(m.on[0], m.on[1], `the chosen stop has the app's own fill @${width}`);
+    }
+  } finally { await s.close(); }
+}
+
 // what is counted and fetched for a reader follows their ring too
 async function onlyWhatTheyWouldSee() {
   const newer = { feed: [item(FRIEND, 'f9'), item(STRANGER, 's9'), item(STRANGER, 's8'), ...BOARD.feed], cursor: 'c1' };
@@ -242,6 +264,6 @@ async function theAccountArrives() {
 
 export async function run() {
   const failures = [];
-  for (const part of [everyBoard, sharingCounts, whileItReads, byKeyboard, onlyWhatTheyWouldSee, theAccountArrives]) await part().catch((e) => failures.push(e));
+  for (const part of [everyBoard, sharingCounts, whileItReads, byKeyboard, onlyWhatTheyWouldSee, oneOfTheControls, theAccountArrives]) await part().catch((e) => failures.push(e));
   if (failures.length) throw new Error(failures.map((e) => e.message).join('\n---\n'));
 }
