@@ -522,7 +522,8 @@ function ringNow() {
 const ringMoves = new WeakMap(); // a board's bar → bring its board under the ring; false when the page must be built again
 export const ringMoved = () => ringMoves.get(document.querySelector('[data-board-ring]'))?.() ?? false;
 
-// `redraw` draws the board from the posts it holds. `rebuilds` is true when the ring also
+// `redraw` draws the board from the posts it holds, and does nothing while they are still on their
+// way: Gram would take a frame drawn then for one the reader was already on. `rebuilds` is true when the ring also
 // decides where the posts come from, which is so for Gram's people.
 function boardRing({ redraw, rebuilds = () => false, says = true }) {
   const locked = !session && !accountSettling;
@@ -1309,7 +1310,8 @@ function renderBoard(card, loaded, { ringBar, wholeCorpus = false, reelOrigin = 
     node.dataset.type = type;
     card.replaceChildren(node, ...fewNode());
     if (prevTop !== null) node.scrollTop = prevTop;
-    else if (typeof node.scrollIntoView === 'function') requestAnimationFrame(() => node.scrollIntoView({ block: 'start' }));
+    // The reel on the board by then: a redraw in the same frame has already replaced this one.
+    else if (typeof node.scrollIntoView === 'function') requestAnimationFrame(() => (card.querySelector('.reel') ?? node).scrollIntoView({ block: 'start' }));
     return;
   }
   card.replaceChildren(...(topics ? [...(ordered.length ? topicsNote() : []), ...ordered.map((t) => topicNode(t, view))] : ordered.map((p) => lensRow(p, view))), ...fewNode());
@@ -1851,7 +1853,7 @@ function feedBoardView(entry, preInfo) {
   // so it remembers itself under its own key (and forgets with the scope)
   const cacheKey = rs ? `${boardCache.keyOf(entry)}:reel:${rs.type}:${rs.scope}` : boardCache.keyOf(entry);
   const ring = filteredBy();
-  const ringBar = boardRing({ says: !rs, rebuilds: () => !sameReel(entry.source.kind, rs), redraw: () => { repaint(); announce(); } });
+  const ringBar = boardRing({ says: !rs, rebuilds: () => !sameReel(entry.source.kind, rs), redraw: () => { if (card.isConnected) { repaint(); announce(); } } });
   const cached = boardCache.read(cacheKey, { ring });
   let lastInfo = cached?.info ?? null;
   const fetchPage = (cursor) => (rs ? reelPage(rs, { cursor, title: entry.title }) : lens.feed(entry.source, { title: entry.title, cursor }));
@@ -2140,7 +2142,7 @@ export function lensMixView(params) {
   let reelMembers = { total: 0, pool: 0 };
   const cacheKey = rs ? `mix:${slug}:reel:${rs.type}:${rs.scope}` : `mix:${slug}`;
   const ring = filteredBy();
-  const ringBar = boardRing({ says: !rs, rebuilds: () => !sameReel('mix', rs), redraw: () => repaint() });
+  const ringBar = boardRing({ says: !rs, rebuilds: () => !sameReel('mix', rs), redraw: () => { if (card.isConnected) repaint(); } });
   // a redraw or a Back shows what was loaded; following a link to the mix asks again
   const cached = ['pop', 'rerender'].includes(navKind()) ? boardCache.read(cacheKey, { ring }) : null;
   // where each source left off; a people reel keeps its one cursor here as { reel }
@@ -3213,7 +3215,7 @@ export function accountMenu() {
 export function lensUserView(params) {
   const handle = decodeURIComponent(params.handle);
   let repaint = () => {};
-  const ringBar = boardRing({ redraw: () => repaint() });
+  const ringBar = boardRing({ redraw: () => repaint() }); // nothing until the profile's posts are in
   const main = el('div', {}, ringBar.bar, skeleton(4));
   Promise.all([lens.profile(handle), lens.feed({ kind: 'author', actor: handle }, { title: `@${handle}` })])
     .then(([p, board]) => {

@@ -1,7 +1,7 @@
 # Plan 3: the ring on the board, filtering every board
 
 date: 2026-12-24
-**Status:** Phases 1 to 4 built and green on the branch, 2026-12-24; the mock is with the owner. The owner approves the mock before anything lands.
+**Status:** Phases 1 to 4 built and green on the branch, 2026-12-24; the owner approved mock v2 the same day; landing. The owner approves the mock before anything lands.
 repo: `CroftCommunity/forage` · base: `main` @ `2bd9bd3` · branch: `claude/ring-redesign`
 intake: `plans/2026-12-22-plan-video-review-changes.md` (F18; § The ring (Plan 3))
 drawing: `plans/mocks/ring-directions.html` v1, direction A

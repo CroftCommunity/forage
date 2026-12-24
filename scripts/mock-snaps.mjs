@@ -606,8 +606,7 @@ for (const [name, vp] of Object.entries(VIEWPORTS)) {
     await shoot(pf.page, 'deep-lens-prefs', 'lens:mock-deepthread', name, vp);
     await pf.close();
   }
-  // The same page scrolled to the ring's own settings — the exemption and, on
-  // the branch, the punch-hole under it. The plain prefs frame ends above both
+  // The same page scrolled to the ring's own settings. The plain prefs frame ends above both
   // at 900px, so a capture of it is byte-identical on either tree and cannot be
   // evidence of a change there (ring-universe, 2026-09-04: measured, 143318 B twice).
   if (wanted('deep-lens-prefs-ring')) {
@@ -781,8 +780,7 @@ for (const [name, vp] of Object.entries(VIEWPORTS)) {
 // the source, the active frame's muted player mounted — the player is W30's
 // double, so the poster is what the capture shows) and the veiled frame
 // (view-clip-veil: the labeled clip scrolled to, closed, never playing). Both
-// need the ring's exemption OFF for a /f/ board (the fixture board is a feed),
-// which is what a reader who wants a feed scoped sets; a mix needs nothing.
+// open Following, whose reel is its people's; a feed's is the feed's own (2026-12-24).
 // view-clip-pds (Phase 6): the Follows reel read from the members' DATA SERVERS with the
 // Beta switch on — the count line says so; counts hydrated from the AppView.
 const VIEW_ROUTES = ['view-clip', 'view-gram', 'view-nav', 'view-clip-fol', 'view-clip-veil', 'view-clip-pds'];
@@ -795,9 +793,9 @@ for (const [name, vp] of Object.entries(VIEWPORTS)) {
     const type = route === 'view-gram' ? 'photo' : 'video';
     const vx = await scenario('first-visit', { root: SERVE, mode: 'bluesky',
       initScripts: [...SKIN_INIT, FAKE_SIGNED_IN, reelMode(mode), ...(mode === 'gram' ? [FMT.ofType(type)] : []), REEL_HLS, ...(people ? [reelScope('fol')] : []), ...(pds ? [REEL_BETA] : [])],
-      responses: pds ? REEL_PDS : people ? REEL_PEOPLE : REEL });
+      responses: { ...(pds ? REEL_PDS : people ? REEL_PEOPLE : REEL), ...(people ? { 'getTimeline': { feed: [] } } : {}) } });
     await vx.page.setViewportSize({ width: vp.width, height: vp.height });
-    await vx.page.goto(`${vx.origin}${REEL_BOARD}`);
+    await vx.page.goto(`${vx.origin}${people ? '/f/following' : REEL_BOARD}`);
     await vx.page.waitForSelector((AS === 'current' && !people) || mode === 'forum' ? '.postrow' : `.reel[data-reel="${mode}"]`, { timeout: 15000 });
     await vx.page.evaluate(() => document.fonts?.ready);
     // view-nav: the control in the top bar (D7 v5) — the board's head, no drawer

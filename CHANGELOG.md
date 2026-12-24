@@ -8,6 +8,13 @@ below are the landings of that month, and everything earlier is in `git log`.
 
 ## 2026-12
 
+- 2026-12-24 **Your ring is on the board, and works on every one.** *Mutuals · Follows · World* now stands
+  above the board's name instead of in the side bar, and it filters feeds and hashtags too, which it used to
+  leave alone. A line above the posts says what it left, such as "Follows · 3 of the 12 topics here", with
+  *Show World* to bring everyone back. A stranger's post appears when somebody in your ring reposted, quoted or
+  answered it, and opening it from the board opens its thread. Changing the ring no longer reloads the board. If the list of who
+  you follow cannot be read, the board says so and offers *Try again*. *Exclude feeds and hashtags from your
+  ring* is gone from the account page. World is still where a new reader starts.
 - 2026-12-23 **Choosing Chirp is counted**, as choosing Gram is: that it was chosen, on which day and
   nothing else. The Usage data page lists it, and sharing off means it is never sent.
 - 2026-12-24 **Gram no longer starts the wrong video while it signs you in.** With your ring on Follows, a video from

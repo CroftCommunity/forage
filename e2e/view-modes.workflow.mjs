@@ -153,10 +153,10 @@ export async function run() {
   assert.equal(await e.page.locator('.masthead select[data-view-select]').count(), 1, 'the way back is still on screen');
   await e.close();
 
-  // ---- 7: the board's own clips are not played while the account settles. The first board is drawn before
-  // the session is known. Here its posts land just AFTER, while the account's settings are still on their way:
-  // for that long the guest's reel is on the page of a signed-in reader who asked for Follows. It used to play
-  // its first clip, which is nobody the reader follows (stopped a publish, 2026-12-24).
+  // ---- 7: nothing plays while the account settles. The first board is drawn before the session is known. Here
+  // its posts land just AFTER, while the account's settings are still on their way. At World the guest's reel is
+  // on the page for that long, and used to play its first clip before the account's mutes and blocks were in
+  // (stopped a publish, 2026-12-24). At Follows a board waits for its ring, so there is no reel yet to play.
   const LATE = `(() => {
     const real = window.fetch; let signedIn; const known = new Promise((r) => { signedIn = r; });
     window.__settling = false;
@@ -167,19 +167,22 @@ export async function run() {
       return real(input, init);
     };
   })();`;
-  const late = await scenario('first-visit', { mode: 'bluesky', initScripts: [FAKE_SIGNED_IN, inMode('gram'), ofType('video'), inScope('fol'), `try { localStorage.setItem('forage.ringexempt', '0'); } catch {}`, HLS_DOUBLE, LATE], responses: PEOPLE_RESPONSES });
-  await late.page.setViewportSize({ width: 390, height: 844 });
-  await late.page.goto(`${late.origin}${BOARD_PATH}`);
-  await late.page.waitForSelector('.reel-item[data-active="1"]', { timeout: 15000 });
-  assert.equal(await late.page.evaluate(() => window.__settling), true, 'premise: the account is still settling');
-  assert.deepEqual(await frames(late.page), CLIP_URIS, 'premise: the reel on the page is the board\u2019s own');
-  await late.page.evaluate(() => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 100))));
-  assert.deepEqual(await late.page.evaluate(() => window.__hlsSources), [], 'no clip plays before the account has settled');
-  await late.page.evaluate(() => { const go = () => { for (const r of window.__settle.splice(0)) r(); }; go(); setInterval(go, 20); });
-  await late.page.waitForSelector('.reel-item[data-active="1"] video[data-muted="1"]', { timeout: 10000 });
-  assert.deepEqual(await frames(late.page), FOL_WAVE_ONE, 'then it is the people the reader follows');
-  assert.equal(await late.page.evaluate(() => window.__hlsSources.length), 1, 'and the first of their clips plays');
-  await late.close();
+  for (const [ring, during] of [['world', CLIP_URIS], ['fol', []]]) {
+    const late = await scenario('first-visit', { mode: 'bluesky', initScripts: [FAKE_SIGNED_IN, inMode('gram'), ofType('video'), inScope(ring), HLS_DOUBLE, LATE], responses: PEOPLE_RESPONSES });
+    await late.page.setViewportSize({ width: 390, height: 844 });
+    await late.page.goto(`${late.origin}${BOARD_PATH}`);
+    await late.page.waitForFunction(() => window.__settling, null, { timeout: 15000 });
+    if (during.length) await late.page.waitForSelector('.reel-item[data-active="1"]', { timeout: 15000 });
+    await late.page.evaluate(() => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 300))));
+    assert.deepEqual(await frames(late.page), during, `${ring}: what is on the page while the account settles`);
+    assert.deepEqual(await late.page.evaluate(() => window.__hlsSources), [], `${ring}: no clip plays before the account has settled`);
+    await late.page.evaluate(() => { const go = () => { for (const r of window.__settle.splice(0)) r(); }; go(); setInterval(go, 20); });
+    if (ring === 'world') await late.page.waitForSelector('.reel-item[data-active="1"] video[data-muted="1"]', { timeout: 10000 });
+    else await late.page.waitForFunction(() => /^Follows · none of/.test(document.querySelector('[data-ring-line]')?.textContent ?? ''), null, { timeout: 10000 });
+    assert.deepEqual(await frames(late.page), during, `${ring}: then it is what the reader's ring lets through`);
+    assert.equal(await late.page.evaluate(() => window.__hlsSources.length), ring === 'world' ? 1 : 0, `${ring}: and only the first of those plays`);
+    await late.close();
+  }
 
   // ---- 7 (autoplay on, the default): the frame on screen plays, muted; the veil never does
   // Following and a mix are about people, so at Follows their reel is the people
