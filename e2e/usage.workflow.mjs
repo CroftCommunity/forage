@@ -116,6 +116,9 @@ export async function run() {
     const words = await page.locator('[data-usage]').innerText();
     for (const name of ['feature_liked', 'feature_saved', 'feature_replied', 'feature_followed']) assert.match(words, new RegExp(name), name);
     assert.match(words, /logged/i);
+    // the introduction leaves out neither the once-a-day counts nor a browser that asks for no sharing
+    assert.match(words, /and, once a day, roughly where in the world and on what kind of browser and device\./);
+    assert.match(words, /Sharing is on unless your browser asks sites not to share your data, or you turn it off here\./);
     assert.doesNotMatch(words, /tally\.croft\.ing/);
 
     // nothing kept has content in it
