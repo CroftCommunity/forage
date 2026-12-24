@@ -333,6 +333,9 @@ Found by capturing the engine beside the drawing (`plans/mocks/post-and-thread.h
 
 ## After the publish step (`plans/2026-12-23-plan-publish-step-and-bundling.md` § Not in this plan)
 
+- **`view-modes` failed once with two playlists asked for where one is expected** (2026-12-24, on the bundle, on a
+  laptop at load 41; then 18 passes in 18 runs). Cause not known: perhaps a repaint mounts the reel's player twice.
+  The check now names the playlists. A failing journey stops a publish, so a second sighting is worth a look.
 - **A content security policy.** 217 places set a `style` attribute, sign-in must reach any server a reader
   names, and video uses a worker made from a blob. A plan of its own.
 - **Lint and a loose type check** (decision D1 of the standards roadmap): 208 errors in 22 files to fix first.

@@ -29,3 +29,7 @@ test('it says what is sent, by which view, and links to all of it', () => {
   assert.match(words(main), /What you do in the sandbox stays in this browser/);
   assert.ok(links(main).includes('/usage'));
 });
+
+test('it links to the source: what is served is a bundle, and Forage is AGPL-3.0', () => {
+  assert.ok(links(about()).includes('https://github.com/CroftCommunity/forage'));
+});

@@ -174,7 +174,8 @@ export async function run() {
   // owner, 2026-09-25 (after the device look found an ended clip sitting at its last frame):
   // in Gram a video that ends starts again — the browser's own loop, no timer of ours
   assert.equal(await a.page.evaluate(() => document.querySelector('.reel-item[data-active="1"] video').loop), true, 'the reel\u2019s player loops');
-  assert.deepEqual(await a.page.evaluate(() => window.__hlsSources.length), 1, 'the active frame\u2019s playlist, and no other');
+  const playlists = await a.page.evaluate(() => window.__hlsSources);
+  assert.equal(playlists.length, 1, `the active frame’s playlist, and no other: ${playlists.join(' ')}`);
   // the labeled frame is veiled and does not play when it becomes active
   const veilIndex = FOL_WAVE_ONE.indexOf(LABELED.uri);
   assert.ok(veilIndex > 0);
