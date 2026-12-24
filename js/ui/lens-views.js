@@ -1863,7 +1863,7 @@ function feedBoardView(entry, preInfo) {
   const card = el('div', { class: 'card' });
   const more = moreControl({
     label: () => moreLabel(rs),
-    holds: () => allPosts.length > 0 || !!rs, // a ring's people are asked a few at a time, and the first few may have none
+    holds: () => (allPosts.length > 0 && ringNow().state !== 'waiting') || !!rs, // a ring's people are asked a few at a time, and the first few may have none
     hasMore: () => !!nextCursor || ahead.length > 0,
     fetchMore: () => paged.tap(),
   });
@@ -2191,7 +2191,7 @@ export function lensMixView(params) {
   const infoHost = el('div', {});
   const more = moreControl({
     label: () => moreLabel(rs),
-    holds: () => allPosts.length > 0 || !!rs, // a ring's people are asked a few at a time, and the first few may have none
+    holds: () => (allPosts.length > 0 && ringNow().state !== 'waiting') || !!rs, // a ring's people are asked a few at a time, and the first few may have none
     hasMore: () => Object.keys(cursors).length > 0 || ahead.length > 0,
     fetchMore: () => paged.tap(),
   });

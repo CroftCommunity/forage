@@ -13,7 +13,8 @@ const FOLLOWING = { feed: FEED.feed.map((it) => (it.post.uri === SHARED ? passed
 const author = at('yt').post.author;
 
 export const PROFILE_PATH = '/u/stranger';
-export const RESPONSES = { ...TOPICS,
+export const RESPONSES = {
+  [`getPostThread?uri=${encodeURIComponent(SHARED)}`]: { thread: { post: at('book').post, replies: ['yt', 'sq'].map((k) => ({ post: at(k).post, replies: [] })) } }, ...TOPICS,
   'getPreferences': MIX.getPreferences, 'getFeedGenerators': MIX.getFeedGenerators, 'getTimeline': FOLLOWING,
   'searchPosts': { posts: FEED.feed.map((it) => it.post) },
   'getAuthorFeed': { feed: FEED.feed.filter((it) => !it.reason && it.post.author.did === author.did) },

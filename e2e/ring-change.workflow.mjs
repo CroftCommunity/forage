@@ -174,6 +174,26 @@ async function byKeyboard() {
   } finally { await s.close(); }
 }
 
+// what is counted and fetched for a reader follows their ring too
+async function onlyWhatTheyWouldSee() {
+  const newer = { feed: [item(FRIEND, 'f9'), item(STRANGER, 's9'), item(STRANGER, 's8'), ...BOARD.feed], cursor: 'c1' };
+  const strangers = (n, cursor) => ({ feed: Array.from({ length: 5 }, (_, i) => item(STRANGER, `${n}${i}`)), cursor });
+  const later = `{ const f = window.fetch.bind(window); window.fetch = async (u, i) => (window.__newer && String(u.url || u).includes('getFeed?')
+    ? new Response(JSON.stringify(window.__newer), { status: 200, headers: { 'content-type': 'application/json' } }) : f(u, i)); }`;
+  const s = await open(FEED, { init: [STORED_FOLLOWS, KNOWN_HERE, later], responses: { 'cursor=c1': strangers('p', 'c2'), 'cursor=c2': strangers('q', 'c3'), 'cursor=c3': strangers('r', 'c4'), 'getFeed': { ...BOARD, cursor: 'c1' } } });
+  try {
+    const { page: p } = s;
+    await says(p, 'Follows · 2 of the 4 topics hereShow World');
+    assert.equal(await asked(p, 'getFeed'), 2, 'one page ahead, though it held nobody I follow');
+    const news = () => p.evaluate(async (n) => { window.__newer = n; await window.__forageCheckForNew(); const r = document.querySelector('[data-refresh]'); return [r.dataset.state, r.textContent.match(/\d+/)?.[0] ?? null]; }, newer);
+    assert.deepEqual(await news(), ['news', '1'], 'one new post I would see, not three');
+    await p.locator('[data-refresh]').click();
+    await becomes(p, ['f1', 'f2', 'f9']);
+    await choose(p, 'world');
+    await becomes(p, ['f1', 'f2', 'f9', 's1', 's2', 's8', 's9'], 'the others came with it');
+  } finally { await s.close(); }
+}
+
 // the board is asked for before the session's own answers are in
 async function theAccountArrives() {
   const r = await open('/f/following', { init: [STORED_FOLLOWS] });
@@ -182,11 +202,11 @@ async function theAccountArrives() {
   } finally { await r.close(); }
 
   const seen = `new MutationObserver(() => { if (document.body?.innerText.includes('post s1')) window.__sawStranger = true;
-    if (document.body?.innerText.includes('Finding the people you follow')) window.__sawFinding = true; }).observe(document, { childList: true, subtree: true, characterData: true });`;
+    if (document.body?.innerText.includes('Finding the people you follow')) { window.__sawFinding = true; if (/That.s everything/.test(document.body.innerText)) window.__sawEnd = true; } }).observe(document, { childList: true, subtree: true, characterData: true });`;
   const w = await open('/f/following', { init: [STORED_FOLLOWS, KNOWN_HERE, slowly(900), seen] });
   try {
     await becomes(w.page, FOLLOWED, 'however slow the list');
-    assert.deepEqual(await w.page.evaluate(() => [window.__sawFinding, window.__sawStranger]), [true, undefined], 'it waited and said so, and no stranger came and went');
+    assert.deepEqual(await w.page.evaluate(() => [window.__sawFinding, window.__sawStranger, window.__sawEnd]), [true, undefined, undefined], 'it waited and said so, no stranger came and went, and it did not say that was everything');
   } finally { await w.close(); }
 
   const watch = `new MutationObserver(() => { if (document.body?.innerText.includes('post s1')) window.__sawMuted = true; })
@@ -222,6 +242,6 @@ async function theAccountArrives() {
 
 export async function run() {
   const failures = [];
-  for (const part of [everyBoard, sharingCounts, whileItReads, byKeyboard, theAccountArrives]) await part().catch((e) => failures.push(e));
+  for (const part of [everyBoard, sharingCounts, whileItReads, byKeyboard, onlyWhatTheyWouldSee, theAccountArrives]) await part().catch((e) => failures.push(e));
   if (failures.length) throw new Error(failures.map((e) => e.message).join('\n---\n'));
 }
