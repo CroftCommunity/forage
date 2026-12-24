@@ -65,7 +65,7 @@ with any document **including this one**, they win; fix the document.
 11b. **Usage counts carry no content, and the receiver learns a name first.** A counter is a
     declared name in `js/usage/registry.js`: never a board, hashtag, post or handle, and nothing
     in the sandbox. A new name goes to croft-stack `tally/deploy/registries/forage.json` and is
-    live there BEFORE it merges here, because a merge is the release and the receiver drops a
+    live there BEFORE it merges here, because a merge is the release once its checks pass and the receiver drops a
     name it does not know in silence. A new route says which screen it is, or `null`, in
     `js/usage/screens.js` (a test fails until it does). Plan: `plans/2026-12-22-plan-usage-counts.md`.
 12. **For anything about Bluesky, there are TWO sources of truth and they answer
@@ -294,9 +294,8 @@ Every task ends with:
 2b. `npm run workflows` — the workflow corpus (`e2e/*.workflow.mjs`): the app as
    a running system in a real browser, shim-backed and hermetic; LIVE=1/DOCKER=1
    unlock the credentialed/daemon-bound journeys locally.
-2c. `npm run build-gate` and `npm run workflows:built` — the app is also built into a bundle (`build.mjs`,
-   `build/`), which forage.fyi does not serve yet (`plans/2026-12-23-plan-publish-step-and-bundling.md`). The same
-   journeys run on it. A journey that imports one of the app's files (`import('/js/…')`) says `doors: true` in
+2c. `npm run build-gate` and `npm run workflows:built` — forage.fyi serves a bundle (`build.mjs`, `build/`,
+   docs/HOSTING.md). The same journeys run on it. A journey that imports one of the app's files (`import('/js/…')`) says `doors: true` in
    its `scenario()`, and a new such file goes in `DOORS` (`build/site.mjs`). `PART=1/3` runs a third.
 3. The acceptance checklist items for affected screens. In the MEMORY population
    that means seat by seat via the dev-bar persona switcher (seat-level and
@@ -318,5 +317,5 @@ worktree — `git -C forage worktree add ../worktrees/<feature>/forage -b claude
 this checkout (stage by path, never `git add -A`; loose files in a shared checkout get swept into
 unrelated commits). Commit on a `claude/*` branch, push and open the PR without asking; ask
 before merging (`CroftC/.claude/COORDINATION.md`). Contested surfaces here — claim in `CroftC/.coordination/claims/` before
-touching: **landing on `main`** (the Pages deploy at forage.fyi follows it). Full protocol
+touching: **landing on `main`** (it is published at forage.fyi once every check has passed). Full protocol
 and the reasons behind it: `CroftC/.claude/COORDINATION.md`.

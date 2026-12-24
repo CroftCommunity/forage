@@ -5,10 +5,28 @@ provenance: `plans/2026-08-21-1-plan-rename-graze-to-forage.md` + its Execution 
 
 ## Serving model
 
-GitHub Pages, **legacy build from `main` @ `/`** — every merge to `main` deploys.
-No CI, no build step (static ES modules). The `CNAME` file at the repo root is the
-custom-domain source of truth (`forage.fyi`); GitHub auto-commits changes to it when
-the domain is edited via the Pages API/UI.
+GitHub Pages serves the **`gh-pages` branch**, which only CI writes. A merge to `main` runs every job of `ci.yml`;
+when all have passed, `deploy` publishes the bundle the browser journeys ran on (`npm run build`). A failing check
+publishes nothing. The secrets and dependency scans are a workflow of their own and do not stop a publish.
+
+What is live: `curl -s https://forage.fyi/version.json` names the version and the commit of `main` it was built from.
+
+- **Published:** the bundle (`app/`), the page, styles, skins, pictures, the feed index, the video player, `lexicons/`,
+  `client-metadata.json` (its address is the app's identity for sign-in: never move it), and the files
+  `build/site.mjs` lists. Nothing else in the repo is.
+- **Files a build replaces stay for 7 days.** `published.json` on `gh-pages` says since when.
+- **An older merge that finishes after a newer one does not publish.**
+- **Going back:** `git log origin/gh-pages`, then
+  `gh workflow run rollback.yml -f to=<full sha of the version you want>`. The next merge publishes over it, so
+  fix or revert on `main` too. Installed copies update to the earlier version like to any other.
+- **If the bundle itself is the problem:** Pages can serve `main` again, whose files still run unbuilt (until phase 7 of
+  `plans/2026-12-23-plan-publish-step-and-bundling.md`):
+  `gh api -X PUT repos/CroftCommunity/forage/pages -F 'source[branch]=main' -F 'source[path]=/'`. A reader without the
+  app installed who holds a page of the bundle then sees a blank one for up to 10 minutes.
+- **The weekly feed index** (`feed-index.yml`) commits to `main` and starts `ci.yml` itself: a push by a workflow starts no other.
+
+The `CNAME` file is copied into the build; change the custom domain there, not only in the Pages settings, or the next
+publish puts the old one back.
 
 - Custom domain: **forage.fyi**, HTTPS enforced (http and www 301 to the https apex).
 - Certificate: Let's Encrypt via GitHub, covers **apex + www**, auto-renews.
@@ -42,8 +60,8 @@ nameservers):
 
 Recovery for a genuinely stuck cert: remove and re-add the custom domain. Via API,
 `PUT {"cname": null}` may not work — `DELETE /repos/.../pages` removes the WHOLE Pages
-site; recreate with `POST /pages {"source":{"branch":"main","path":"/"}}` then
-`PUT -f cname=forage.fyi`. This is safe (the site rebuilds from main) and doubles as a
+site; recreate with `POST /pages {"source":{"branch":"gh-pages","path":"/"}}` then
+`PUT -f cname=forage.fyi`. This is safe (the site rebuilds from gh-pages) and doubles as a
 clean provisioning reset.
 
 **Verifying DNS from a dev machine:** beware interfering resolvers (OpenDNS intercepts
@@ -78,22 +96,23 @@ against `/f/` on a deep link and 404s; `test/invariants.test.js` scans for them.
 
 ## Service worker & deploys
 
-Assets are hashless; the SW (`sw.js`) serves the shell stale-while-revalidate, so a
-normal deploy is picked up on the visitor's next load. **Bump `CACHE`**
-(`forage-vN`) whenever you need a forced clean re-cache on first load — shell
-changes, icon/manifest changes, anything a returning visitor must see immediately.
+The published worker is generated (`build/worker.js`): its list is every file the app needs, and its version is a
+fingerprint of those files and its own code. So a merge that changes only a plan is not a new version for anyone.
 
-**Updates** (`sw.js`; tests: `e2e/update.workflow.mjs`). The new version is fetched while the old one runs, and
+**`sw.js` in the source is kept by hand** until phase 7, for the way back to `main`: a new module goes in `SHELL`, and
+a change to runtime files bumps `CACHE` (`forage-vN`).
+
+**Updates** (both workers; tests: `e2e/update.workflow.mjs`, `e2e/update-built.workflow.mjs`). The new version is fetched while the old one runs, and
 the next open is new.
 
 - **A version is stored whole or not at all.** Every file is fetched past the browser's 10-minute cache and
   checked before anything is stored. If one is missing, the install fails, the version on the device keeps
   working, and the browser tries again on the next open.
 - **The page must be this version's.** GitHub's own cache can hand out the previous page for up to 10 minutes
-  after a publish, and ignores a request for a fresh one. The worker checks which start file the page names.
+  after a publish, and ignores a request for a fresh one. The worker checks the page before it stores anything.
 - **The version before is kept on the device**, for a tab that is still running it. So Settings, and anyone
   looking at the caches, sees two; the newest is the one in charge.
-- Between versions, each open refreshes the stored files in the background, one request per file at a time.
+- What is not in the list, such as the feed index, is stored when first used and refreshed for next time.
 - `/sw.js` and `/version.json` are never answered from a cache.
 
 **Two rules about `SHELL`, both learned the hard way (v20/v21, 2026-08-26):**
@@ -108,22 +127,8 @@ the next open is new.
    The version readout in Settings is what surfaced it ("no cached shell on this
    device"), and `test/shell.test.js` now resolves every entry and fails on collisions.
 
-Verifying a deploy actually took: `curl -s https://forage.fyi/sw.js | grep CACHE`
-should show the version you shipped, and Settings → the version row should say
-*current* rather than *stale* after a reload.
-
-## The publish job (not served yet)
-
-Since phase 5 of `plans/2026-12-23-plan-publish-step-and-bundling.md`, a merge to `main` also builds the app and,
-only when every job of `ci.yml` has passed, writes it to the `gh-pages` branch. **forage.fyi still serves `main`**
-until the Pages source is switched, which is the owner's step.
-
-- Files a build replaces stay for 7 days. `published.json` on `gh-pages` says since when.
-- An older merge that finishes after a newer one does not publish.
-- **Going back:** `git log origin/gh-pages`, then
-  `gh workflow run rollback.yml -f to=<full sha of the version you want>`. The next merge publishes over it, so
-  fix or revert on `main` too.
-- The weekly feed index starts `ci.yml` itself: a push by a workflow starts no other workflow.
+Verifying a deploy actually took: `version.json` names your commit, and Settings → the version row says
+*current* on the second open.
 
 ## Brand assets
 

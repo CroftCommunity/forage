@@ -891,7 +891,8 @@ export function aboutView() {
   }
   main.append(el('p', { class: 'small muted', style: 'margin-top:16px' },
     'Related: ', el('a', { href: '/frontiers' }, 'Frontiers'), ' (what v1 defers) and ',
-    el('a', { href: '/settings' }, 'Preferences'), ' (skin, comment threshold, default sort).'));
+    el('a', { href: '/settings' }, 'Preferences'), ' (skin, comment threshold, default sort). Forage is free software (AGPL-3.0): ',
+    el('a', { href: 'https://github.com/CroftCommunity/forage', target: '_blank', rel: 'noopener noreferrer' }, 'its source code'), '.'));
   return { main, side: null };
 }
 

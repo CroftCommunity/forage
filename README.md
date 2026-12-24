@@ -18,13 +18,17 @@ for the sandbox. Details in *The front door, and the two populations* below.
 
 ## Run it
 
-No build step. Use the bundled preview server — it mirrors GitHub Pages, including
+The source runs as it is, unbuilt. Use the preview server in this repo — it mirrors GitHub Pages, including
 serving `404.html` for unknown paths, which is what makes clean-path deep links
 (`/f/@creator/rkey`, `/h/gardening`) behave locally the way they do in production:
 
 ```sh
-npm run preview        # http://127.0.0.1:8737
+npm run preview        # the source, at http://127.0.0.1:8737
+npm run preview:built  # the bundle, as forage.fyi serves it (needs npm install)
 ```
+
+forage.fyi serves a **bundle** of it: `npm run build` (esbuild) writes the app as about ten scripts into `dist/`, and
+CI publishes that once every check on `main` has passed. [docs/HOSTING.md](docs/HOSTING.md) has the details.
 
 Any static server works for the front page, but one without the 404 fallback will
 404 on every deep link. (ES modules need a server, not `file://`.) Signing in works
@@ -32,10 +36,9 @@ from `127.0.0.1` too: the app builds a loopback OAuth client_id, so you authoriz
 against the real Bluesky auth server from your machine.
 
 Tests run on the pinned Node (`.nvmrc`, enforced by `engine-strict`; `fnm install` reads
-the pin). The **app itself ships zero runtime dependencies** — no build step, no
-framework, no bundler. Dev dependencies exist only for the browser tier (Playwright,
-axe, Stryker), so `npm test` and `npm run conformance` run on a bare checkout and only
-`npm run workflows` needs `npm install`:
+the pin). The **app has no framework and no package to install at run time**. Dev dependencies are for
+the build (esbuild) and the browser tier (Playwright, axe, Stryker), so `npm test` and `npm run conformance` run on a bare checkout and only
+`npm run workflows`, `npm run build` and `npm run build-gate` need `npm install`:
 
 ```sh
 npm test              # units, characterization, purity + invariant scans, scenarios
