@@ -11,7 +11,8 @@ import { fileURLToPath } from 'node:url';
 const ROOT = normalize(join(fileURLToPath(import.meta.url), '..', '..', '..'));
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 
-/** `kept`: how long the browser may keep a file, in seconds. `versions`: { name: { '/path': text } }, each laid over this checkout; null means the file is not there. */
+/** `kept`: how long the browser may keep a file, in seconds. `versions`: { name: { root, files } }: a folder,
+ *  this checkout if none is named, and { '/path': text } laid over it; null means the file is not there. */
 export async function serveVersions(versions, first, kept) {
   let now = first;
   const edge = new Map(); // path -> the version GitHub's cache still answers with
@@ -19,9 +20,10 @@ export async function serveVersions(versions, first, kept) {
   const held = new Set();
   let waiting = [];
   const read = async (name, path) => {
-    const own = versions[name][path];
+    const { root = ROOT, files = {} } = versions[name];
+    const own = files[path];
     if (own === null) throw new Error('not in this version');
-    return own ?? readFile(join(ROOT, path));
+    return own ?? readFile(join(root, path));
   };
   const server = createServer(async (req, res) => {
     const asked = new URL(req.url, 'http://x').pathname;
