@@ -253,7 +253,9 @@ Drawn directions: `plans/mocks/ring-directions.html`.
   Mutuals, a mutual. Blocks, mutes, muted words and labels still apply. Until now
   `outsideRing` (`js/substrates/lens.js`) asked only who wrote the post, so a repost was
   hidden and a quote was listed as the quoter's own topic.
-- **3c. How it looks: drawing A, B or C.** Open.
+- **3c. How it looks: drawing A, the bar on the board.** (Owner: "A".) Mutuals / Follows /
+  World sits above the board's name; a line above the posts says what the ring did ("Follows ·
+  3 of the 9 topics here") with **Show World** beside it.
 
 ### Decided by the session, for the owner to override
 
