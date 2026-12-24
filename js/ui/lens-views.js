@@ -1281,7 +1281,9 @@ function renderBoard(card, loaded, { ringBar, wholeCorpus = false, reelOrigin = 
         // resolves the handle first, and repaints when it is done).
         const auth = manager && typeof manager.state === 'function' ? manager.state() : null;
         const settled = manager === 'unavailable' || (auth && auth !== 'unknown' && (auth !== 'signed-in' || !!session));
-        if (!settled) return;
+        // And not while the account settles: the session is set, but the reel on the page is
+        // still the guest's until the redraw that ends it (journey, 2026-12-24).
+        if (!settled || accountSettling) return;
         const st = item.querySelector('.reel-stage .stage[data-stage="video"]');
         if (st && !st.querySelector('video')) mountVideo(st, { playlist: p.media.playlist, poster: p.media.thumb, fallback: link(p), muted: true, inGram: true });
         else st?.querySelector('video')?.play?.()?.catch?.(() => {});
