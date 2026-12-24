@@ -281,11 +281,15 @@ home. Not taken: making the security scan stop a publish (stated above as an exc
 - **Live, sharing off:** 231 files equal to `gh-pages`; a saved v102 copy went to the bundle and then to the next one;
   no page errors and no usage request in Chromium and WebKit. One supervised visit: two reports, both 200, nothing dropped.
 - **Found on the way:** the `skins` journey refused a version name that starts with a letter, 6 builds in 16.
+- **A real rollback and the next publish** (owner-approved, 13:01 to 13:15): `rollback.yml` put the version before #119 live
+  in 70 seconds (run 51648859622), and an installed copy followed it. The next publish was stopped by a failing journey
+  (run 51649122724) and went through on a second try. **Way back in a hurry: the rollback runs no journeys, the return
+  to `main` runs all of them.**
+- **That failure was a defect in the app, not in the test**: `view-modes` had failed the same way once that morning. A guest's
+  reel could play its first video after the session was known and before the redraw. Fixed, with a journey that holds that moment open.
 
 **Not done yet:**
 
-- **A real run of `rollback.yml`.** Its rules pass in `tools/publish-gate.mjs`, and its prepare step works from a one-commit
-  clone of the real repository. The push from GitHub has not been tried, because it would change what readers get.
 - **The refusal of an older commit** is proven in `tools/publish-gate.mjs` only, not by two real merges.
 - **The owner's phone:** open Forage twice, and sign in.
 - **Phase 7**, after a few quiet days.
