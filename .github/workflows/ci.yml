@@ -102,7 +102,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: bash scripts/ci-browser.sh chromium
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4
         if: matrix.site == 'bundle'
         with:
@@ -115,7 +115,7 @@ jobs:
   # bundle, between bundles, and back. WebKit too, because iPhones run it.
   updates:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -129,7 +129,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - run: bash scripts/ci-browser.sh ${{ matrix.engine }}
       - run: npm run updates
 
   # Publishes the bundle the journeys ran on. `needs` is what makes a failing check stop it. The secrets and
