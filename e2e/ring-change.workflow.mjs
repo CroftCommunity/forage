@@ -4,6 +4,7 @@
 // goes on showing what the change was meant to remove.
 import assert from 'node:assert/strict';
 import { scenario } from './harness/scenario.mjs';
+import { redrawn } from './harness/redraw.mjs';
 import { RESPONSES as MIX, FAKE_SIGNED_IN } from './harness/mock-mix.mjs';
 
 const FRIEND = { did: 'did:plc:friend', handle: 'friend.test' };
@@ -101,7 +102,7 @@ async function itSaysSo() {
     assert.deepEqual(await toasts(p), ['Showing: Follows']);
     assert.equal(await p.locator('.navburger').getAttribute('aria-expanded'), 'false', 'on a phone the drawer gets out of the way of what changed');
     // the "feeds ignore my ring" switch uses the same listener, and moves no stop
-    await p.evaluate(async () => { (await import('/js/ring-scope.js')).setExemptsFeeds(false); });
+    await redrawn(p, () => p.evaluate(async () => { (await import('/js/ring-scope.js')).setExemptsFeeds(false); }), 'the switch');
     await p.waitForTimeout(400);
     assert.deepEqual(await toasts(p), ['Showing: Follows'], 'a switch that moves no stop announces none');
   } finally { await s.close(); }
