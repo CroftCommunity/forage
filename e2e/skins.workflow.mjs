@@ -81,7 +81,7 @@ export async function run() {
   await page.waitForFunction(() => document.querySelector('[data-version]')?.getAttribute('data-version') !== 'pending',
     null, { timeout: 10000 });
   const vtext = await page.locator('[data-version]').innerText();
-  assert.match(vtext, /forage-v\d+/, `the version row names a build: ${vtext}`);
+  assert.match(vtext, /forage-v(\d+|[0-9a-f]{10}) /, `the version row names a build: ${vtext}`);
 
   assert.deepEqual(await s.shimMisses(), [], 'skins are pure CSS — no network');
   await s.close();
