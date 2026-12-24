@@ -1,5 +1,5 @@
 // Service worker — PWA layer last (spec §11). Offline app shell.
-// Navigations: network-first, falling back to the cached shell.
+// Navigations: this version's cached page, and the network when there is none.
 // Same-origin assets: stale-while-revalidate — serve cache instantly, refresh
 // it in the background — so a new deploy is picked up on the next load without
 // a manual cache bump. ?nosw on the page bypasses registration (see main.js).
@@ -7,7 +7,7 @@
 // Bump CACHE whenever you want to force a clean re-cache on the very next load
 // (asset URLs are hashless, so the name is the version).
 
-const CACHE = 'forage-v100';
+const CACHE = 'forage-v102';
 const SHELL = [
   // pds-walker (vendored ESM tree; plan 2026-09-08-plan-beta-pds-walker) — the rings-from-the-
   // data-servers beta; every runtime file listed, per test/shell.test.js.
@@ -73,42 +73,109 @@ const SHELL = [
   '/assets/logo-wordmark-400.jpg', '/assets/logo-wordmark-800.jpg', '/assets/logo-wordmark-1200.jpg',
 ];
 
+// The page this version starts from. GitHub's cache can hand out another version's page for some minutes
+// after a publish; stored beside these files it would ask for a start file that is not here, and stay
+// blank for good. So the page must name this one. (docs/HOSTING.md § Updates)
+const START = 'src="/js/main.js"';
+
+async function fetchFresh(url) {
+  // `reload`: past the browser's own 10-minute cache, which would store the last version's files here
+  const res = await fetch(new Request(url, { cache: 'reload' }));
+  if (!res.ok) throw new Error(`${url} answered ${res.status}`);
+  const text = await res.clone().text(); // read to the end: `fetch` answers before the contents are here
+  if ((url === '/' || url === '/404.html') && !text.includes(START)) throw new Error(`${url} is another version's page`);
+  return [url, res];
+}
+
+// A few at a time: all 140 at once ran a browser out of resources, and they compete with the page.
+async function fetchAll(urls) {
+  const waiting = [...urls];
+  const files = [];
+  await Promise.all(Array.from({ length: 8 }, async () => {
+    while (waiting.length) files.push(await fetchFresh(waiting.shift()));
+  }));
+  return files;
+}
+
+// Everything arrives and is checked before anything is stored. If something is wrong the install fails:
+// the version already here keeps working, and the browser tries again on the next open.
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil((async () => {
+    const files = await fetchAll(SHELL);
+    await caches.delete(CACHE); // so the newest cache is always the one in charge (js/version.js)
+    try {
+      const cache = await caches.open(CACHE);
+      await Promise.all(files.map(([url, res]) => cache.put(url, res)));
+    } catch (err) {
+      await caches.delete(CACHE);
+      throw err;
+    }
+    await self.skipWaiting();
+  })());
 });
 
+const isVersion = (key) => key.startsWith('forage-v');
+const versionBefore = async () => (await caches.keys()).filter((k) => isVersion(k) && k !== CACHE).at(-1);
+
+// The version before this one stays on the device: a tab still running it asks for its files.
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((keys) =>
-    Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil((async () => {
+    const keep = [CACHE, await versionBefore()];
+    await Promise.all((await caches.keys()).filter((k) => !keep.includes(k)).map((k) => caches.delete(k)));
+    await self.clients.claim();
+  })());
 });
+
+async function fromVersionBefore(request) {
+  const key = await versionBefore();
+  return key && (await caches.open(key)).match(request);
+}
+
+// What is deployed right now: an answer from a cache would be wrong.
+const ALWAYS_ASK = ['/sw.js', '/version.json'];
 
 self.addEventListener('fetch', (e) => {
   const { request } = e;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
-  if (url.origin !== location.origin) return;
+  if (url.origin !== location.origin || ALWAYS_ASK.includes(url.pathname)) return;
 
   if (request.mode === 'navigate') {
     // 3n: clean paths on GitHub Pages. A deep link like /h/gardening is not a
     // file, so Pages answers 404.html (right shell, wrong status). Once this
     // worker is installed we answer navigations from the cached shell first —
     // deep links become real 200s, work offline, and never flash the 404 body.
+    // Only from THIS version's cache: `caches.match` searches them all, oldest first.
     e.respondWith((async () => {
-      const shell = await caches.match('/');
+      const cache = await caches.open(CACHE);
+      const shell = await cache.match('/');
       if (shell) return shell;
       try { return await fetch(request); }
-      catch { return (await caches.match('/404.html')) || Response.error(); }
+      catch { return (await cache.match('/404.html')) || Response.error(); }
     })());
     return;
   }
   // stale-while-revalidate for same-origin assets
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
-    const cached = await cache.match(request);
-    const network = fetch(request).then((res) => {
-      if (res && res.ok) cache.put(request, res.clone()).catch(() => {});
+    const cached = (await cache.match(request)) || (await fromVersionBefore(request));
+    if (cached) { refresh(cache, request); return cached; }
+    try {
+      const res = await fetch(request);
+      if (res.ok) cache.put(request, res.clone()).catch(() => {});
       return res;
-    }).catch(() => null);
-    return cached || (await network) || new Response('', { status: 504, statusText: 'offline' });
+    } catch { return new Response('', { status: 504, statusText: 'offline' }); }
   })());
 });
+
+// One refresh per file at a time. Every open refreshes about 150 files; reloading faster than they arrive
+// piled them up until the browser refused every request (`ERR_INSUFFICIENT_RESOURCES`, at some 1,350).
+const refreshing = new Set();
+async function refresh(cache, request) {
+  if (refreshing.has(request.url)) return;
+  refreshing.add(request.url);
+  try {
+    const res = await fetch(request);
+    if (res.ok) await cache.put(request, res);
+  } catch { /* offline, or the page was closed: the next open tries again */ } finally { refreshing.delete(request.url); }
+}

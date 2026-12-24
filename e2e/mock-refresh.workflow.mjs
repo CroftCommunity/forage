@@ -6,6 +6,7 @@
 // held here, so approving the frame approves what the gate runs.
 import assert from 'node:assert/strict';
 import { scenario } from './harness/scenario.mjs';
+import { redrawn } from './harness/redraw.mjs';
 import { RESPONSES, BOARD_PATH, ARRIVALS } from './harness/mock-refresh.mjs';
 import { FAKE_SIGNED_IN } from './harness/mock-thread.mjs';
 
@@ -14,7 +15,7 @@ const COUNT = `window.__feedCalls = []; const _f = window.fetch;
     if (s.includes('getFeed?')) window.__feedCalls.push(s); } catch {} return _f.apply(this, arguments); };`;
 
 const board = async (vp) => {
-  const s = await scenario('first-visit', { mode: 'bluesky', initScripts: [FAKE_SIGNED_IN, COUNT], responses: RESPONSES });
+  const s = await scenario('first-visit', { doors: true, mode: 'bluesky', initScripts: [FAKE_SIGNED_IN, COUNT], responses: RESPONSES });
   await s.page.setViewportSize(vp);
   await s.page.goto(`${s.origin}${BOARD_PATH}`);
   await s.page.waitForSelector('.postrow');
@@ -170,10 +171,10 @@ export async function run() {
     try {
       await s.page.waitForTimeout(400);
       const before = await s.page.evaluate(() => window.__feedCalls.length);
-      await s.page.evaluate(async () => {
+      await redrawn(s.page, () => s.page.evaluate(async () => {
         const store = await import('/js/store.js');
-        store.setDev?.({ ...store.getDev() });
-      });
+        store.setDev({ ...store.getDev() });
+      }), 'a store change');
       await s.page.waitForTimeout(400);
       const after = await s.page.evaluate(() => window.__feedCalls.length);
       assert.equal(after, before, `R11: a store re-render does not check (${before} -> ${after})`);

@@ -8,6 +8,15 @@ below are the landings of that month, and everything earlier is in `git log`.
 
 ## 2026-12
 
+- 2026-12-23 **Choosing Chirp is counted**, as choosing Gram is: that it was chosen, on which day and
+  nothing else. The Usage data page lists it, and sharing off means it is never sent.
+- 2026-12-23 **Updates to an installed Forage arrive whole.** Reopened within a few minutes of a new
+  version, Forage could keep running the old one under the new one's name. A version is now stored
+  complete or not at all, and a tab left open during an update can still load the rest of its files.
+  *Settings* now compares your version with the one really deployed; it could say "current" when it was not.
+- 2026-12-23 **The Usage data page's introduction is complete.** It now names the once-a-day counts
+  (roughly where in the world, and what kind of browser and device), and says that sharing starts off
+  in a browser that asks sites not to share your data. What is counted and sent has not changed.
 - 2026-12-23 **Forum shows topics.** A post that quotes another now stands under the post it
   quotes, and a reply under what it answers, so the thing people are talking about comes first and is
   said once. *Show top replies* opens a topic's three best-liked replies in place, and *See all* opens

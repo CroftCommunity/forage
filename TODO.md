@@ -331,6 +331,12 @@ Found by capturing the engine beside the drawing (`plans/mocks/post-and-thread.h
 - Optional freshness channel: the filtered Jetstream live tail (676ms write→event,
   probe-proven) over the pull baseline.
 
+## After the publish step (`plans/2026-12-23-plan-publish-step-and-bundling.md` § Not in this plan)
+
+- **A content security policy.** 217 places set a `style` attribute, sign-in must reach any server a reader
+  names, and video uses a worker made from a blob. A plan of its own.
+- **Lint and a loose type check** (decision D1 of the standards roadmap): 208 errors in 22 files to fix first.
+
 ## Lens polish
 
 - ~~**A self-thread continuation drops its embed.**~~ **DONE 2026-09-02** (#53). A hoisted
@@ -358,11 +364,17 @@ Found by capturing the engine beside the drawing (`plans/mocks/post-and-thread.h
 
 ## Small
 
-- [ ] **Count that Chirp was chosen, and stop listing Clip** (for the usage session; another
-  repo's deploy comes first). The receiver has to know a name before Forage sends it: add
-  `feature_chirp_view` to croft-stack `tally/deploy/registries/forage.json`, remove
-  `feature_clip_view` there, converge, then add Chirp to `js/usage/registry.js`. `js/main.js`
-  sends a view's name only when the registry has it, so nothing else changes here.
+- [ ] **A page in a journey stalls now and then on the harness's own server.** Seen 2026-08-26
+  (twice) and 2026-12-23 (CI run 51393598932); never repeated on purpose, in 3,752 loads on CI
+  runners and about 1,000 locally. Nothing to build until it is seen again: then read the
+  `outstanding requests` lines the runner prints. *Never asked* by the server and *no answer
+  began* means Playwright or the worker held it. *Answered from the worker but the contents never
+  finished* means the worker's cached copy stopped part way, which a reader could meet too: look at
+  `sw.js` first. *All of them arrived* 3 s later means it was slow. If it is the harness, fix it here.
+
+- [x] **Count that Chirp was chosen** — _done 2026-12-23_: `feature_chirp_view` in
+  `js/usage/registry.js`, after the receiver learned it. The receiver keeps `feature_clip_view`
+  until 2027-01-27, because a device may still hold counts of it (croft-stack `TODO.md`).
 
 - **The weekly harvest loses its work if `main` moves while it runs** (2026-12-22, run
   51220764378: 37 minutes, guard and gate green, then the push was refused because #103 had

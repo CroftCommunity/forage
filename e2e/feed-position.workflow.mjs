@@ -7,6 +7,7 @@
 // emptied, so it clamps to 0. See the plan's Problem Statement.
 import assert from 'node:assert/strict';
 import { scenario } from './harness/scenario.mjs';
+import { redrawn } from './harness/redraw.mjs';
 import { RESPONSES, BOARD_PATH } from './harness/mock-board.mjs';
 import { FAKE_SIGNED_IN } from './harness/mock-thread.mjs';
 
@@ -23,7 +24,7 @@ const SECOND = { feed: RESPONSES[FEED].feed.map((it) => ({ ...it, post: { ...it.
 const PAGED = { 'cursor=p2': SECOND, ...RESPONSES, [FEED]: { ...RESPONSES[FEED], cursor: 'p2' } };
 
 const open = async (vp, responses = RESPONSES) => {
-  const s = await scenario('first-visit', { mode: 'bluesky',
+  const s = await scenario('first-visit', { doors: true, mode: 'bluesky',
     initScripts: [FAKE_SIGNED_IN, COUNT], responses });
   await s.page.setViewportSize(vp);
   await s.page.goto(`${s.origin}${BOARD_PATH}`);
@@ -153,10 +154,10 @@ export async function run() {
       await s.page.waitForTimeout(150);
       const before = await y(s);
       await s.page.evaluate(() => window.dispatchEvent(new Event('forage:poke')));
-      await s.page.evaluate(async () => {
+      await redrawn(s.page, () => s.page.evaluate(async () => {
         const store = await import('/js/store.js');
-        store.setDev?.({ ...store.getDev() });
-      });
+        store.setDev({ ...store.getDev() });
+      }), 'a store change');
       await s.page.waitForTimeout(300);
       assert.equal(await y(s), before, 'P5: a store change repaints without moving the reader');
     } finally { await s.close(); }

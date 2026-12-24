@@ -11,7 +11,12 @@
     "test": "node --test",
     "conformance": "node conformance/run.js",
     "workflows": "node e2e/run.mjs",
+    "workflows:built": "node build.mjs && node build.mjs --doors && BUILT=1 node e2e/run.mjs",
+    "updates": "node e2e/run.mjs update update-built",
+    "build": "node build.mjs",
+    "build-gate": "node --test tools/build-gate.mjs tools/publish-gate.mjs",
     "preview": "node scripts/preview.mjs",
+    "preview:built": "node build.mjs && node scripts/preview.mjs dist",
     "import-phpbb": "node scripts/import-phpbb-style.mjs",
     "harvest": "node scripts/harvest-feeds.mjs",
     "reference-gate": "node --test tools/lexicon-reference-gate.mjs",
@@ -22,7 +27,8 @@
     "@axe-core/playwright": "^4.13.0",
     "@playwright/test": "^1.61.1",
     "@stryker-mutator/core": "^10.0.0",
-    "croft-pwa": "github:CroftCommunity/croft-pwa#38c96da491679ecc7063e11076fc5e325055b70c"
+    "croft-pwa": "github:CroftCommunity/croft-pwa#1edb8e8f6e0a80bf882016d61d22e4a4cb3c55e6",
+    "esbuild": "^0.28.2"
   },
   "overrides": {
     "qs": ">=6.15.2"

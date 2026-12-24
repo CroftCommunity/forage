@@ -23,3 +23,13 @@ test('serve() with no root serves this checkout', async () => {
   const s = await serve();
   try { assert.match(await (await fetch(`${s.origin}/`)).text(), /Forage/); } finally { await s.close(); }
 });
+
+test('the server says whether it was asked for a path and whether it answered', async () => {
+  const s = await serve();
+  try {
+    assert.deepEqual(s.seen('/js/util.js'), { asked: 0, answered: 0 });
+    await (await fetch(`${s.origin}/js/util.js?v=1`)).text();
+    assert.deepEqual(s.seen('/js/util.js?v=1'), { asked: 1, answered: 1 });
+    assert.deepEqual(s.seen('/js/util.js'), { asked: 0, answered: 0 }, 'the exact address');
+  } finally { await s.close(); }
+});

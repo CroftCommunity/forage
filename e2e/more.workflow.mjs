@@ -6,6 +6,7 @@
 // because they page by different code: a feed has one cursor, a mix one per source.
 import assert from 'node:assert/strict';
 import { scenario } from './harness/scenario.mjs';
+import { redrawn } from './harness/redraw.mjs';
 import { RESPONSES as MIX, FAKE_SIGNED_IN, FUNNY } from './harness/mock-mix.mjs';
 
 const post = (n, page) => ({ post: {
@@ -59,7 +60,7 @@ const BOARDS = {
 
 const open = async (name, second = page('second', 4), { reader = SAVING, more = {} } = {}) => {
   const b = BOARDS[name];
-  const s = await scenario('first-visit', { mode: 'bluesky', initScripts: [...b.initScripts, reader], responses: { ...more, ...b.responses(second) } });
+  const s = await scenario('first-visit', { doors: true, mode: 'bluesky', initScripts: [...b.initScripts, reader], responses: { ...more, ...b.responses(second) } });
   await s.page.goto(`${s.origin}${b.path}`);
   await s.page.waitForSelector('[data-more-state="idle"]', { timeout: 5000 })
     .catch(() => assert.fail(`${name}: a board with more to give shows the control at rest`));
@@ -285,10 +286,10 @@ async function kept() {
 
 // The next page is already there. `redraw` is what a session restoring, a picture
 // arriving or a skin change does to a board: it is built again from its record.
-const redraw = (p, times = 1) => p.evaluate(async (n) => {
+const redraw = (p, times = 1) => redrawn(p, () => p.evaluate(async (n) => {
   const { rerenderNow } = await import('/js/router.js');
   for (let i = 0; i < n; i += 1) rerenderNow();
-}, times);
+}, times));
 const tap = (p) => p.locator('[data-more-state] button').evaluate((b) => b.click());
 const settled = (p) => p.waitForTimeout(400);
 

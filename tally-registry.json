@@ -116,6 +116,11 @@
       "expires": "2027-12-31",
       "disclosure": "That everyone in a starter pack was followed at once (not which pack)"
     },
+    "feature_chirp_view": {
+      "type": "feature",
+      "expires": "2027-12-31",
+      "disclosure": "That Chirp view was chosen"
+    },
     "feature_gram_view": {
       "type": "feature",
       "expires": "2027-12-31",

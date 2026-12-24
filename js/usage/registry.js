@@ -45,6 +45,7 @@ export const REGISTRY = {
     feature_replied: feature('That a reply was posted (not what it said, or to whom)'),
     feature_followed: feature('That someone was followed (not who)'),
     feature_followed_starter_pack: feature('That everyone in a starter pack was followed at once (not which pack)'),
+    feature_chirp_view: feature('That Chirp view was chosen'),
     feature_gram_view: feature('That Gram view was chosen'),
     feature_opened_shared_link: feature('That a link shared to Forage was opened (not which one)'),
     feature_changed_skin: feature('That the skin was changed (not to which one)'),

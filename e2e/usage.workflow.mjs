@@ -37,7 +37,7 @@ const until = async (page, name, value = 1) => {
 };
 
 export async function run() {
-  const s = await scenario('first-visit', { mode: 'bluesky', initScripts: [FAKE_SIGNED_IN], responses: { ...WRITES, ...RESPONSES } });
+  const s = await scenario('first-visit', { doors: true, mode: 'bluesky', initScripts: [FAKE_SIGNED_IN], responses: { ...WRITES, ...RESPONSES } });
   try {
     const { page } = s;
     await page.setViewportSize({ width: 390, height: 844 });
@@ -101,11 +101,13 @@ export async function run() {
     await until(page, 'feature_opened_shared_link');
     await page.locator('.masthead select[data-view-select]').selectOption('gram');
     await until(page, 'feature_gram_view');
+    await page.locator('.masthead select[data-view-select]').selectOption('chirp');
+    await until(page, 'feature_chirp_view');
     await page.locator('.masthead select[data-view-select]').selectOption('forum');
     await page.locator('.themetoggle').click();
     await until(page, 'feature_changed_skin');
     all = await counted(page);
-    assert.deepEqual([all.feature_opened_shared_link, all.feature_gram_view], [1, 1]);
+    assert.deepEqual([all.feature_opened_shared_link, all.feature_gram_view, all.feature_chirp_view], [1, 1, 1]);
 
     // the page: through the drawer, this visit included
     await page.locator('.navburger').click();
@@ -116,6 +118,9 @@ export async function run() {
     const words = await page.locator('[data-usage]').innerText();
     for (const name of ['feature_liked', 'feature_saved', 'feature_replied', 'feature_followed']) assert.match(words, new RegExp(name), name);
     assert.match(words, /logged/i);
+    // the introduction leaves out neither the once-a-day counts nor a browser that asks for no sharing
+    assert.match(words, /and, once a day, roughly where in the world and on what kind of browser and device\./);
+    assert.match(words, /Sharing is on unless your browser asks sites not to share your data, or you turn it off here\./);
     assert.doesNotMatch(words, /tally\.croft\.ing/);
 
     // nothing kept has content in it
@@ -149,7 +154,7 @@ export async function run() {
   // a guest: `/` is Trending once it is known that nobody is signed in, and a board is timed
   // (its feed is slow, so nothing redraws the board after the posts land)
   const SLOW = "{ const f = window.fetch; window.fetch = async (u, i) => { if (String(u?.url ?? u).includes('getFeed?')) await new Promise((r) => setTimeout(r, 1200)); return f(u, i); }; }";
-  const guest = await scenario('first-visit', { mode: 'bluesky', initScripts: [SLOW], responses: RESPONSES });
+  const guest = await scenario('first-visit', { doors: true, mode: 'bluesky', initScripts: [SLOW], responses: RESPONSES });
   try {
     const { page } = guest;
     await page.goto(`${guest.origin}/`);
@@ -163,7 +168,7 @@ export async function run() {
   } finally { await guest.close(); }
 
   // a reader coming back to `/` is moved to their own board, and never looks like a Trending visit
-  const back = await scenario('first-visit', { mode: 'bluesky', responses: { ...WRITES, ...RESPONSES },
+  const back = await scenario('first-visit', { doors: true, mode: 'bluesky', responses: { ...WRITES, ...RESPONSES },
     initScripts: [FAKE_SIGNED_IN, "try { localStorage.setItem('forage.lastboard', 'whats-hot'); } catch {}"] });
   try {
     const { page } = back;
@@ -173,7 +178,7 @@ export async function run() {
     assert.deepEqual(only(await counted(page), 'page_'), { page_board: 1 });
   } finally { await back.close(); }
 
-  const box = await scenario('seeded');
+  const box = await scenario('seeded', { doors: true });
   try {
     const { page } = box;
     await page.goto(`${box.origin}/about`);

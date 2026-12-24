@@ -26,6 +26,7 @@ export async function deployedVersion() {
 export async function runningVersion() {
   try {
     const keys = await caches.keys();
-    return keys.find((k) => k.startsWith('forage-v')) || null;
+    // two versions are kept (sw.js): the newest cache belongs to the one in charge
+    return keys.filter((k) => k.startsWith('forage-v')).at(-1) || null;
   } catch { return null; }
 }

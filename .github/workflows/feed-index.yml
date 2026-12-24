@@ -21,6 +21,10 @@ name: feed-index
 # on the bot's commit, only pages-build-deployment did. So this job runs the
 # same declared gate ci.yml runs (test/feed-index-file.test.js is the check
 # that grades the regenerated file) before it is allowed to commit.
+#
+# AND IT STARTS ci.yml BY HAND, for the same reason: only ci.yml publishes (plan
+# 2026-12-23-plan-publish-step-and-bundling), so without that the new index would sit on main, unpublished, with
+# nothing red. A workflow started by hand is the one thing GITHUB_TOKEN may start.
 on:
   schedule:
     - cron: "23 5 * * 2"   # Tuesdays 05:23 UTC — off the hour, off Monday's security scans
@@ -43,6 +47,7 @@ jobs:
     timeout-minutes: 75
     permissions:
       contents: write
+      actions: write # start ci.yml
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
         with:
@@ -61,7 +66,9 @@ jobs:
           exit $status
       - name: gate (ci.yml will not run on this push)
         run: npm test && npm run conformance
-      - name: commit if changed
+      - name: commit if changed, and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "forage feed-index"
           git config user.email "feed-index@forage.fyi"
@@ -71,4 +78,10 @@ jobs:
           packs=$(node -e 'console.log(JSON.parse(require("fs").readFileSync("data/feed-index-meta.json","utf8")).counts.starterPacks)')
           git commit -m "feed-index: regenerated — ${feeds} feeds, ${packs} starter packs" \
             -m "Weekly harvest (plan 2026-09-08-plan-feed-index-and-jumpstarts). Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-          git push origin HEAD:main
+          # main moves while the harvest runs (40 minutes; the run of 2026-12-23 lost its push to that)
+          for attempt in 1 2 3; do
+            if git push origin HEAD:main; then gh workflow run ci.yml --ref main; exit 0; fi
+            git pull --rebase origin main
+          done
+          echo "main moved three times in a row; run this workflow again" >&2
+          exit 1

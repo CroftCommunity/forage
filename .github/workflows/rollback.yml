@@ -1,0 +1,36 @@
+name: rollback
+
+# Publishes an earlier version of the site again (docs/HOSTING.md § Going back). Started by hand, with a commit
+# of the gh-pages branch: `git log origin/gh-pages`. The next merge to main publishes over it, so fix main too.
+on:
+  workflow_dispatch:
+    inputs:
+      to:
+        description: The commit of gh-pages to publish again (full sha)
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  rollback:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # push to the gh-pages branch
+    concurrency:
+      group: gh-pages # shared with ci.yml's deploy
+      cancel-in-progress: false
+      queue: max
+    env:
+      TO: ${{ inputs.to }} # never written into a script: it is typed by hand
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020  # v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: node tools/prepare-publish.mjs --rollback-to "$TO"
+      - run: bash node_modules/croft-pwa/scripts/pages-deploy.sh root dist "roll back to $TO"
