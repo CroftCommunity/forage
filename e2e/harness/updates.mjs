@@ -119,7 +119,8 @@ export const CASES = {
     await reopen(page);
     await refused(page);
     await shortCacheOver();
-    assert.match(await reopen(page), ON_DEVICE, 'the version on the device keeps working');
+    const now = await reopen(page);
+    assert.match(now, ON_DEVICE, `the version on the device keeps working, not: ${now}`);
     assert.ok(!(await stored(page)).includes(site.cache('B')), 'and nothing is left of the attempt');
     site.edge.clear();
     await reopen(page);
