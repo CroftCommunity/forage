@@ -1,7 +1,7 @@
 # Plan 3: the ring on the board, filtering every board
 
 date: 2026-12-24
-**Status:** Passes 1 to 3 done, building. The owner approves the mock before anything lands.
+**Status:** Phases 1 to 4 built and green on the branch, 2026-12-24; the mock is with the owner. The owner approves the mock before anything lands.
 repo: `CroftCommunity/forage` · base: `main` @ `2bd9bd3` · branch: `claude/ring-redesign`
 intake: `plans/2026-12-22-plan-video-review-changes.md` (F18; § The ring (Plan 3))
 drawing: `plans/mocks/ring-directions.html` v1, direction A
@@ -132,12 +132,12 @@ All phases sequential: each reads what the one before wrote in `js/ui/lens-views
 
 ### Phase 1: The rule, and pages that keep everything
 
-- [ ] `js/rings.js` `inRing`; `js/topics.js` `ringTopics`: keep a topic with a post in the ring, drop strangers' responses,
+- [x] `js/rings.js` `inRing`; `js/topics.js` `ringTopics`: keep a topic with a post in the ring, drop strangers' responses,
   hang a kept response under the nearest one drawn.
-- [ ] `js/substrates/lens.js`: `shapeLensFeed` without the ring; reposters remembered; `lens.inRing(post)`; `applyScope`
+- [x] `js/substrates/lens.js`: `shapeLensFeed` without the ring; reposters remembered; `lens.inRing(post)`; `applyScope`
   never overwritten by an older read; Follows reads follows only; a follow or unfollow changes the ring; the exemption
   gone; the hashtag finder unfiltered.
-- [ ] `js/ui/lens-views.js`: `renderBoard`, More's test, the refresh count and the look-ahead (one page under a ring) ask it.
+- [x] `js/ui/lens-views.js`: `renderBoard`, More's test, the refresh count and the look-ahead (one page under a ring) ask it.
 
 **Tests first:** author in and out; World; empty ring; shared by a member, a non-member, a muted member; the plain copy
 first and the repost first; Follows slow then World; two follows answering one stranger, search-shaped and with a root
@@ -147,10 +147,10 @@ shared, quoted or answered, and hidden posts reach no count or statistic.
 
 ### Phase 2: The bar, the line and the state
 
-- [ ] `js/ui/lens-views.js`: `boardRing` on the feed board, mix, hashtag and profile. "Follows · 3 of the 9 topics here",
+- [x] `js/ui/lens-views.js`: `boardRing` on the feed board, mix, hashtag and profile. "Follows · 3 of the 9 topics here",
   "none of the 9", "all 9"; posts outside Forum; **Show World**. No line at World or over a people reel. Reading: "Finding the
   people you follow…". Failed at sign-in: "Could not read who you follow, so this shows everyone", **Try again**.
-- [ ] `js/main.js`: a change of ring redraws the board there; World does not wait its turn; the pop-up on success goes.
+- [x] `js/main.js`: a change of ring redraws the board there; World does not wait its turn; the pop-up on success goes.
   `js/ui/nav.js`: the drawer's control goes. `css/app.css`: the bar.
 
 **Tests first:** units for the words at 0, 1, some, all. Journeys: the line, Show World and the count after Hide for me;
@@ -161,7 +161,7 @@ the accessibility sweep. **Wiring test:** `ring-change`, `guest-surface`, `nav`,
 
 ### Phase 3: A post reached from a board opens
 
-- [ ] `js/substrates/lens.js` `thread` and `topReplies`: the top is in when its author, a reposter the lens remembers, or
+- [x] `js/substrates/lens.js` `thread` and `topReplies`: the top is in when its author, a reposter the lens remembers, or
   anyone in the ring who quoted or answered it is.
 
 **Tests first:** each of those ways in; at Mutuals a follow who is not one opens nothing; a pasted link to a stranger's post
@@ -171,12 +171,18 @@ read its replies. **Risk:** a repost is remembered only by the page that saw it,
 
 ### Phase 4: The switch goes
 
-- [ ] `js/ring-scope.js`, the account page, `docs/DEVICE-LOCAL.md`, `tools/build-gate.mjs` (it looks for the key), the capture
+- [x] `js/ring-scope.js`, the account page, `docs/DEVICE-LOCAL.md`, `tools/build-gate.mjs` (it looks for the key), the capture
   script's two uses. **Test:** `forage.ringexempt = '1'` on a device changes nothing. **Wiring test:** `ring-universe`.
+
+**Outcome, Phases 1 to 4 (2026-12-24).** `npm test` 1299, conformance 86, reference-gate 3, build-gate 19, journeys 53 run and 0 failed
+(8 live-only skipped), on the source and on the bundle. 31 hand-run mutants of the rule, the state and the thread, all caught; nine were
+not at first and have tests now. Differs from the plan: a guest's board says why the other stops are off, because the drawer's
+note went with the control; `topicReplies` treats a topic on a board as in the ring; the line for one hidden topic reads "the one topic
+here is hidden".
 
 ### Phase 5: Mock, approval, landing
 
-- [ ] `plans/mocks/ring.html` v1 from `scripts/mock-snaps.mjs`, Current beside Proposed, phone and desktop: Discover at World,
+- [x] `plans/mocks/ring.html` v1 from `scripts/mock-snaps.mjs`, Current beside Proposed, phone and desktop: Discover at World,
   Follows and none; a repost and a quote; a mix; a hashtag; a profile outside the ring; signed out; reading and failed;
   Gram. It opens with the reversals above.
 - [ ] The owner approves. Then changelog, `CACHE`, gates, merge, live check with sharing off, MOCKS row, clean up.
@@ -190,6 +196,7 @@ None blocks the build. Decided by agent, for the owner to override on the mock:
 3. The "ignore my ring" switch is removed, not turned the other way.
 4. The control leaves the drawer, so pages without a board do not have it.
 5. Discover in Gram stays Discover, through the ring.
+6. Signed out, a line on the board says "Sign in to see only the people you follow."
 
 ## Review Log
 

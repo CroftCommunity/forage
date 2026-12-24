@@ -1,0 +1,419 @@
+{
+  "capturedAt": "2026-12-24",
+  "files": [
+    {
+      "file": "ring-profile.phone.proposed.png",
+      "route": "ring-profile",
+      "viewport": "phone",
+      "width": 390,
+      "height": 844,
+      "baseline": "forage@304d880",
+      "population": "lens:mock-ring"
+    },
+    {
+      "file": "ring-none.desktop.proposed.png",
+      "route": "ring-none",
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 900,
+      "baseline": "forage@304d880",
+      "population": "lens:mock-ring"
+    },
+    {
+      "file": "ring-failed.phone.proposed.png",
+      "route": "ring-failed",
+      "viewport": "phone",
+      "width": 390,
+      "height": 844,
+      "baseline": "forage@304d880",
+      "population": "lens:mock-ring"
+    },
+    {
+      "file": "ring-profile.desktop.proposed.png",
+      "route": "ring-profile",
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 900,
+      "baseline": "forage@304d880",
+      "population": "lens:mock-ring"
+    },
+    {
+      "file": "ring-stops.desktop.proposed.png",
+      "route": "ring-stops",
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 900,
+      "baseline": "forage@304d880",
+      "population": "lens:mock-ring"
+    },
+    {
+      "file": "ring-tag.desktop.proposed.png",
+      "route": "ring-tag",
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 900,
+      "baseline": "forage@304d880",
+      "population": "lens:mock-ring"
+    },
+    {
+      "file": "ring-reading.desktop.proposed.png",
+      "route": "ring-reading",
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 900,
+      "baseline": "forage@304d880",
+      "population": "lens:mock-ring"
+    },
+    {
+      "file": "ring-world.phone.proposed.png",
+      "route": "ring-world",
+      "viewport": "phone",
+      "width": 390,
+      "height": 844,
+      "baseline": "forage@304d880",
+      "population": "lens:mock-ring"
+    },
+    {
+      "file": "ring-none.phone.proposed.png",
+      "route": "ring-none",
+      "viewport": "phone",
+      "width": 390,
+      "height": 844,
+      "baseline": "forage@304d880",
+      "population": "lens:mock-ring"
+    },
+    {
+      "file": "ring-fol.phone.proposed.png",
+      "route": "ring-fol",
+      "viewport": "phone",
+      "width": 390,
+      "height": 844,
+      "baseline": "forage@304d880",
+      "population": "lens:mock-ring"
+    },
+    {
+      "file": "ring-tag.phone.proposed.png",
+      "route": "ring-tag",
+      "viewport": "phone",
+      "width": 390,
+      "height": 844,
+      "baseline": "forage@304d880",
+      "population": "lens:mock-ring"
+    },
+    {
+      "file": "ring-guest.phone.proposed.png",
+      "route": "ring-guest",
+      "viewport": "phone",
+      "width": 390,
+      "height": 844,
+      "baseline": "forage@304d880",
+      "population": "lens:mock-ring"
+    },
+    {
+      "file": "ring-shared.phone.proposed.png",
+      "route": "ring-shared",
+      "viewport": "phone",
+      "width": 390,
+      "height": 844,
+      "baseline": "forage@304d880",
+      "population": "lens:mock-ring"
+    },
+    {
+      "file": "ring-world.desktop.proposed.png",
+      "route": "ring-world",
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 900,
+      "baseline": "forage@304d880",
+      "population": "lens:mock-ring"
+    },
+    {
+      "file": "ring-gram.phone.proposed.png",
+      "route": "ring-gram",
+      "viewport": "phone",
+      "width": 390,
+      "height": 844,
+      "baseline": "forage@304d880",
+      "population": "lens:mock-ring"
+    },
+    {
+      "file": "ring-failed.desktop.proposed.png",
+      "route": "ring-failed",
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 900,
+      "baseline": "forage@304d880",
+      "population": "lens:mock-ring"
+    },
+    {
+      "file": "ring-shared.desktop.proposed.png",
+      "route": "ring-shared",
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 900,
+      "baseline": "forage@304d880",
+      "population": "lens:mock-ring"
+    },
+    {
+      "file": "ring-reading.phone.proposed.png",
+      "route": "ring-reading",
+      "viewport": "phone",
+      "width": 390,
+      "height": 844,
+      "baseline": "forage@304d880",
+      "population": "lens:mock-ring"
+    },
+    {
+      "file": "ring-stops.phone.proposed.png",
+      "route": "ring-stops",
+      "viewport": "phone",
+      "width": 390,
+      "height": 844,
+      "baseline": "forage@304d880",
+      "population": "lens:mock-ring"
+    },
+    {
+      "file": "ring-mix.desktop.proposed.png",
+      "route": "ring-mix",
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 900,
+      "baseline": "forage@304d880",
+      "population": "lens:mock-ring"
+    },
+    {
+      "file": "ring-guest.desktop.proposed.png",
+      "route": "ring-guest",
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 900,
+      "baseline": "forage@304d880",
+      "population": "lens:mock-ring"
+    },
+    {
+      "file": "ring-drawer.phone.proposed.png",
+      "route": "ring-drawer",
+      "viewport": "phone",
+      "width": 390,
+      "height": 844,
+      "baseline": "forage@304d880",
+      "population": "lens:mock-ring"
+    },
+    {
+      "file": "ring-drawer.desktop.proposed.png",
+      "route": "ring-drawer",
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 900,
+      "baseline": "forage@304d880",
+      "population": "lens:mock-ring"
+    },
+    {
+      "file": "ring-gram.desktop.proposed.png",
+      "route": "ring-gram",
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 900,
+      "baseline": "forage@304d880",
+      "population": "lens:mock-ring"
+    },
+    {
+      "file": "ring-mix.phone.proposed.png",
+      "route": "ring-mix",
+      "viewport": "phone",
+      "width": 390,
+      "height": 844,
+      "baseline": "forage@304d880",
+      "population": "lens:mock-ring"
+    },
+    {
+      "file": "ring-fol.desktop.proposed.png",
+      "route": "ring-fol",
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 900,
+      "baseline": "forage@304d880",
+      "population": "lens:mock-ring"
+    },
+    {
+      "file": "ring-opened.desktop.proposed.png",
+      "route": "ring-opened",
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 900,
+      "baseline": "forage@304d880",
+      "population": "lens:mock-ring"
+    },
+    {
+      "file": "ring-opened.phone.proposed.png",
+      "route": "ring-opened",
+      "viewport": "phone",
+      "width": 390,
+      "height": 844,
+      "baseline": "forage@304d880",
+      "population": "lens:mock-ring"
+    },
+    {
+      "file": "ring-tag.phone.current.png",
+      "route": "ring-tag",
+      "viewport": "phone",
+      "width": 390,
+      "height": 844,
+      "baseline": "forage@7bac906",
+      "population": "lens:mock-ring"
+    },
+    {
+      "file": "ring-shared.phone.current.png",
+      "route": "ring-shared",
+      "viewport": "phone",
+      "width": 390,
+      "height": 844,
+      "baseline": "forage@7bac906",
+      "population": "lens:mock-ring"
+    },
+    {
+      "file": "ring-failed.phone.current.png",
+      "route": "ring-failed",
+      "viewport": "phone",
+      "width": 390,
+      "height": 844,
+      "baseline": "forage@7bac906",
+      "population": "lens:mock-ring"
+    },
+    {
+      "file": "ring-profile.desktop.current.png",
+      "route": "ring-profile",
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 900,
+      "baseline": "forage@7bac906",
+      "population": "lens:mock-ring"
+    },
+    {
+      "file": "ring-world.phone.current.png",
+      "route": "ring-world",
+      "viewport": "phone",
+      "width": 390,
+      "height": 844,
+      "baseline": "forage@7bac906",
+      "population": "lens:mock-ring"
+    },
+    {
+      "file": "ring-guest.phone.current.png",
+      "route": "ring-guest",
+      "viewport": "phone",
+      "width": 390,
+      "height": 844,
+      "baseline": "forage@7bac906",
+      "population": "lens:mock-ring"
+    },
+    {
+      "file": "ring-profile.phone.current.png",
+      "route": "ring-profile",
+      "viewport": "phone",
+      "width": 390,
+      "height": 844,
+      "baseline": "forage@7bac906",
+      "population": "lens:mock-ring"
+    },
+    {
+      "file": "ring-mix.desktop.current.png",
+      "route": "ring-mix",
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 900,
+      "baseline": "forage@7bac906",
+      "population": "lens:mock-ring"
+    },
+    {
+      "file": "ring-tag.desktop.current.png",
+      "route": "ring-tag",
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 900,
+      "baseline": "forage@7bac906",
+      "population": "lens:mock-ring"
+    },
+    {
+      "file": "ring-shared.desktop.current.png",
+      "route": "ring-shared",
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 900,
+      "baseline": "forage@7bac906",
+      "population": "lens:mock-ring"
+    },
+    {
+      "file": "ring-fol.phone.current.png",
+      "route": "ring-fol",
+      "viewport": "phone",
+      "width": 390,
+      "height": 844,
+      "baseline": "forage@7bac906",
+      "population": "lens:mock-ring"
+    },
+    {
+      "file": "ring-mix.phone.current.png",
+      "route": "ring-mix",
+      "viewport": "phone",
+      "width": 390,
+      "height": 844,
+      "baseline": "forage@7bac906",
+      "population": "lens:mock-ring"
+    },
+    {
+      "file": "ring-guest.desktop.current.png",
+      "route": "ring-guest",
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 900,
+      "baseline": "forage@7bac906",
+      "population": "lens:mock-ring"
+    },
+    {
+      "file": "ring-failed.desktop.current.png",
+      "route": "ring-failed",
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 900,
+      "baseline": "forage@7bac906",
+      "population": "lens:mock-ring"
+    },
+    {
+      "file": "ring-drawer.desktop.current.png",
+      "route": "ring-drawer",
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 900,
+      "baseline": "forage@7bac906",
+      "population": "lens:mock-ring"
+    },
+    {
+      "file": "ring-fol.desktop.current.png",
+      "route": "ring-fol",
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 900,
+      "baseline": "forage@7bac906",
+      "population": "lens:mock-ring"
+    },
+    {
+      "file": "ring-world.desktop.current.png",
+      "route": "ring-world",
+      "viewport": "desktop",
+      "width": 1280,
+      "height": 900,
+      "baseline": "forage@7bac906",
+      "population": "lens:mock-ring"
+    },
+    {
+      "file": "ring-drawer.phone.current.png",
+      "route": "ring-drawer",
+      "viewport": "phone",
+      "width": 390,
+      "height": 844,
+      "baseline": "forage@7bac906",
+      "population": "lens:mock-ring"
+    }
+  ]
+}

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Forage Ring on the Board v1</title>
+<meta name="mock-version" content="1">
+<meta name="mock-baseline" content="forage@7bac906">
+<meta name="mock-proposal" content="forage@304d880">
+<style>
+:root{--page-bg:#EFE9DE;--page-card:#F8F4EC;--page-ink:#2B251C;--page-muted:#6B6252;--page-line:#DED5C4;--page-accent:#33623A;
+  --f-body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--f-display:ui-serif,Georgia,"Times New Roman",serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--page-bg:#1C1813;--page-card:#262019;--page-ink:#EFE7D9;--page-muted:#B5A88F;--page-line:#3D3527;--page-accent:#A5CD98}}
+:root[data-theme="dark"]{--page-bg:#1C1813;--page-card:#262019;--page-ink:#EFE7D9;--page-muted:#B5A88F;--page-line:#3D3527;--page-accent:#A5CD98}
+*{box-sizing:border-box}
+body{background:var(--page-bg);color:var(--page-ink);font-family:var(--f-body);line-height:1.55;margin:0;padding:32px 20px 72px}
+.wrap{max-width:1240px;margin:0 auto;display:flex;flex-direction:column;gap:30px}
+h1{font-family:var(--f-display);font-size:30px;font-weight:600;margin:0;letter-spacing:-.01em}
+h2{font-family:var(--f-display);font-size:22px;font-weight:600;margin:0}
+h3{font-family:var(--f-display);font-size:17px;margin:0 0 7px;font-weight:600}
+.sub{color:var(--page-muted);font-size:15px;max-width:78ch;margin:0}
+.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.10em;color:var(--page-muted);font-weight:600}
+section{display:flex;flex-direction:column;gap:14px}
+.device{display:flex;flex-direction:column;gap:9px;min-width:0}
+.device-label{font-size:11px;text-transform:uppercase;letter-spacing:.10em;color:var(--page-muted);font-weight:600}
+.phone{width:390px;max-width:100%}
+.desk{flex:1 1 460px;min-width:0}
+.shot{max-width:100%;display:block;border:1px solid var(--page-line);border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.10),0 8px 24px rgba(0,0,0,.06)}
+.callout{background:var(--page-card);border:1px solid var(--page-line);border-radius:8px;padding:16px 18px}
+.callout p,.callout li{margin:0;font-size:14px;color:var(--page-muted)}
+.callout b,.callout code,td b{color:var(--page-ink);font-weight:600}
+.callout ul,.callout ol{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
+table{border-collapse:collapse;font-size:14px;width:100%}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--page-line);vertical-align:top}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--page-muted)}
+.tablewrap{overflow-x:auto;background:var(--page-card);border:1px solid var(--page-line);border-radius:8px;padding:6px 8px}
+code{font-size:.92em}
+.small{font-size:13px;color:var(--page-muted)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:26px}
+@media (max-width:900px){.pair{grid-template-columns:1fr}}
+.row{display:flex;flex-wrap:wrap;gap:26px;align-items:flex-start}
+</style>
+</head>
+<body><div class="wrap">
+<header style="display:flex;flex-direction:column;gap:10px">
+<span class="eyebrow">Mock · v1 · 2026-12-24 · plan 2026-12-24-plan-ring-on-the-board</span>
+<h1>The ring, on the board it changes</h1>
+<p class="sub">One proposal, for you to approve. Every frame is a capture of the app, not a drawing: Current is what is live today, Proposed is the finished build.
+Both sides show the same made-up posts to a reader who follows three of the people on them. Nothing here is live.</p>
+</header>
+<section class="callout"><h3>This changes things you decided before</h3><ol>
+<li><b>Feeds are filtered.</b> On 2026-09-04 you said "if I go directly to a feed I'm looking to see that feed unedited". At Follows, Discover is now only your people. World is still what a new reader has.</li>
+<li><b>Sharing brings a stranger's post in.</b> The rule since 2026-09-04 was that nothing from outside the ring reaches a board.</li>
+<li><b>The control leaves the side bar</b>, where you put it on 2026-09-03, and stands above the board's name.</li>
+<li><b>The ring says what it hid.</b> Until now it never did. The line replaces the pop-up "Showing: Follows".</li>
+</ol></section>
+<section class="callout"><h3>I decided these; say if you want any of them different</h3><ol start="5">
+<li><b>An answer counts like a quote.</b> If somebody you follow answered a stranger, that topic is on the Forum board.</li>
+<li><b>Profiles follow the ring too, and say so</b> (section 5). The other way is to always show a profile whole.</li>
+<li><b>"Exclude feeds and hashtags from your ring" is gone</b> from the account page.</li>
+<li><b>Pages without a board have no ring control</b>, because the side bar no longer has one. A thread keeps its own.</li>
+<li><b>In Gram, a feed stays that feed</b>, through your ring. Following and your mixes still show your people's own photos and videos.</li>
+<li><b>Signed out, a line says why Mutuals and Follows are off</b> (section 7).</li>
+</ol></section>
+<section><h2>1 · Discover at Follows</h2>
+<p class="sub">Before, the ring did nothing here and did not say so. Now the bar sets it, the line says what it left, and <b>Show World</b> brings everyone back at once.</p>
+<div class="row"><div class="device phone"><span class="device-label">Current</span><img class="shot" src="snaps/ring/ring-fol.phone.current.png" alt="Current: ring-fol, phone"></div><div class="device phone"><span class="device-label">Proposed</span><img class="shot" src="snaps/ring/ring-fol.phone.proposed.png" alt="Proposed: ring-fol, phone"></div></div>
+<div class="row"><div class="device desk"><span class="device-label">Current</span><img class="shot" src="snaps/ring/ring-fol.desktop.current.png" alt="Current: ring-fol, desktop"></div><div class="device desk"><span class="device-label">Proposed</span><img class="shot" src="snaps/ring/ring-fol.desktop.proposed.png" alt="Proposed: ring-fol, desktop"></div></div></section>
+<section><h2>2 · At World, and when nobody you follow is there</h2>
+<p class="sub">World looks as it did, with the bar added. When the ring leaves nothing, the line says that too. The last frame is a reader who added <b>+1</b>.</p>
+<div class="row"><div class="device phone"><span class="device-label">Proposed · World</span><img class="shot" src="snaps/ring/ring-world.phone.proposed.png" alt="Proposed · World: ring-world, phone"></div><div class="device phone"><span class="device-label">Proposed · nobody here</span><img class="shot" src="snaps/ring/ring-none.phone.proposed.png" alt="Proposed · nobody here: ring-none, phone"></div><div class="device phone"><span class="device-label">Proposed · four stops</span><img class="shot" src="snaps/ring/ring-stops.phone.proposed.png" alt="Proposed · four stops: ring-stops, phone"></div></div></section>
+<section><h2>3 · A stranger's post, shared by somebody you follow</h2>
+<p class="sub">On Following at Follows. Before, this post was not on the board. Now it is, saying who shared it, and tapping it opens the thread.</p>
+<div class="row"><div class="device phone"><span class="device-label">Current · it is not here</span><img class="shot" src="snaps/ring/ring-shared.phone.current.png" alt="Current · it is not here: ring-shared, phone"></div><div class="device phone"><span class="device-label">Proposed</span><img class="shot" src="snaps/ring/ring-shared.phone.proposed.png" alt="Proposed: ring-shared, phone"></div><div class="device phone"><span class="device-label">Proposed · tapped</span><img class="shot" src="snaps/ring/ring-opened.phone.proposed.png" alt="Proposed · tapped: ring-opened, phone"></div></div></section>
+<section><h2>4 · A mix and a hashtag</h2>
+<p class="sub">Hashtags were filtered already, and nothing on the page said so.</p>
+<div class="row"><div class="device phone"><span class="device-label">Current</span><img class="shot" src="snaps/ring/ring-mix.phone.current.png" alt="Current: ring-mix, phone"></div><div class="device phone"><span class="device-label">Proposed</span><img class="shot" src="snaps/ring/ring-mix.phone.proposed.png" alt="Proposed: ring-mix, phone"></div></div>
+<div class="row"><div class="device phone"><span class="device-label">Current</span><img class="shot" src="snaps/ring/ring-tag.phone.current.png" alt="Current: ring-tag, phone"></div><div class="device phone"><span class="device-label">Proposed</span><img class="shot" src="snaps/ring/ring-tag.phone.proposed.png" alt="Proposed: ring-tag, phone"></div></div></section>
+<section><h2>5 · A profile of somebody you do not follow</h2>
+<p class="sub">Before, it said there were no posts, which was not true.</p>
+<div class="row"><div class="device phone"><span class="device-label">Current</span><img class="shot" src="snaps/ring/ring-profile.phone.current.png" alt="Current: ring-profile, phone"></div><div class="device phone"><span class="device-label">Proposed</span><img class="shot" src="snaps/ring/ring-profile.phone.proposed.png" alt="Proposed: ring-profile, phone"></div></div></section>
+<section><h2>6 · While it reads who you follow, and when it cannot</h2>
+<p class="sub">Before, a list that could not be read meant everyone was shown and nothing was said.</p>
+<div class="row"><div class="device phone"><span class="device-label">Proposed · reading</span><img class="shot" src="snaps/ring/ring-reading.phone.proposed.png" alt="Proposed · reading: ring-reading, phone"></div><div class="device phone"><span class="device-label">Current · could not read</span><img class="shot" src="snaps/ring/ring-failed.phone.current.png" alt="Current · could not read: ring-failed, phone"></div><div class="device phone"><span class="device-label">Proposed · could not read</span><img class="shot" src="snaps/ring/ring-failed.phone.proposed.png" alt="Proposed · could not read: ring-failed, phone"></div></div></section>
+<section><h2>7 · Signed out, and the side bar</h2>
+<div class="row"><div class="device phone"><span class="device-label">Current</span><img class="shot" src="snaps/ring/ring-guest.phone.current.png" alt="Current: ring-guest, phone"></div><div class="device phone"><span class="device-label">Proposed</span><img class="shot" src="snaps/ring/ring-guest.phone.proposed.png" alt="Proposed: ring-guest, phone"></div></div>
+<div class="row"><div class="device phone"><span class="device-label">Current</span><img class="shot" src="snaps/ring/ring-drawer.phone.current.png" alt="Current: ring-drawer, phone"></div><div class="device phone"><span class="device-label">Proposed</span><img class="shot" src="snaps/ring/ring-drawer.phone.proposed.png" alt="Proposed: ring-drawer, phone"></div></div></section>
+<section><h2>8 · Discover in Gram, Video, at Follows</h2>
+<p class="sub">A video from Discover by somebody you follow. As today, the bar is above the first frame: scroll up for it.</p>
+<div class="row"><div class="device phone"><span class="device-label">Proposed</span><img class="shot" src="snaps/ring/ring-gram.phone.proposed.png" alt="Proposed: ring-gram, phone"></div></div></section>
+<section class="callout"><h3>Two limits</h3><ul>
+<li><b>Discover rarely says who shared a post.</b> Of 299 posts I read signed out on 2026-12-24, none did. So on feeds the ring shows what your people wrote, quoted or answered; shares show up on Following and in mixes.</li>
+<li><b>After a reload, a shared post's thread can say "Outside your ring".</b> The app knows who shared it only from the board. That page has the control to open it.</li>
+</ul></section>
+<section class="callout"><h3>Revisions</h3><ul><li><b>v1, 2026-12-24.</b> First version, captured from the build. It follows drawing A of ring-directions v1.</li></ul></section>
+</div></body></html>
