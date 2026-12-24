@@ -387,7 +387,7 @@ test('a board says how many of its posts the ring lets through', () => {
   assert.deepEqual(said(9, 9), { text: 'Follows · all 9 topics here', offer: null }, 'nothing is hidden, so there is nothing to bring back');
   assert.deepEqual(said(1, 30, 'post'), { text: 'Follows · 1 of the 30 posts here', offer: 'world' });
   assert.deepEqual(said(1, 1), { text: 'Follows · the one topic here', offer: null });
-  assert.deepEqual(said(0, 1), { text: 'Follows · not the one topic here', offer: 'world' });
+  assert.deepEqual(said(0, 1), { text: 'Follows · the one topic here is hidden', offer: 'world' });
 });
 
 test('World says nothing, and neither does a ring with nothing to count', () => {

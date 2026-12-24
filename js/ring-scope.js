@@ -146,9 +146,9 @@ export function ringWords({ scope: at, state, shown = 0, of = 0, noun = 'post', 
   if (state === 'waiting' || state === 'reading') return { text: 'Finding the people you follow\u2026', offer: null };
   if (state === 'failed') return { text: 'Could not read who you follow, so this shows everyone.', offer: 'retry' };
   if (!of) return null;
-  const count = of === 1 ? `${shown ? '' : 'not '}the one ${noun}`
-    : shown === of ? `all ${of} ${noun}s` : `${shown || 'none'} of the ${of} ${noun}s`;
-  return { text: `${scopeFor(at).pill} \u00b7 ${count} here`, offer: shown === of ? null : 'world' };
+  const count = of === 1 ? `the one ${noun} here${shown ? '' : ' is hidden'}`
+    : shown === of ? `all ${of} ${noun}s here` : `${shown || 'none'} of the ${of} ${noun}s here`;
+  return { text: `${scopeFor(at).pill} \u00b7 ${count}`, offer: shown === of ? null : 'world' };
 }
 
 // ---- the control ----

@@ -21,7 +21,7 @@ const KNOWN_HERE = `localStorage.setItem('forage.accounts', JSON.stringify([{ di
 const STORED_FOLLOWS = `localStorage.setItem('forage.ringscope', 'fol');`;
 
 const open = async (path, { init = [], responses = {} } = {}) => {
-  const s = await scenario('first-visit', { doors: true,
+  const s = await scenario('first-visit', {
     mode: 'bluesky', root: process.env.ROOT, initScripts: [FAKE_SIGNED_IN, ...init],
     responses: { ...MIX, 'getTimeline': BOARD, 'getFeed': BOARD, 'getFollows': FOLLOWS, ...responses } });
   await s.page.setViewportSize({ width: 1280, height: 900 });
@@ -99,7 +99,7 @@ async function sharingCounts() {
     await becomes(p, ['b1', 'c1', 'd1', 'q1', 'r1'], 'shared, quoted and answered posts are here; the strangers\' own are not');
     await says(p, 'Follows · 3 of the 5 topics hereShow World');
     assert.match(await p.locator('.postrow', { hasText: 'post b1' }).innerText(), /reposted by @friend\.test/);
-    await p.evaluate(async () => { (await import('/js/view-mode.js')).set('chirp'); });
+    await p.selectOption('.masthead select[data-view-select]', 'chirp');
     await says(p, 'Follows · 3 of the 5 posts hereShow World', 'in Chirp each post is its own');
     await p.locator('.postrow', { hasText: 'post b1' }).locator('a.replies').first().click();
     await p.locator('.comment', { hasText: 'post x1' }).waitFor({ timeout: 5000 }).catch(async () => assert.fail(`a post shared by a friend opens, with its replies: ${(await p.locator('#main').innerText()).slice(0, 200)}`));

@@ -531,8 +531,13 @@ dialog.menu::backdrop { background: transparent; }
 .ringbar.on-board { padding: 0; border: 0; background: none; margin: 0 0 var(--s2); justify-content: flex-start; }
 .ringbar.on-board .ringpill { max-width: 420px; }
 .ringbar.on-board:empty { display: none; }
-.ringline { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: var(--t-sm); color: var(--muted); margin: 0 0 6px; }
+.ringline { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: 44px; font-size: var(--t-sm); color: var(--muted); }
 .ringline:empty { display: none; }
+.ringline button { flex: none; min-height: 44px; }
+@media (max-width: 800px) { /* boards run edge to edge here, and the line is the top of the board */
+  .ringbar.on-board { margin-inline: var(--s3); }
+  .ringline { padding: 0 var(--s3); background: var(--card); border-bottom: 1px solid var(--border); }
+}
 .ringpill-block { display: flex; width: 100%; }
 .ringpill-block .ringseg { flex: 1 1 0; justify-content: center; padding: 5px 4px; min-height: 36px; }
 .ringpill { display: inline-flex; align-items: stretch; border: 1px solid var(--border);

@@ -540,7 +540,7 @@ function boardRing({ redraw, rebuilds = () => false, says = true }) {
     if ((words?.text ?? '') === line.dataset.says) return; // said once is said
     line.dataset.says = words?.text ?? '';
     const [label, onclick] = offers[words?.offer] ?? [];
-    line.replaceChildren(...(words ? [el('span', {}, words.text)] : []), ...(label ? [el('button', { type: 'button', class: 'btn sm', onclick }, label)] : []));
+    line.replaceChildren(...(words ? [el('span', {}, words.text)] : []), ...(label ? [el('button', { type: 'button', class: 'linkish', onclick }, label)] : []));
   };
   ringMoves.set(bar, () => {
     if (rebuilds()) return false;
