@@ -247,7 +247,12 @@ Drawn directions: `plans/mocks/ring-directions.html`.
   which feeds and hashtags are exempt (`exemptsFeeds()` in `js/ring-scope.js`), so that
   Mutuals on Discover changes nothing. World stays the default ring, so a reader who has
   never moved it sees no change.
-- **3b. Whether a stranger's post counts when someone in the ring reposts or quotes it.** Open.
+- **3b. A stranger's post counts when someone in the ring shares it.** (Owner: "And A".) A
+  repost shows the post, marked "reposted by" that person; a quote makes the stranger's post
+  the topic in Forum, with the quote under it. The sharer has to be in the ring that is on: at
+  Mutuals, a mutual. Blocks, mutes, muted words and labels still apply. Until now
+  `outsideRing` (`js/substrates/lens.js`) asked only who wrote the post, so a repost was
+  hidden and a quote was listed as the quoter's own topic.
 - **3c. How it looks: drawing A, B or C.** Open.
 
 ### Decided by the session, for the owner to override
