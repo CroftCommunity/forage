@@ -93,6 +93,7 @@ the next open is new.
   after a publish, and ignores a request for a fresh one. The worker checks which start file the page names.
 - **The version before is kept on the device**, for a tab that is still running it. So Settings, and anyone
   looking at the caches, sees two; the newest is the one in charge.
+- Between versions, each open refreshes the stored files in the background, one request per file at a time.
 - `/sw.js` and `/version.json` are never answered from a cache.
 
 **Two rules about `SHELL`, both learned the hard way (v20/v21, 2026-08-26):**

@@ -331,6 +331,12 @@ Found by capturing the engine beside the drawing (`plans/mocks/post-and-thread.h
 - Optional freshness channel: the filtered Jetstream live tail (676ms write→event,
   probe-proven) over the pull baseline.
 
+## After the publish step (`plans/2026-12-23-plan-publish-step-and-bundling.md` § Not in this plan)
+
+- **A content security policy.** 217 places set a `style` attribute, sign-in must reach any server a reader
+  names, and video uses a worker made from a blob. A plan of its own.
+- **Lint and a loose type check** (decision D1 of the standards roadmap): 208 errors in 22 files to fix first.
+
 ## Lens polish
 
 - ~~**A self-thread continuation drops its embed.**~~ **DONE 2026-09-02** (#53). A hoisted

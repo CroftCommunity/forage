@@ -2,7 +2,7 @@
 // It answers as GitHub Pages does where that matters to an update (docs/HOSTING.md):
 //   - every file may be kept by the browser for a while (`cache-control: max-age`; 10 minutes there)
 //   - GitHub's own cache can hand out an old copy of a file after a publish (`edge`)
-//   - a file can fail to arrive (`broken`)
+//   - a file can fail to arrive (`broken`), or keep a reader waiting (`held`, until `release`)
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
@@ -16,6 +16,8 @@ export async function serveVersions(versions, first, kept) {
   let now = first;
   const edge = new Map(); // path -> the version GitHub's cache still answers with
   const broken = new Set();
+  const held = new Set();
+  let waiting = [];
   const read = async (name, path) => {
     const own = versions[name][path];
     if (own === null) throw new Error('not in this version');
@@ -25,6 +27,7 @@ export async function serveVersions(versions, first, kept) {
     const asked = new URL(req.url, 'http://x').pathname;
     const path = asked === '/' ? '/index.html' : asked;
     const headers = { 'content-type': TYPES[extname(path)] ?? 'application/octet-stream', 'cache-control': `max-age=${kept}` };
+    if (held.has(path)) await new Promise((r) => waiting.push(r));
     if (broken.has(path)) { res.writeHead(503).end(); return; }
     try {
       const body = await read(edge.get(path) ?? now, path);
@@ -40,6 +43,8 @@ export async function serveVersions(versions, first, kept) {
     publish: (name) => { now = name; },
     edge,
     broken,
+    held,
+    release: () => { held.clear(); waiting.forEach((r) => r()); waiting = []; },
     close: () => { server.closeAllConnections(); return new Promise((r) => server.close(r)); },
   };
 }

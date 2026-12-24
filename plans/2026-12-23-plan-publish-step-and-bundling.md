@@ -1,6 +1,6 @@
 # Forage gets a publish step, and ships as a bundle
 
-**Status:** READY 2026-12-23, after two independent reviews (§ Review Log). Nothing is built yet.
+**Status:** READY 2026-12-23, after two independent reviews (§ Review Log). Phase 1 is built.
 
 Parent: discovery `alpha/plans/2026-12-22-plan-croft-pwa-standards-three-sites.md`, milestone S2
 (decision D1, owner: "let's do 7d for now"). Worked example: crofting_site
@@ -160,6 +160,17 @@ running**, not only that the page is not blank: reopened at once; after the shor
 GitHub's cache, then a fresh one; an install that fails half way; an open tab that asks for a file it had
 not loaded; the version line. They fail on today's `sw.js`.
 **Done when:** live, and an installed copy of v101 in a browser profile updates to it.
+
+**Found while building:**
+- The files are fetched eight at a time and read to the end. All of them at once ran Chromium out of resources, and
+  `fetch` answers before a file's contents have arrived.
+- **Today's worker can do that too.** Each open refreshes about 150 files in the background; reloading faster than they
+  arrive piled up some 1,350 requests, after which the browser refused all of them. `main` failed that way in a quick
+  repro. Now one refresh per file at a time. The built worker needs no refresh: its files never change.
+- On the unbundled site a refused update can leave the old page with some newer files, because of that same refresh.
+  The app runs. It ends with the bundle.
+- Two of my explanations were wrong before the test was: Playwright's `waitForFunction` takes an async function's promise
+  for a yes, so the first "all fail" proved nothing. The tests were rerun, and 12 mutations of the worker are each caught.
 
 ### Phase 2: The nine journeys prove their premise
 **Changes:** the five journeys named above, on today's unbundled app.

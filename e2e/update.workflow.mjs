@@ -8,6 +8,7 @@
 //   4. a tab left open still finds a file it had not loaded yet
 //   5. the version line in Settings names what is deployed and what is running
 //   6. back to an earlier version: that one runs
+//   7. reloaded faster than the files arrive: one refresh per file, not one per reload
 //
 // 1 to 4 also start from the worker as shipped up to v101, which is on people's devices now.
 // UPDATE_ENGINES=chromium,webkit,firefox runs others; CI has Chromium.
@@ -95,7 +96,7 @@ async function installed(engine, versions, first, kept) {
   await page.waitForFunction(() => navigator.serviceWorker.controller);
   await inCharge(page, first);
   assert.equal(await running(page), first, 'premise: the first version is installed and running');
-  return { site, context, page, close: async () => { await browser.close(); await site.close(); } };
+  return { site, context, page, engine, close: async () => { await browser.close(); await site.close(); } };
 }
 
 // After a refused update. Today's worker refreshes its files one by one in the background, so the version
@@ -176,6 +177,16 @@ const CASES = {
       await inCharge(page, name);
       assert.equal(await reopen(page), name);
     }
+  },
+  async 'reloaded faster than files arrive'({ site, context, page, engine }) {
+    await shortCacheOver();
+    let asked = 0;
+    // only Chromium shows a worker's own requests
+    context.on('request', (r) => { if (r.serviceWorker() && r.url().endsWith('/js/util.js')) asked += 1; });
+    site.held.add('/js/util.js');
+    for (let i = 0; i < 4; i += 1) assert.equal(await reopen(page), 'A', 'the app does not wait for a refresh');
+    if (engine === 'chromium') assert.equal(asked, 1);
+    site.release();
   },
 };
 const FROM_SHIPPED = ['reopened at once', 'reopened after the short cache', 'a page that is not this version\'s', 'a file that fails to arrive', 'a tab left open'];

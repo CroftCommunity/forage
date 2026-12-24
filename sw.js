@@ -7,7 +7,7 @@
 // Bump CACHE whenever you want to force a clean re-cache on the very next load
 // (asset URLs are hashless, so the name is the version).
 
-const CACHE = 'forage-v101';
+const CACHE = 'forage-v102';
 const SHELL = [
   // pds-walker (vendored ESM tree; plan 2026-09-08-plan-beta-pds-walker) — the rings-from-the-
   // data-servers beta; every runtime file listed, per test/shell.test.js.
@@ -82,17 +82,26 @@ async function fetchFresh(url) {
   // `reload`: past the browser's own 10-minute cache, which would store the last version's files here
   const res = await fetch(new Request(url, { cache: 'reload' }));
   if (!res.ok) throw new Error(`${url} answered ${res.status}`);
-  if ((url === '/' || url === '/404.html') && !(await res.clone().text()).includes(START)) {
-    throw new Error(`${url} is another version's page`);
-  }
+  const text = await res.clone().text(); // read to the end: `fetch` answers before the contents are here
+  if ((url === '/' || url === '/404.html') && !text.includes(START)) throw new Error(`${url} is another version's page`);
   return [url, res];
+}
+
+// A few at a time: all 140 at once ran a browser out of resources, and they compete with the page.
+async function fetchAll(urls) {
+  const waiting = [...urls];
+  const files = [];
+  await Promise.all(Array.from({ length: 8 }, async () => {
+    while (waiting.length) files.push(await fetchFresh(waiting.shift()));
+  }));
+  return files;
 }
 
 // Everything arrives and is checked before anything is stored. If something is wrong the install fails:
 // the version already here keeps working, and the browser tries again on the next open.
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
-    const files = await Promise.all(SHELL.map(fetchFresh));
+    const files = await fetchAll(SHELL);
     await caches.delete(CACHE); // so the newest cache is always the one in charge (js/version.js)
     try {
       const cache = await caches.open(CACHE);
@@ -146,14 +155,27 @@ self.addEventListener('fetch', (e) => {
     })());
     return;
   }
-  // stale-while-revalidate for same-origin assets.
+  // stale-while-revalidate for same-origin assets
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const cached = (await cache.match(request)) || (await fromVersionBefore(request));
-    const network = fetch(request).then((res) => {
-      if (res && res.ok) cache.put(request, res.clone()).catch(() => {});
+    if (cached) { refresh(cache, request); return cached; }
+    try {
+      const res = await fetch(request);
+      if (res.ok) cache.put(request, res.clone()).catch(() => {});
       return res;
-    }).catch(() => null);
-    return cached || (await network) || new Response('', { status: 504, statusText: 'offline' });
+    } catch { return new Response('', { status: 504, statusText: 'offline' }); }
   })());
 });
+
+// One refresh per file at a time. Every open refreshes about 150 files; reloading faster than they arrive
+// piled them up until the browser refused every request (`ERR_INSUFFICIENT_RESOURCES`, at some 1,350).
+const refreshing = new Set();
+async function refresh(cache, request) {
+  if (refreshing.has(request.url)) return;
+  refreshing.add(request.url);
+  try {
+    const res = await fetch(request);
+    if (res.ok) await cache.put(request, res);
+  } catch { /* offline, or the page was closed: the next open tries again */ } finally { refreshing.delete(request.url); }
+}
