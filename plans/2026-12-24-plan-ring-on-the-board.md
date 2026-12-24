@@ -180,6 +180,10 @@ not at first and have tests now. Differs from the plan: a guest's board says why
 note went with the control; `topicReplies` treats a topic on a board as in the ring; the line for one hidden topic reads "the one topic
 here is hidden".
 
+**After mock v1 (owner, 2026-12-24):** "center it at the top and maybe we could give it a bit more width and integrate the visual UI with
+the other control elements". The bar is centred, 560px (was 420), as tall and lettered as the sort control, and the chosen stop has
+the brand fill, not clay. `.ringseg` is shared, so a thread's bar and a mix's weight dial changed with it. Mock v2.
+
 ### Phase 5: Mock, approval, landing
 
 - [x] `plans/mocks/ring.html` v1 from `scripts/mock-snaps.mjs`, Current beside Proposed, phone and desktop: Discover at World,
