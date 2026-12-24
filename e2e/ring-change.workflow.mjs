@@ -1,10 +1,10 @@
 // What decides which posts a board may show — the reader's ring, and the mutes and
 // blocks on their account — reaches the board already on screen (plan 2026-12-22,
 // Phase 9). A page is filtered as it is fetched, so a board kept from before the change
-// goes on showing what the change was meant to remove.
+// goes on showing what the change was meant to remove. The ring is asked as a board is
+// drawn (plan 2026-12-24-plan-ring-on-the-board), so moving it asks the network nothing.
 import assert from 'node:assert/strict';
 import { scenario } from './harness/scenario.mjs';
-import { redrawn } from './harness/redraw.mjs';
 import { RESPONSES as MIX, FAKE_SIGNED_IN } from './harness/mock-mix.mjs';
 
 const FRIEND = { did: 'did:plc:friend', handle: 'friend.test' };
@@ -35,7 +35,7 @@ const ids = (p) => p.evaluate(() => [...document.querySelectorAll('.postrow a.re
   .map((a) => new URL(a.href).searchParams.get('uri').split('/').pop()).sort());
 const asked = (p, method) => p.evaluate((m) => window.__shimHits
   .filter((h) => new URL(h.url, location.href).pathname.endsWith(m)).length, method);
-const choose = (p, stop) => p.locator(`.nav [data-ring-pill] [data-scope="${stop}"]`).evaluate((i) => i.click());
+const choose = (p, stop) => p.locator(`[data-board-ring] [data-scope="${stop}"]`).evaluate((i) => i.click());
 const becomes = async (p, want, why) => {
   for (let i = 0; i < 30 && String(await ids(p)) !== String(want); i += 1) await p.waitForTimeout(100);
   assert.deepEqual(await ids(p), want, why);
@@ -44,81 +44,131 @@ const becomes = async (p, want, why) => {
 const ALL = ['f1', 'f2', 's1', 's2'];
 const FOLLOWED = ['f1', 'f2'];
 
-const named = (p) => p.evaluate(() => document.querySelector('[data-board-toolbar] [data-board-ring]')?.textContent ?? null);
+const line = (p) => p.evaluate(() => document.querySelector('[data-ring-line]')?.textContent ?? null);
+const says = async (p, want, why) => {
+  for (let i = 0; i < 30 && (await line(p)) !== want; i += 1) await p.waitForTimeout(100);
+  assert.equal(await line(p), want, why);
+};
+const stopOf = (p) => p.evaluate(() => ({ bar: document.querySelector('[data-board-ring] [data-scope]:checked')?.dataset.scope, stored: localStorage.getItem('forage.ringscope') }));
+const slowly = (ms) => `{ const f = window.fetch.bind(window); window.fetch = async (u, i) => {
+  if (String(u.url || u).includes('getFollows')) await new Promise((r) => setTimeout(r, ${ms})); return f(u, i); }; }`;
 
-async function theRingMoves() {
-  const s = await open('/f/following');
-  try {
-    assert.deepEqual(await ids(s.page), ALL, 'premise: World shows everyone');
-    await choose(s.page, 'fol');
-    await becomes(s.page, FOLLOWED, 'Follows: the board on screen is the people I follow');
-    assert.equal(await named(s.page), 'Follows', 'the board says which ring it is under');
-    await choose(s.page, 'world');
-    await becomes(s.page, ALL, 'and World brings the others back');
-    assert.equal(await named(s.page), null, 'World narrows nothing, so there is nothing to say');
-  } finally { await s.close(); }
+const by = (author) => ({ $type: 'app.bsky.feed.defs#reasonRepost', by: author, indexedAt: WHEN });
+const quoteOf = (post) => ({ $type: 'app.bsky.embed.record#view', record: { $type: 'app.bsky.embed.record#viewRecord', uri: post.uri, cid: post.cid, author: post.author, value: post.record, indexedAt: WHEN } });
+const said = (author, n, more) => ({ post: { ...item(author, n).post, ...more } });
 
-  // two taps, the first one slow: the board ends where the pill does
-  const SLOW = `{ const f = window.fetch.bind(window); window.fetch = async (u, i) => {
-    if (String(u.url || u).includes('getFollows')) await new Promise((r) => setTimeout(r, 700)); return f(u, i); }; }`;
-  const q = await open('/f/following', { init: [SLOW] });
-  try {
-    await choose(q.page, 'fol');
-    await choose(q.page, 'world');
-    await q.page.waitForTimeout(1500);
-    assert.deepEqual(await ids(q.page), ALL, 'World was the last word');
-    assert.equal(await named(q.page), null);
-  } finally { await q.close(); }
-
-  // a feed opened by name arrives whole at any ring, so there is nothing to ask again
-  const e = await open(FEED);
-  try {
-    const before = await asked(e.page, 'getFeed');
-    await choose(e.page, 'fol');
-    await e.page.waitForFunction(() => localStorage.getItem('forage.ringscope') === 'fol');
-    await e.page.waitForTimeout(600);
-    assert.deepEqual(await ids(e.page), ALL);
-    assert.equal(await asked(e.page, 'getFeed'), before, 'a board the ring does not touch is not fetched again');
-    assert.equal(await named(e.page), null, 'nor does it claim to be narrowed');
-  } finally { await e.close(); }
+// every kind of board has the bar, asks the ring as it draws, and asks nobody again
+async function everyBoard() {
+  for (const [path, method, noun] of [['/f/following', 'getTimeline', 'topic'], [FEED, 'getFeed', 'topic'], ['/h/harvest', 'searchPosts', 'topic'], ['/u/friend', 'getAuthorFeed', 'topic']]) {
+    const s = await open(path, { responses: { 'searchPosts': { posts: BOARD.feed.map((f) => f.post) }, 'getAuthorFeed': BOARD,
+      'getProfile?actor=friend': { ...FRIEND, followersCount: 1, followsCount: 1, postsCount: 4 } } });
+    try {
+      const { page: p } = s;
+      await becomes(p, ALL, `${path}: World shows everyone`);
+      assert.equal(await line(p), '', `${path}: and has nothing to say`);
+      const before = await asked(p, method);
+      await p.evaluate(() => { window.__row = document.querySelector('[data-board-ring]'); });
+      await choose(p, 'fol');
+      await becomes(p, FOLLOWED, `${path}: Follows is the people I follow`);
+      await says(p, `Follows · 2 of the 4 ${noun}s hereShow World`, path);
+      await p.locator('[data-ring-line] button').click();
+      await becomes(p, ALL, `${path}: Show World brings the others back`);
+      assert.deepEqual(await stopOf(p), { bar: 'world', stored: 'world' });
+      assert.equal(await p.evaluate(() => document.activeElement?.dataset.scope), 'world', 'the button went, and the keyboard is on the bar');
+      assert.equal(await asked(p, method), before, `${path}: and nothing was asked for again`);
+      assert.equal(await p.evaluate(() => window.__row.isConnected), true, 'the page was not built again');
+    } finally { await s.close(); }
+  }
 }
 
-const toasts = (p) => p.evaluate(() => (window.__toasts ??= []));
-const WATCH_TOASTS = `window.__toasts = []; document.addEventListener('DOMContentLoaded', () => {
-  new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) window.__toasts.push(n.textContent); })
-    .observe(document.getElementById('toasts'), { childList: true }); });`;
-const stop = (p) => p.evaluate(() => ({ pill: document.querySelector('.nav [data-ring-pill] [data-scope]:checked').dataset.scope, stored: localStorage.getItem('forage.ringscope') }));
-
-// a change of ring says what it did, and when it could not
-async function itSaysSo() {
-  const s = await open('/f/following', { init: [WATCH_TOASTS] });
+// a stranger's post somebody in the ring passed on, or talked about
+async function sharingCounts() {
+  const [bob, carl, dee] = ['bob', 'carl', 'dee'].map((n) => ({ did: `did:plc:${n}`, handle: `${n}.test` }));
+  const quoted = item(carl, 'c1').post;
+  const root = item(dee, 'd1').post;
+  const feed = [
+    { ...item(bob, 'b1'), reason: by(FRIEND) }, item(STRANGER, 's1'),
+    said(FRIEND, 'q1', { embed: quoteOf(quoted) }),
+    { ...said(FRIEND, 'r1', { record: { text: 'post r1', createdAt: WHEN, reply: { root, parent: root } } }), reply: { root, parent: root } },
+    { ...item(STRANGER, 's2'), reason: by(STRANGER) },
+  ];
+  const s = await open('/f/following', { init: [STORED_FOLLOWS], responses: { 'getTimeline': { feed } } });
   try {
     const { page: p } = s;
-    await p.setViewportSize({ width: 390, height: 844 });
-    await p.locator('.navburger').click();
-    await p.waitForFunction(() => document.querySelector('.navburger').getAttribute('aria-expanded') === 'true');
-    await choose(p, 'fol');
-    await becomes(p, FOLLOWED, 'premise: the ring moved');
-    assert.deepEqual(await toasts(p), ['Showing: Follows']);
-    assert.equal(await p.locator('.navburger').getAttribute('aria-expanded'), 'false', 'on a phone the drawer gets out of the way of what changed');
-    // the "feeds ignore my ring" switch uses the same listener, and moves no stop
-    await redrawn(p, () => p.evaluate(async () => { (await import('/js/ring-scope.js')).setExemptsFeeds(false); }), 'the switch');
-    await p.waitForTimeout(400);
-    assert.deepEqual(await toasts(p), ['Showing: Follows'], 'a switch that moves no stop announces none');
+    await becomes(p, ['b1', 'c1', 'd1', 'q1', 'r1'], 'shared, quoted and answered posts are here; the strangers\' own are not');
+    await says(p, 'Follows · 3 of the 5 topics hereShow World');
+    assert.match(await p.locator('.postrow', { hasText: 'post b1' }).innerText(), /reposted by @friend\.test/);
+    await p.evaluate(async () => { (await import('/js/view-mode.js')).set('chirp'); });
+    await says(p, 'Follows · 3 of the 5 posts hereShow World', 'in Chirp each post is its own');
   } finally { await s.close(); }
+}
 
-  const f = await open('/f/following', { init: [WATCH_TOASTS], responses: { 'getFollows': { __status: 502, body: { error: 'UpstreamFailure', message: 'the graph is down' } } } });
+// the bar follows the last tap, however slow the answer to an earlier one
+async function whileItReads() {
+  const q = await open('/f/following', { init: [slowly(700)] });
+  try {
+    const { page: p } = q;
+    await choose(p, 'fol');
+    await says(p, 'Finding the people you follow\u2026');
+    assert.deepEqual(await ids(p), ALL, 'the board stands until there is an answer');
+    await choose(p, 'world');
+    await says(p, '', 'World does not wait its turn');
+    await p.waitForTimeout(1200);
+    assert.deepEqual(await ids(p), ALL, 'and is the last word');
+    assert.deepEqual(await stopOf(p), { bar: 'world', stored: 'world' });
+  } finally { await q.close(); }
+
+  const down = { 'getFollows': { __status: 502, body: { error: 'UpstreamFailure', message: 'the graph is down' } } };
+  const f = await open('/f/following', { init: [WATCH_TOASTS], responses: down });
   try {
     const { page: p } = f;
     await choose(p, 'fol');
     await p.waitForFunction(() => window.__toasts.length > 0, null, { timeout: 5000 }).catch(() => assert.fail('a ring that could not be read says so'));
     await p.waitForTimeout(400);
-    const said = await toasts(p);
-    assert.equal(said.length, 1, JSON.stringify(said));
-    assert.match(said[0], /^Could not switch to Follows: .*(502|graph is down)/, 'with the reason');
-    assert.deepEqual(await stop(p), { pill: 'world', stored: 'world' }, 'and the pill goes back to what the board is showing');
-    assert.deepEqual(await ids(p), ALL);
+    const toasts = await p.evaluate(() => window.__toasts);
+    assert.equal(toasts.length, 1, JSON.stringify(toasts));
+    assert.match(toasts[0], /^Could not switch to Follows: .*(502|graph is down)/, 'with the reason');
+    assert.deepEqual(await stopOf(p), { bar: 'world', stored: 'world' }, 'and the bar goes back to what the board is showing');
+    assert.deepEqual([await ids(p), await line(p)], [ALL, '']);
   } finally { await f.close(); }
+
+  // a returning reader's ring that cannot be read: everyone is here, it says so, and asking again can work
+  const broken = `{ window.__down = true; const f = window.fetch.bind(window); window.fetch = async (u, i) => (window.__down && String(u.url || u).includes('getFollows')
+    ? new Response(JSON.stringify({ error: 'UpstreamFailure', message: 'down' }), { status: 502, headers: { 'content-type': 'application/json' } }) : f(u, i)); }`;
+  const r = await open('/f/following', { init: [STORED_FOLLOWS, broken] });
+  try {
+    const { page: p } = r;
+    await says(p, 'Could not read who you follow, so this shows everyone.Try again');
+    assert.deepEqual(await ids(p), ALL);
+    await p.locator('[data-ring-line] button').click();
+    await p.waitForTimeout(500);
+    assert.equal(await line(p), 'Could not read who you follow, so this shows everyone.Try again', 'still down');
+    assert.deepEqual(await stopOf(p), { bar: 'fol', stored: 'fol' }, 'and the choice is kept');
+    await p.evaluate(() => { window.__down = false; });
+    await p.locator('[data-ring-line] button').click();
+    await becomes(p, FOLLOWED, 'it came back');
+  } finally { await r.close(); }
+}
+const WATCH_TOASTS = `window.__toasts = []; document.addEventListener('DOMContentLoaded', () => {
+  new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) window.__toasts.push(n.textContent); })
+    .observe(document.getElementById('toasts'), { childList: true }); });`;
+
+// the bar is a radio group, and it keeps the keyboard while the board under it changes
+async function byKeyboard() {
+  const s = await open(FEED, { init: [WATCH_TOASTS] });
+  try {
+    const { page: p } = s;
+    await p.locator('[data-board-ring] [data-scope="world"]').focus();
+    await p.keyboard.press('ArrowLeft');
+    await becomes(p, FOLLOWED, 'an arrow key chooses');
+    assert.equal(await p.evaluate(() => document.activeElement?.dataset.scope), 'fol', 'and the focus is where it was put');
+    assert.deepEqual(await p.evaluate(() => window.__toasts), [], 'the line says it, so nothing pops up');
+    assert.equal(await p.locator('[data-ring-line]').getAttribute('role'), 'status');
+    // the count moves with the board
+    await p.evaluate(() => { document.querySelector('.postrow [data-more-menu], .postrow .more-menu, .postrow [aria-haspopup]')?.click(); });
+    await p.getByText('Hide for me').first().click();
+    await says(p, 'Follows · 1 of the 3 topics hereShow World', 'a post I hid is in neither number');
+  } finally { await s.close(); }
 }
 
 // the board is asked for before the session's own answers are in
@@ -127,6 +177,14 @@ async function theAccountArrives() {
   try {
     await becomes(r.page, FOLLOWED, 'the stored ring reaches a board opened before it was applied');
   } finally { await r.close(); }
+
+  const seen = `new MutationObserver(() => { if (document.body?.innerText.includes('post s1')) window.__sawStranger = true;
+    if (document.body?.innerText.includes('Finding the people you follow')) window.__sawFinding = true; }).observe(document, { childList: true, subtree: true, characterData: true });`;
+  const w = await open('/f/following', { init: [STORED_FOLLOWS, KNOWN_HERE, slowly(900), seen] });
+  try {
+    await becomes(w.page, FOLLOWED, 'however slow the list');
+    assert.deepEqual(await w.page.evaluate(() => [window.__sawFinding, window.__sawStranger]), [true, undefined], 'it waited and said so, and no stranger came and went');
+  } finally { await w.close(); }
 
   const watch = `new MutationObserver(() => { if (document.body?.innerText.includes('post s1')) window.__sawMuted = true; })
     .observe(document, { childList: true, subtree: true });`;
@@ -161,6 +219,6 @@ async function theAccountArrives() {
 
 export async function run() {
   const failures = [];
-  for (const part of [theRingMoves, itSaysSo, theAccountArrives]) await part().catch((e) => failures.push(e));
+  for (const part of [everyBoard, sharingCounts, whileItReads, byKeyboard, theAccountArrives]) await part().catch((e) => failures.push(e));
   if (failures.length) throw new Error(failures.map((e) => e.message).join('\n---\n'));
 }

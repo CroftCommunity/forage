@@ -222,3 +222,46 @@ test('EQUIVALENCE: followers := mutuals gives the same mut and hop as the AppVie
   assert.deepEqual((await walker.scopeMembersFor('mut')).members, viaAppView.mut);
   assert.deepEqual((await walker.scopeMembersFor('hop')).members, viaAppView.hop);
 });
+
+test('Follows reads the follow list alone, and Mutuals adds only what is missing', async () => {
+  const { session, calls } = graphSession({ [`getFollows:${ME}`]: [['did:plc:a', 'did:plc:b']], [`getFollowers:${ME}`]: [['did:plc:b']] });
+  const lens = createLens({ session });
+  assert.deepEqual((await lens.scopeMembersFor('fol')).members, [ME, 'did:plc:a', 'did:plc:b']);
+  assert.deepEqual(calls.map((c) => c.method), ['getFollows'], 'nobody waits for a list of every follower');
+  assert.deepEqual((await lens.scopeMembersFor('mut')).members, [ME, 'did:plc:b']);
+  assert.deepEqual(calls.map((c) => c.method), ['getFollows', 'getFollowers']);
+});
+
+test('following and unfollowing somebody changes the ring at once', async () => {
+  const { session, calls } = graphSession({ [`getFollows:${ME}`]: [['did:plc:a']], [`getFollowers:${ME}`]: [['did:plc:new']] });
+  const graph = session.fetchHandler;
+  session.fetchHandler = async (path, init) => (path.includes('com.atproto.repo.')
+    ? { ok: true, status: 200, json: async () => ({ uri: `at://${ME}/app.bsky.graph.follow/1`, cid: 'c' }) } : graph(path, init));
+  const lens = createLens({ session });
+  await lens.applyScope('fol');
+  const inIt = () => lens.inRing({ id: 'at://x', authorId: 'did:plc:new' });
+  assert.equal(inIt(), false);
+  const { followUri } = await lens.follow('did:plc:new');
+  assert.equal(inIt(), true);
+  assert.deepEqual((await lens.scopeMembersFor('mut')).members, [ME, 'did:plc:new'], 'and they follow back');
+  await lens.unfollow(followUri, 'did:plc:new');
+  assert.equal(inIt(), false);
+  assert.equal(calls.filter((c) => c.method === 'getFollows').length, 1, 'the network may not have caught up, so it is not asked');
+});
+
+test('following a whole pack changes the ring, and so does leaving it', async () => {
+  const { session } = graphSession({ [`getFollows:${ME}`]: [['did:plc:a']] });
+  const graph = session.fetchHandler;
+  session.fetchHandler = async (path, init) => {
+    if (!path.includes('com.atproto.repo.')) return graph(path, init);
+    const { writes } = JSON.parse(init.body);
+    return { ok: true, status: 200, json: async () => ({ results: writes.map((_, i) => ({ uri: `at://${ME}/app.bsky.graph.follow/${i}` })) }) };
+  };
+  const lens = createLens({ session });
+  await lens.applyScope('fol');
+  const inIt = (did) => lens.inRing({ id: 'at://x', authorId: did });
+  const made = await lens.followAll(['did:plc:p', 'did:plc:q'], { via: { uri: 'at://did:plc:c/app.bsky.graph.starterpack/1', cid: 'c' } });
+  assert.deepEqual([inIt('did:plc:p'), inIt('did:plc:q')], [true, true]);
+  await lens.unfollowAll([made.get('did:plc:p')], { dids: ['did:plc:p'] });
+  assert.deepEqual([inIt('did:plc:p'), inIt('did:plc:q')], [false, true]);
+});

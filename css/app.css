@@ -522,15 +522,17 @@ dialog.menu::backdrop { background: transparent; }
    is what gives arrow-key navigation and the group announcement for free, and
    what puts a real tap target under each stop without a button fighting its own
    line-height. Same chip family as .pillsel beside it. */
-/* The thread's own pill sits in one of these. The site-wide pill lives in the
-   left nav (.navring) — it used to have a bar under the masthead too, and that
-   put two identical pills one above the other on a thread. */
+/* A thread's own pill sits in one of these; a board's does too, plainer. */
 .ringbar { display: flex; justify-content: center; padding: var(--s2) var(--s4);
   border-bottom: 1px solid var(--border); background: var(--card); }
-/* In the 200px nav column the pill is full width and the segments share it
-   evenly, so the three stops read as one control rather than three chips that
-   happen to be adjacent. */
-.navring { padding: 2px var(--s3) 6px; }
+/* On a board the bar stands above the board's name and the segments share its width, so the
+   stops read as one control rather than chips that happen to be adjacent. The line under
+   the toolbar says what it did. */
+.ringbar.on-board { padding: 0; border: 0; background: none; margin: 0 0 var(--s2); justify-content: flex-start; }
+.ringbar.on-board .ringpill { max-width: 420px; }
+.ringbar.on-board:empty { display: none; }
+.ringline { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: var(--t-sm); color: var(--muted); margin: 0 0 6px; }
+.ringline:empty { display: none; }
 .ringpill-block { display: flex; width: 100%; }
 .ringpill-block .ringseg { flex: 1 1 0; justify-content: center; padding: 5px 4px; min-height: 36px; }
 .ringpill { display: inline-flex; align-items: stretch; border: 1px solid var(--border);
@@ -556,9 +558,7 @@ dialog.menu::backdrop { background: transparent; }
    short one and why the icon carries the segment when it has to. */
 @media (max-width: 480px) {
   .ringseg { min-height: 44px; padding: 5px 9px; }
-  /* The nav is a drawer at this width, so its pill has the full sheet to sit
-     in and takes the touch floor like everything else in there. */
-  .ringpill-block .ringseg { min-height: 44px; }
+  .ringpill-block .ringseg { min-height: 44px; min-width: 44px; }
 }
 
 /* ---- a mix's rows (/mixes/:slug) ----------------------------------------
@@ -1248,7 +1248,6 @@ dialog.authsheet::backdrop, dialog.sheet::backdrop { background: var(--scrim); }
   font-weight: 600; box-shadow: inset 3px 0 0 var(--brand-ink); }
 .navitem .ico { width: 17px; text-align: center; opacity: .8; flex: none; }
 .navrule { border: 0; border-top: 1px solid var(--border); margin: 9px 0; }
-.navnote { padding: 6px var(--s3) 10px; font-size: 11px; color: var(--muted); }
 .navburger { display: none; }
 .navscrim { display: none; }
 

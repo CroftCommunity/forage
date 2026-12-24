@@ -154,13 +154,10 @@ export async function run() {
   await e.close();
 
   // ---- 7 (autoplay on, the default): the frame on screen plays, muted; the veil never does
-  // the fixture board is a FEED, and feeds are exempt from the ring by default
-  // (a feed opened by name arrives whole) — so this reader turned the exemption
-  // off, which is what makes Follows scope the feed and its reel the people
-  const unexempt = `try { localStorage.setItem('forage.ringexempt', '0'); } catch {}`;
-  const a = await scenario('first-visit', { mode: 'bluesky', initScripts: [FAKE_SIGNED_IN, inMode('gram'), ofType('video'), inScope('fol'), unexempt, HLS_DOUBLE], responses: PEOPLE_RESPONSES });
+  // Following and a mix are about people, so at Follows their reel is the people
+  const a = await scenario('first-visit', { mode: 'bluesky', initScripts: [FAKE_SIGNED_IN, inMode('gram'), ofType('video'), inScope('fol'), HLS_DOUBLE], responses: { ...PEOPLE_RESPONSES, 'getTimeline': { feed: [] } } });
   await a.page.setViewportSize({ width: 390, height: 844 });
-  await a.page.goto(`${a.origin}${BOARD_PATH}`);
+  await a.page.goto(`${a.origin}/f/following`);
   await a.page.waitForSelector('.reel[data-reel="gram"]', { timeout: 15000 });
   // 8: the people-scope reel — the first wave, dealt across people
   assert.deepEqual(await frames(a.page), FOL_WAVE_ONE, 'Follows: the scope\u2019s people, one frame per person per round');
@@ -214,12 +211,26 @@ export async function run() {
   const people = await asked('getAuthorFeed');
   for (const type of ['text', 'all']) {
     await a.page.locator('.sortbar [data-type-select]').selectOption(type);
-    // nobody in this ring wrote anything on this board, so its own posts are none
+    // this board's own posts, and it has none
     await a.page.locator('#main').getByText('This source returned no posts.').waitFor({ timeout: 5000 });
     assert.equal(await a.page.locator('.reel-origin').count(), 0, `${type}: no line about people`);
   }
   assert.equal(await asked('getAuthorFeed'), people, 'All and Text ask nobody');
   await a.close();
+
+  // a feed at Follows is still that feed, through the ring: nobody's own posts are asked for
+  const own = await scenario('first-visit', { mode: 'bluesky', initScripts: [FAKE_SIGNED_IN, inMode('gram'), ofType('video'), HLS_DOUBLE, autoplay(false)], responses: PEOPLE_RESPONSES });
+  await own.page.setViewportSize({ width: 390, height: 844 });
+  await own.page.goto(`${own.origin}${BOARD_PATH}`);
+  await own.page.waitForSelector('.reel-item', { timeout: 15000 });
+  const atWorld = await frames(own.page);
+  await own.page.locator('[data-board-ring] [data-scope="fol"]').evaluate((i) => i.click());
+  await own.page.waitForFunction(() => /^Follows/.test(document.querySelector('[data-ring-line]').textContent), null, { timeout: 5000 });
+  const atFollows = await frames(own.page);
+  assert.ok(atFollows.length < atWorld.length && atFollows.every((f) => atWorld.includes(f)), `the feed\u2019s own frames, fewer (${atFollows.length} of ${atWorld.length})`);
+  assert.equal(await own.page.locator('.reel-origin').count(), 0, 'and it does not say they came from people');
+  assert.ok(!(await own.page.evaluate(() => window.__shimHits.map((h) => h.url))).some((u) => u.includes('getAuthorFeed')));
+  await own.close();
 
   // ---- 10. the default (owner, 2026-09-21): a setting on the account page ----
   const d = await scenario('first-visit', { mode: 'bluesky', initScripts: [FAKE_SIGNED_IN, defaultMode('gram')], responses: RESPONSES });
@@ -242,11 +253,10 @@ export async function run() {
   await f.close();
 
   // ---- 11. Phase 6: the data servers as the source (owner, 2026-09-25) ----
-  const unexempt2 = `try { localStorage.setItem('forage.ringexempt', '0'); } catch {}`;
   for (const [label, responses] of [['hydrated', PDS_RESPONSES], ['appview down', PDS_RESPONSES_DOWN]]) {
-    const b = await scenario('first-visit', { mode: 'bluesky', initScripts: [FAKE_SIGNED_IN, inMode('gram'), ofType('video'), inScope('fol'), unexempt2, BETA_ON, HLS_DOUBLE, autoplay(false)], responses });
+    const b = await scenario('first-visit', { mode: 'bluesky', initScripts: [FAKE_SIGNED_IN, inMode('gram'), ofType('video'), inScope('fol'), BETA_ON, HLS_DOUBLE, autoplay(false)], responses });
     await b.page.setViewportSize({ width: 390, height: 844 });
-    await b.page.goto(`${b.origin}${BOARD_PATH}`);
+    await b.page.goto(`${b.origin}/f/following`);
     await b.page.waitForSelector('.reel[data-reel="gram"]', { timeout: 20000 });
     await b.page.waitForFunction(() => document.querySelectorAll('.reel-item').length >= 2, null, { timeout: 15000 });
     const hits = await b.page.evaluate(() => window.__shimHits.map((h) => h.url));

@@ -1,5 +1,5 @@
 // The reader's ring: which stops the pill offers, which one is selected, and
-// whether feeds and hashtags are exempt from it.
+// what a board says about it.
 //
 // The ring became a site-wide display scope in plan 2026-09-03, and the stops
 // became the reader's to compose. Everything below exists because a composable
@@ -14,9 +14,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  STOPS_KEY, SCOPE_KEY, EXEMPT_KEY, DEFAULT_STOPS, DEFAULT_SCOPE, EXEMPT_KINDS,
+  STOPS_KEY, SCOPE_KEY, DEFAULT_STOPS, DEFAULT_SCOPE,
   stops, setStops, addStop, removeStop, scope, setScope,
-  exemptsFeeds, setExemptsFeeds, effectiveScope, onChange, ringPill,
+  effectiveScope, onChange, ringPill, ringWords,
   OPEN_KEY, opensThreads, setOpensThreads,
 } from '../js/ring-scope.js';
 
@@ -50,13 +50,13 @@ test('the defaults are Mutuals | Follows | World, scoped to World', () => {
   });
 });
 
-test('feeds and hashtags are exempt by default, and those are the exempt kinds', () => {
-  withStorage({}, () => {
-    // Checked = exempt = unfiltered. A feed or a hashtag is something you went
-    // and asked for by name; scoping it silently would make a deliberate
-    // request quietly return less than the rest of the app.
-    assert.equal(exemptsFeeds(), true);
-    assert.deepEqual([...EXEMPT_KINDS].sort(), ['feed', 'hashtag']);
+test('a device that once told its ring to leave feeds alone has that setting ignored', () => {
+  // Owner, 2026-12-23: the ring filters every board. The key may still be stored.
+  withStorage({ 'forage.ringexempt': '1' }, () => {
+    const seen = [];
+    const off = onChange((s) => seen.push(s));
+    try { setScope('fol'); } finally { off(); }
+    assert.deepEqual(Object.keys(seen[0]).sort(), ['opensThreads', 'scope', 'stops']);
   });
 });
 
@@ -170,10 +170,8 @@ test('every setter notifies, so two pills on one page cannot disagree', () => {
     try {
       setScope('fol');
       addStop('hop');
-      setExemptsFeeds(false);
       setOpensThreads(false);
-      assert.equal(seen.length, 4, 'scope, stops, the exemption and the punch-hole all notify');
-      assert.equal(seen.at(-1).exemptsFeeds, false);
+      assert.equal(seen.length, 3, 'scope, stops and the punch-hole all notify');
       assert.equal(seen.at(-1).opensThreads, false);
       assert.equal(seen.at(-1).scope, 'fol');
       assert.deepEqual(seen.at(-1).stops, ['mut', 'fol', 'hop', 'world']);
@@ -188,9 +186,7 @@ test('no storage at all reads as the defaults and never throws', () => {
     assert.deepEqual(stops(), [...DEFAULT_STOPS]);
     assert.equal(opensThreads(), true);
     assert.equal(scope(), 'world');
-    assert.equal(exemptsFeeds(), true);
     setScope('world');            // must not throw
-    setExemptsFeeds(false);       // must not throw
     addStop('hop');               // must not throw
   } finally {
     if (saved === undefined) delete globalThis.localStorage; else globalThis.localStorage = saved;
@@ -380,4 +376,31 @@ test('absent: World is never absent — it is the ring not narrowing', () => {
     const pill = ringPill(fakeEl, { onPicked() {}, absent: { world: 'nonsense' } });
     assert.equal(inputs(pill).find((i) => i.attrs['data-scope'] === 'world').attrs.disabled, false);
   });
+});
+
+// ---- what a board says about its ring (plan 2026-12-24-plan-ring-on-the-board) ----
+
+test('a board says how many of its posts the ring lets through', () => {
+  const said = (shown, of, noun = 'topic') => ringWords({ scope: 'fol', state: 'ready', shown, of, noun });
+  assert.deepEqual(said(3, 9), { text: 'Follows · 3 of the 9 topics here', offer: 'world' });
+  assert.deepEqual(said(0, 9), { text: 'Follows · none of the 9 topics here', offer: 'world' });
+  assert.deepEqual(said(9, 9), { text: 'Follows · all 9 topics here', offer: null }, 'nothing is hidden, so there is nothing to bring back');
+  assert.deepEqual(said(1, 30, 'post'), { text: 'Follows · 1 of the 30 posts here', offer: 'world' });
+  assert.deepEqual(said(1, 1), { text: 'Follows · the one topic here', offer: null });
+  assert.deepEqual(said(0, 1), { text: 'Follows · not the one topic here', offer: 'world' });
+});
+
+test('World says nothing, and neither does a ring with nothing to count', () => {
+  assert.equal(ringWords({ scope: 'world', state: 'ready', shown: 9, of: 9, noun: 'topic' }), null);
+  assert.equal(ringWords({ scope: 'mut', state: 'ready', shown: 0, of: 0, noun: 'topic' }), null);
+});
+
+test('a ring still being read says so, and one that could not be read says what is on the screen', () => {
+  for (const state of ['waiting', 'reading']) assert.deepEqual(ringWords({ scope: 'fol', state, shown: 9, of: 9, noun: 'post' }), { text: 'Finding the people you follow\u2026', offer: null });
+  assert.deepEqual(ringWords({ scope: 'fol', state: 'failed', shown: 9, of: 9, noun: 'post' }),
+    { text: 'Could not read who you follow, so this shows everyone.', offer: 'retry' });
+});
+
+test('a guest is told why the other stops are off', () => {
+  assert.deepEqual(ringWords({ scope: 'world', state: 'ready', shown: 9, of: 9, noun: 'topic', locked: true }), { text: 'Sign in to see only the people you follow.', offer: null });
 });

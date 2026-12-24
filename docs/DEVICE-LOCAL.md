@@ -51,9 +51,8 @@ default.
 | `forage.pictures` | localStorage | how many pictures a post shows before folding into a carousel | `undecided` | a reading preference; E160 (the preferences-record batch) |
 | `forage.providermark` | localStorage | the atmo-provider mark beside handles, on or off | `undecided` | a reading preference; E160 (the preferences-record batch) |
 | `forage.rail` | localStorage | the right rail's panel order, or off | `undecided` | a reading preference; E160 (the preferences-record batch) |
-| `forage.ringexempt` | localStorage | ring scope: boards exempt from the scope | `undecided` | ring scope is a way of reading the account's graph; whether it follows the reader is the same question as E160, decided with it |
-| `forage.ringopenthreads` | localStorage | ring scope: open threads regardless of scope | `undecided` | as `forage.ringexempt` |
-| `forage.ringscope` | localStorage | the selected ring scope | `undecided` | as `forage.ringexempt` |
+| `forage.ringopenthreads` | localStorage | ring scope: open threads regardless of scope | `undecided` | as `forage.ringscope` |
+| `forage.ringscope` | localStorage | the selected ring scope | `undecided` | ring scope is a way of reading the account's graph; whether it follows the reader is the same question as E160, decided with it |
 | `forage.signinreturn` | sessionStorage | the page Sign in was pressed on, so the callback can return there | `device` | a note for one return trip: read once, ignored after 15 minutes, dies with the tab (js/signin-return.js; plan 2026-12-22) |
 | `forage.view` | sessionStorage | how a board is shown THIS VISIT — forum (topics), chirp (rows) or gram; the top bar's dropdown (a stored `clip` reads as gram) | `device` | lasts the tab, never the account: the default below is the preference; plan 2026-09-14-plan-clips |
 | `forage.note.topics` | localStorage | that the line saying Forum now shows topics was dismissed | `device` | said once per device; plan 2026-12-23-plan-formats-and-types |
@@ -61,7 +60,7 @@ default.
 | `forage.viewdefault` | localStorage | the view a board opens in — forum unless chosen (Preferences › Default view) | `undecided` | a reading preference like the ring stop; E160 (the preferences-record batch); plan 2026-09-14-plan-clips, owner 2026-09-21 |
 | `forage.clipautoplay` | localStorage | whether a video starts on its own in Gram (muted, in view) | `undecided` | a reading preference like `forage.gifautoplay`; E160; plan 2026-09-14-plan-clips D3 |
 | `forage.media-posters` | localStorage | who answered a reel with a frame before, for photos and for videos — a hint for which members to ask first | `device` | a cache of this device's own reading, never the account's; plan 2026-09-14-plan-clips § B |
-| `forage.ringstops` | localStorage | the ring pill's stops | `undecided` | as `forage.ringexempt` |
+| `forage.ringstops` | localStorage | the stops the ring offers | `undecided` | as `forage.ringscope` |
 | `forage.skin` | localStorage | the chosen skin (light and dark are skins too — ADR-003) | `undecided` | a reading preference; E160 (the preferences-record batch) — the one most readers would expect to follow them |
 | `forage.state` | localStorage | the memory population's event log and dev state (the `memory` substrate) | `device` | the bbs/demo dataset is a device-local world by definition; nothing in it is the reader's account |
 | `forage.tagstats` | localStorage | per-tag counts computed from what this device rendered | `cache` | capped and disposable (tag-stats.js): "nothing depends on it surviving" |

@@ -67,10 +67,10 @@ for (const [name, rules, over, says] of HIDDEN) {
   });
 }
 
-test('outside the ring: no original, and the card still shows what was quoted', () => {
+test('a stranger quoted by somebody in the ring is still what the quote is about', () => {
   const ring = withRing(EMPTY_POSTURE, { members: ['did:plc:q'] });
   const p = shapeOne(quote('q', record('nick')), ring);
-  assert.equal(p.original, undefined);
+  assert.equal(p.original.id, uri('nick'));
   assert.equal(p.quoted.excerpt, 'words of nick');
 });
 

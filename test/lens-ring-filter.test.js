@@ -10,8 +10,8 @@
 // hidden whatever the ring says, and the ring can only ever remove.
 //
 // It applies site-wide, threads included (owner, 2026-09-03: "yes, it should
-// apply site wide"). The one exemption is feeds and hashtags, and it is a
-// reader setting rather than a rule — see EXEMPT_KINDS in js/ring-scope.js.
+// apply site wide"), and to every board, feeds and hashtags included (owner,
+// 2026-12-23), where it is asked as the board is drawn.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -42,7 +42,6 @@ function graphSession(pages) {
 }
 
 const SRC = { feedId: 'lens:x', feedSlug: 'x', feedTitle: 'X' };
-const feedSrc = (kind) => ({ ...SRC, feedKind: kind });
 
 let seq = 0;
 const mkPost = (did, text = 'hello') => ({
@@ -58,17 +57,16 @@ const IN = 'did:plc:in';
 // ring is not involved in that; using one did would have tested the hoist.
 const IN2 = 'did:plc:in2';
 const OUT = 'did:plc:out';
-const ring = (members, exemptKinds = []) => withRing(EMPTY_POSTURE, { members, exemptKinds });
+const ring = (members) => withRing(EMPTY_POSTURE, { members });
 
 // ---- withRing ----
 
 test('withRing is pure and leaves the posture it was given alone', () => {
   const before = buildPosture({}, Date.now());
-  const after = withRing(before, { members: [IN], exemptKinds: ['feed'] });
+  const after = withRing(before, { members: [IN] });
   assert.equal(before.ring, undefined, 'the input posture is not touched');
   assert.notEqual(after, before, 'a new posture comes back');
   assert.ok(after.ring.members instanceof Set, 'members arrive as a Set to test against');
-  assert.ok(after.ring.exemptKinds instanceof Set);
   assert.equal(after.mutedWords, before.mutedWords, 'and the rest of the posture rides along');
 });
 
@@ -159,40 +157,63 @@ test('a muted WORD beats the ring too', () => {
 });
 
 // ---- boards ----
+//
+// A shaped page keeps what the ring would hide (plan 2026-12-24-plan-ring-on-the-board):
+// the board asks as it draws, so it can say how many there are and bring them back without
+// asking the network.
 
-test('a board drops out-of-ring posts from the list, not just from the render', () => {
-  const board = shapeLensFeed(
-    { feed: [{ post: mkPost(IN) }, { post: mkPost(OUT) }] }, SRC, {}, ring([IN]),
-  );
-  assert.deepEqual(board.posts.map((p) => p.authorId), [IN]);
+test('a shaped page keeps posts from outside the ring, and blocks and mutes still remove theirs', () => {
+  const posture = withRing(buildPosture({ blocks: [{ did: 'did:plc:b' }], mutes: [{ did: 'did:plc:m' }] }, 0), { members: [IN] });
+  const board = shapeLensFeed({ feed: [IN, OUT, 'did:plc:b', 'did:plc:m'].map((d) => ({ post: mkPost(d) })) }, SRC, {}, posture);
+  assert.deepEqual(board.posts.map((p) => p.authorId), [IN, OUT]);
+  assert.equal(board.posts[1].body, 'hello', 'whole, not blanked');
 });
 
-test('a ring nobody is in paints an empty board rather than an error', () => {
-  // The honestly-empty board is the whole point of the feature, and the owner
-  // named it: "a feed may look empty if no one you are following is active,
-  // that's intended".
-  const board = shapeLensFeed({ feed: [{ post: mkPost(OUT) }] }, SRC, {}, ring([]));
-  assert.deepEqual(board.posts, []);
+const by = (did, extra = {}) => ({ $type: 'app.bsky.feed.defs#reasonRepost', by: { did, handle: `${did.split(':').pop()}.test`, ...extra }, indexedAt: '2026-09-03T10:00:00Z' });
+const ringedLens = async (feed, { follows = [IN], followers = [], mutes = [], scope = 'fol' } = {}) => {
+  const { session } = postSession({ ...MOD, 'app.bsky.graph.getMutes': { mutes: mutes.map((did) => ({ did })) }, 'app.bsky.feed.getTimeline': { feed } },
+    { [`getFollows:${ME}`]: [follows], [`getFollowers:${ME}`]: [followers] });
+  const lens = createLens({ session });
+  await lens.loadPosture();
+  await lens.applyScope(scope);
+  const { posts } = await lens.feed({ kind: 'timeline' });
+  return { lens, posts, kept: posts.filter((p) => lens.inRing(p)).map((p) => p.authorId) };
+};
+
+test('a board asks the lens: the author is in the ring, or somebody in it reposted the post', async () => {
+  const { kept, posts } = await ringedLens([{ post: mkPost(IN) }, { post: mkPost(OUT) }, { post: mkPost('did:plc:bob'), reason: by(IN) }, { post: mkPost('did:plc:carl'), reason: by(OUT) }]);
+  assert.equal(posts.length, 4, 'the page holds them all');
+  assert.deepEqual(kept, [IN, 'did:plc:bob']);
 });
 
-// ---- the feeds/hashtags exemption ----
+test('at Mutuals the person who shared has to be a mutual', async () => {
+  const feed = [{ post: mkPost('did:plc:bob'), reason: by(IN) }, { post: mkPost('did:plc:dee'), reason: by(IN2) }];
+  assert.deepEqual((await ringedLens(feed, { follows: [IN, IN2], followers: [IN2], scope: 'mut' })).kept, ['did:plc:dee']);
+});
 
-test('an exempt kind arrives whole, however far outside the ring its authors are', () => {
-  for (const kind of ['feed', 'hashtag']) {
-    const p = ring([IN], ['feed', 'hashtag']);
-    assert.equal(shapeLensPost(mkPost(OUT), feedSrc(kind), p).hidden, undefined, `${kind} is exempt`);
+test('a muted follow sharing a post does not bring it in', async () => {
+  assert.deepEqual((await ringedLens([{ post: mkPost('did:plc:bob'), reason: by(IN) }], { mutes: [IN] })).kept, []);
+  assert.deepEqual((await ringedLens([{ post: mkPost('did:plc:bob'), reason: by(IN, { viewer: { muted: true } }) }])).kept, [], 'nor one muted through a list');
+});
+
+test('whichever copy of a post the board kept, a share seen on any page counts', async () => {
+  const bob = mkPost('did:plc:bob');
+  for (const feed of [[{ post: bob }, { post: bob, reason: by(IN) }], [{ post: bob, reason: by(OUT) }, { post: bob, reason: by(IN) }]]) {
+    const { lens, posts } = await ringedLens(feed);
+    assert.equal(lens.inRing(posts[0]), true);
+    assert.equal(lens.ringSharer(posts[0]), 'in.test', 'and the board can say who');
   }
+  const { lens, posts } = await ringedLens([{ post: mkPost(IN), reason: by(IN2) }], { follows: [IN, IN2] });
+  assert.equal(lens.ringSharer(posts[0]), null, 'a post here for its author needs no such line');
 });
 
-test('with the exemption off, a feed is scoped like everything else', () => {
-  const p = ring([IN], []);
-  assert.equal(shapeLensPost(mkPost(OUT), feedSrc('feed'), p).hidden, true);
-  assert.equal(shapeLensPost(mkPost(OUT), feedSrc('hashtag'), p).hidden, true);
+test('a pinned post has nobody who shared it', async () => {
+  const { kept } = await ringedLens([{ post: mkPost(OUT), reason: { $type: 'app.bsky.feed.defs#reasonPin' } }]);
+  assert.deepEqual(kept, []);
 });
 
-test('a board with no kind is never exempt — the exemption names kinds, not absence', () => {
-  const p = ring([IN], ['feed', 'hashtag']);
-  assert.equal(shapeLensPost(mkPost(OUT), SRC, p).hidden, true);
+test('World takes everything', async () => {
+  assert.deepEqual((await ringedLens([{ post: mkPost(IN) }, { post: mkPost(OUT) }], { scope: 'world' })).kept, [IN, OUT]);
 });
 
 // ---- threads ----
@@ -379,11 +400,41 @@ test('applyScope puts the ring on the posture the boards already read', async ()
     [`getFollows:${ME}`]: [['did:plc:a']], [`getFollowers:${ME}`]: [['did:plc:a']],
   });
   const lens = createLens({ session });
-  await lens.applyScope('fol', { exemptKinds: ['feed'] });
+  await lens.applyScope('fol');
   const p = lens.posture();
   assert.ok(p.ring.members.has('did:plc:a'));
   assert.ok(p.ring.members.has(ME), 'the ladder is cumulative from me outward');
-  assert.ok(p.ring.exemptKinds.has('feed'));
+});
+
+test('a slow answer for a ring the reader has left does not land on top of the newer one', async () => {
+  let release;
+  const held = new Promise((r) => { release = r; });
+  const { session } = postSession(MOD, { [`getFollows:${ME}`]: [['did:plc:a']], [`getFollowers:${ME}`]: [[]] });
+  const answer = session.fetchHandler;
+  session.fetchHandler = async (path, init) => { if (path.includes('getFollows')) await held; return answer(path, init); };
+  const lens = createLens({ session });
+  const slow = lens.applyScope('fol');
+  assert.deepEqual(lens.ringState(), { asked: 'fol', applied: null, error: null }, 'being read, and no ring was in force before it');
+  await lens.applyScope('world');
+  release();
+  await slow;
+  assert.equal(lens.posture().ring.members, null, 'World was the last word');
+  assert.deepEqual(lens.ringState(), { asked: 'world', applied: 'world', error: null });
+});
+
+test('a ring that could not be read says so, and the one in force stays', async () => {
+  const { session } = postSession(MOD, {});
+  const answer = session.fetchHandler;
+  let down = true;
+  session.fetchHandler = async (path, init) => (down && path.includes('getFollows') ? { ok: false, status: 502, json: async () => ({ error: 'UpstreamFailure', message: 'down' }) } : answer(path, init));
+  const lens = createLens({ session });
+  await assert.rejects(lens.applyScope('fol'));
+  const { asked, applied, error } = lens.ringState();
+  assert.deepEqual([asked, applied], ['fol', 'world'], 'everyone is what a reader has when none was');
+  assert.match(error, /502|down/);
+  down = false;
+  await lens.applyScope('fol');
+  assert.deepEqual(lens.ringState(), { asked: 'fol', applied: 'fol', error: null }, 'and asking again can succeed');
 });
 
 test('applyScope("world") un-narrows without disturbing anything else', async () => {
@@ -404,11 +455,10 @@ test('a moderation reload does NOT quietly drop the reader out of their scope', 
     [`getFollows:${ME}`]: [['did:plc:a']], [`getFollowers:${ME}`]: [['did:plc:a']],
   });
   const lens = createLens({ session });
-  await lens.applyScope('fol', { exemptKinds: ['feed', 'hashtag'] });
+  await lens.applyScope('fol');
   await lens.loadPosture();                       // e.g. the reader muted a word on bsky.app
   const p = lens.posture();
   assert.ok(p.ring.members?.has('did:plc:a'), 'still scoped to follows');
-  assert.ok(p.ring.exemptKinds.has('hashtag'), 'and still exempting what it was');
   assert.ok(p.mutedDids.has('did:plc:muted'), 'with the fresh moderation applied');
 });
 
@@ -486,7 +536,7 @@ test('applyScope carries the punch-hole onto the posture, and an override keeps 
   assert.equal(lens.posture().ring.opensThreads, true, 'a moderation reload keeps it');
 });
 
-test('an override keeps the reader moderation and their exemptions', async () => {
+test('an override keeps the reader moderation', async () => {
   const { session } = postSession({
     ...MOD,
     'app.bsky.graph.getMutes': { mutes: [{ did: OUT }] },
@@ -495,11 +545,10 @@ test('an override keeps the reader moderation and their exemptions', async () =>
   }, { [`getFollows:${ME}`]: [[]], [`getFollowers:${ME}`]: [[]] });
   const lens = createLens({ session });
   await lens.loadPosture();
-  await lens.applyScope('fol', { exemptKinds: ['feed'] });
+  await lens.applyScope('fol');
   const t = await lens.thread(`at://${ME}/app.bsky.feed.post/root`, SRC, { ringOverride: 'world' });
   assert.deepEqual(t.comments.map((c) => c.body), [],
     'widening the ring does not un-mute anyone — World is unringed, not unmoderated');
-  assert.ok(lens.posture().ring.exemptKinds.has('feed'), 'and the exemption survived the override');
 });
 
 test('your OWN posts never vanish from your own thread, however tight the ring', async () => {

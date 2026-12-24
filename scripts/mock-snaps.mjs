@@ -613,7 +613,7 @@ for (const [name, vp] of Object.entries(VIEWPORTS)) {
     await pr.page.waitForSelector('[data-advanced]', { timeout: 15000 });
     await pr.page.locator('[data-advanced] summary').click();
     await pr.page.evaluate(() => document.fonts?.ready);
-    await pr.page.evaluate(() => { document.querySelector('#pref-ringexempt')?.closest('label')?.scrollIntoView({ block: 'center' }); });
+    await pr.page.evaluate(() => { document.querySelector('#pref-ringopen')?.closest('label')?.scrollIntoView({ block: 'center' }); });
     await pr.page.evaluate(() => document.activeElement?.blur());
     await pr.page.waitForTimeout(200);
     await shoot(pr.page, 'deep-lens-prefs-ring', 'lens:mock-deepthread', name, vp);
@@ -782,7 +782,6 @@ for (const [name, vp] of Object.entries(VIEWPORTS)) {
 // view-clip-pds (Phase 6): the Follows reel read from the members' DATA SERVERS with the
 // Beta switch on — the count line says so; counts hydrated from the AppView.
 const VIEW_ROUTES = ['view-clip', 'view-gram', 'view-nav', 'view-clip-fol', 'view-clip-veil', 'view-clip-pds'];
-const RING_UNEXEMPT = `try { localStorage.setItem('forage.ringexempt', '0'); } catch {}`;
 for (const [name, vp] of Object.entries(VIEWPORTS)) {
   for (const route of VIEW_ROUTES) {
     if (!wanted(route)) continue;
@@ -791,7 +790,7 @@ for (const [name, vp] of Object.entries(VIEWPORTS)) {
     const mode = route === 'view-gram' ? 'gram' : route === 'view-nav' ? 'forum' : 'gram';
     const type = route === 'view-gram' ? 'photo' : 'video';
     const vx = await scenario('first-visit', { root: SERVE, mode: 'bluesky',
-      initScripts: [...SKIN_INIT, FAKE_SIGNED_IN, reelMode(mode), ...(mode === 'gram' ? [FMT.ofType(type)] : []), REEL_HLS, ...(people ? [reelScope('fol'), RING_UNEXEMPT] : []), ...(pds ? [REEL_BETA] : [])],
+      initScripts: [...SKIN_INIT, FAKE_SIGNED_IN, reelMode(mode), ...(mode === 'gram' ? [FMT.ofType(type)] : []), REEL_HLS, ...(people ? [reelScope('fol')] : []), ...(pds ? [REEL_BETA] : [])],
       responses: pds ? REEL_PDS : people ? REEL_PEOPLE : REEL });
     await vx.page.setViewportSize({ width: vp.width, height: vp.height });
     await vx.page.goto(`${vx.origin}${REEL_BOARD}`);

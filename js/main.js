@@ -296,36 +296,35 @@ navScrim.addEventListener('click', () => setDrawer(false));
 window.matchMedia('(max-width: 800px)').addEventListener('change', () => setDrawer(false));
 window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && drawerOpen) setDrawer(false); });
 
-// Moving the pill changes what every board contains, so the repaint waits for
-// the graph walk behind the new scope to land. Painting immediately would show
-// the OLD board under the NEW label for as long as the walk takes — the one
-// thing a control whose entire effect is a re-render must not do.
-//
-// It then says what it did (plan 2026-12-22, Phase 9): on a phone the pill lives in the
-// drawer, over the board it changes. When the ring cannot be read the board is still the
-// old one, so the pill goes back to it. Changes are applied one after another, each
-// reading the stop in force when its turn comes: a slow walk for a stop the reader has
-// already left must not land on top of the newer one.
-let appliedStop = ringScope.scope();
-let ringTurn = Promise.resolve();
+// Moving the ring redraws the board on the screen, which says itself what the ring did
+// (js/ui/lens-views.js boardRing). Any other page is built again. The last tap is the one
+// that counts: an answer for a ring the reader has left changes nothing. When a ring cannot
+// be read the bar goes back to the one the board is showing; asking again for the ring the
+// reader already had keeps it.
+let ringTurn = 0;
+let chosenRing = ringScope.scope();
 const applyRing = async () => {
+  ringTurn += 1;
+  const turn = ringTurn;
   const stop = ringScope.scope();
-  const moved = stop !== appliedStop;
+  const landing = lensViews.syncRingScope();
+  lensViews.ringMoved(); // a list that has to be fetched says so meanwhile
   try {
-    await lensViews.syncRingScope();
+    await landing;
   } catch (e) {
-    if (ringScope.scope() !== stop) return; // moved on already; the next turn speaks for it
-    toast(`Could not switch to ${scopeFor(stop).pill}: ${e.message}`, 'err');
-    if (moved && ringScope.stops().includes(appliedStop)) ringScope.setScope(appliedStop);
+    if (turn !== ringTurn) return;
+    const back = lensViews.ringInForce();
+    if (stop !== chosenRing && ringScope.stops().includes(back)) {
+      toast(`Could not switch to ${scopeFor(stop).pill}: ${e.message}`, 'err');
+      ringScope.setScope(back);
+    } else if (!lensViews.ringMoved()) toast(`Could not read who you follow: ${e.message}`, 'err');
     return;
   }
-  appliedStop = stop;
-  render();
-  if (!moved || ringScope.scope() !== stop) return;
-  setDrawer(false);
-  toast(`Showing: ${scopeFor(stop).pill}`);
+  if (turn !== ringTurn) return;
+  chosenRing = stop;
+  if (!lensViews.ringMoved()) render();
 };
-ringScope.onChange(() => { ringTurn = ringTurn.then(applyRing); });
+ringScope.onChange(applyRing);
 // The view pill (plan 2026-09-14-plan-clips): a mode is a way of showing the
 // board you are on, so changing it is a repaint and nothing more — no walk to
 // wait for, unlike the ring above.

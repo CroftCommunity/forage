@@ -15,7 +15,7 @@
 // counterexample kept as an executable record of why the redefinition happened.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { RUNG_IDS, OLD_MUTUALS_PLUS_ONE, SCOPES, byRank, scopeMembers } from '../js/rings.js';
+import { RUNG_IDS, OLD_MUTUALS_PLUS_ONE, SCOPES, byRank, scopeMembers, inRing, scopeFor } from '../js/rings.js';
 
 // I follow A, B and C. Only A follows me back, so A is my only mutual.
 // A follows X — and notably follows neither B nor C.
@@ -137,4 +137,24 @@ test('World has no member list, which is not the same as an empty one', () => {
 
 test('scopeMembers refuses an unknown scope by name', () => {
   assert.throws(() => scopeMembers('following', GRAPH), /unknown rung/i);
+});
+
+// ---- the rule a board asks (plan 2026-12-24-plan-ring-on-the-board) ----
+
+test('a post is in the ring by its author, or by somebody who reposted it', () => {
+  const ring = new Set(['did:A']);
+  assert.equal(inRing({ authorId: 'did:A' }, ring), true);
+  assert.equal(inRing({ authorId: 'did:B' }, ring), false);
+  assert.equal(inRing({ authorId: 'did:B' }, ring, ['did:C', 'did:A']), true, 'a member passed it on');
+  assert.equal(inRing({ authorId: 'did:B' }, ring, ['did:C']), false, 'a stranger passing it on is nothing');
+});
+
+test('World takes every post, and an empty ring takes none', () => {
+  assert.equal(inRing({ authorId: 'did:B' }, null), true);
+  assert.equal(inRing({ authorId: 'did:B' }, new Set(), ['did:B']), false);
+});
+
+test('Follows needs the follow list and nothing else; Mutuals needs both', () => {
+  assert.deepEqual([...scopeFor('fol').needs], ['follows']);
+  assert.deepEqual([...scopeFor('mut').needs], ['follows', 'followers']);
 });

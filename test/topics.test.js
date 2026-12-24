@@ -2,7 +2,7 @@
 // posts groups into. The rule under every case: each loaded post comes out exactly once.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { topicsOf, orderTopics, copiesAgree } from '../js/topics.js';
+import { topicsOf, orderTopics, copiesAgree, ringTopics } from '../js/topics.js';
 
 const post = (id, over = {}) => ({ id, createdTs: 0, createdSec: 0, likes: 0, itemKind: 'post', ...over });
 const quoting = (id, original, over = {}) => post(id, { quoted: { uri: original.id }, original, ...over });
@@ -134,4 +134,45 @@ test('what the reader did to one copy of a post is true of every copy', () => {
   const later = post('n', { likes: 7, myVote: 0, likeUri: null, saved: false, actedAt: 9 });
   copiesAgree([quote, liked, later]);
   assert.deepEqual([liked.myVote, liked.likes, other.myVote], [0, 7, 0], 'the last thing they did stands');
+});
+
+// ---- the ring, asked of topics (plan 2026-12-24-plan-ring-on-the-board) ----
+
+const from = (...ids) => (p) => ids.includes(p.id);
+const ringed = (posts, isIn) => ringTopics(topicsOf(posts), isIn);
+
+test('a topic stays for its own post, for a quote and for an answer, and goes when nobody in the ring is in it', () => {
+  const posts = [post('mine'), quoting('q', post('nick')), answering('r', post('top')), post('stranger')];
+  assert.deepEqual(shape(ringed(posts, from('mine', 'q', 'r'))), [['mine'], ['nick', ['q', 0, 'nick']], ['top', ['r', 0, 'top']]]);
+  assert.deepEqual(ringed(posts, from()), []);
+});
+
+test('strangers\' responses are left out of a topic that stays', () => {
+  const nick = post('nick');
+  const [topic] = ringed([quoting('friend', nick), quoting('stranger', { ...nick })], from('friend'));
+  assert.deepEqual(shape([topic]), [['nick', ['friend', 0, 'nick']]]);
+  assert.deepEqual(topic.posts.map((p) => p.id), ['friend'], 'and out of what it is ordered by');
+});
+
+test('an answer to a stranger who is left out hangs under what is above them', () => {
+  const top = post('top');
+  const posts = [top, answering('stranger', top), answering('friend', top, 'stranger')];
+  assert.deepEqual(shape(topicsOf(posts)), [['top', ['stranger', 0, 'top'], ['friend', 1, 'stranger']]], 'premise');
+  assert.deepEqual(shape(ringed(posts, from('friend'))), [['top', ['friend', 0, 'top']]]);
+});
+
+test('two follows answering one stranger are one topic, however their answers arrived', () => {
+  const root = post('root');
+  const bare = (id) => post(id, { itemKind: 'reply', replyTo: { uri: 'root' } }); // a search result, or a top that is gone
+  for (const posts of [[root, answering('a', root), answering('b', root)], [root, bare('a'), bare('b')]]) {
+    assert.equal(topicsOf(posts).length, 1);
+    assert.deepEqual(shape(ringed(posts, from('a', 'b'))), [['root', ['a', 0, 'root'], ['b', 0, 'root']]]);
+  }
+});
+
+test('the topics handed over are not edited', () => {
+  const all = topicsOf([quoting('friend', post('nick')), quoting('stranger', post('nick'))]);
+  const before = shape(all);
+  ringTopics(all, from('friend'));
+  assert.deepEqual(shape(all), before);
 });

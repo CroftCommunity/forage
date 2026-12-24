@@ -127,5 +127,5 @@ test('the build with doors: each module the journeys reach into exists once, and
   assert.equal(files(dist).filter((f) => f.startsWith('js/')).length, 0);
   // one copy: a string only that module has is in one script (read from the app's own name for its cache key)
   const scripts = files(join(out, 'app')).map((f) => read(out, `app/${f}`));
-  for (const own of ['forage.ringexempt', 'forage.skin', 'forage.state']) assert.equal(scripts.filter((s) => s.includes(`"${own}"`)).length, 1, own);
+  for (const own of ['forage.ringscope', 'forage.skin', 'forage.state']) assert.equal(scripts.filter((s) => s.includes(`"${own}"`)).length, 1, own);
 });

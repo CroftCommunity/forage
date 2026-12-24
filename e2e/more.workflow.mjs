@@ -241,8 +241,7 @@ async function exactlyMixed() {
   } finally { await s.close(); }
 }
 
-// What More loaded on a mix outlives a redraw, and does not outlive the ring it was
-// fetched under.
+// What More loaded on a mix outlives a redraw and a change of ring.
 async function kept() {
   const s = await scenario('first-visit', { mode: 'bluesky', initScripts: [...BOARDS.mix.initScripts, SAVING], responses: {
     'cursor=p2': page('second', 12, 'p3'), 'cursor=p3': page('third', 12, 'p4'), 'cursor=p4': page('fourth', 12, 'p5'), 'cursor=p5': page('fifth', 12, 'p6'), 'cursor=p6': page('sixth', 12, 'p7'),
@@ -266,21 +265,24 @@ async function kept() {
     assert.equal(await rows(p), before + 25, 'a change of view keeps what More loaded');
     assert.equal(await firstPages(), asked, 'and asks the network for nothing');
 
-    // a page on its way when the ring moves belongs to the old ring
+    // the ring asks nobody: the page on its way lands, and is asked the ring as it is drawn
     await p.evaluate(() => window.__hold());
     await p.locator('[data-more-state] button').click();
     await inState(p, 'busy');
-    await p.locator('.nav [data-ring-pill] [data-scope="fol"]').evaluate((i) => i.click());
-    await p.waitForFunction(() => document.querySelectorAll('.postrow').length === 5, null, { timeout: 5000 })
-      .catch(async () => assert.fail(`Follows: the five posts by people I follow, not ${await rows(p)}`));
-    assert.equal(await firstPages(), asked + 1, 'the ring moved, so the mix is asked for again');
+    await p.locator('[data-board-ring] [data-scope="fol"]').evaluate((i) => i.click());
+    await p.waitForFunction(() => /^Follows/.test(document.querySelector('[data-ring-line]').textContent), null, { timeout: 5000 });
+    const mine = await rows(p);
+    assert.equal(mine, 30, 'the first five by the account I follow, and the twenty-five More brought');
     await p.evaluate(() => window.__release());
-    await p.waitForTimeout(400);
-    assert.equal(await rows(p), 5, 'the late page is not shown');
+    await p.waitForFunction((n) => document.querySelectorAll('.postrow').length > n, mine);
+    assert.equal(await firstPages(), asked, 'the mix is not asked for again');
+    const kept = await rows(p);
     await p.selectOption('.masthead select[data-view-select]', 'gram');
     await p.selectOption('.masthead select[data-view-select]', 'forum');
     await p.waitForSelector('.postrow');
-    assert.equal(await rows(p), 5, 'nor kept for the next redraw');
+    assert.equal(await rows(p), kept, 'and a redraw shows the same');
+    await p.locator('[data-board-ring] [data-scope="world"]').evaluate((i) => i.click());
+    await p.waitForFunction((n) => document.querySelectorAll('.postrow').length >= n, before + 25);
   } finally { await s.close(); }
 }
 

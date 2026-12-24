@@ -52,7 +52,8 @@ async function assertTapTargets(page, label) {
     const out = [];
     for (const el of document.querySelectorAll(sel)) {
       if (inProse(el) || isScaffolding(el)) continue;
-      const r = el.getBoundingClientRect();
+      // the ring's radios are hidden and their labels are what a thumb hits
+      const r = (el.matches('.ringpill-in') ? el.labels[0] : el).getBoundingClientRect();
       if (r.width === 0 && r.height === 0) continue;      // not rendered
       if (r.width < floor || r.height < floor) {
         out.push(`${el.tagName.toLowerCase()}${el.className ? '.' + String(el.className).trim().split(/\s+/).join('.') : ''} ` +
@@ -100,20 +101,21 @@ async function assertMastheadPinned(page, label) {
   await page.evaluate(() => window.scrollTo(0, 0));
 }
 
-// A board under a ring carries the ring's name in its control row (2026-12-22).
-async function ringNamed() {
-  const s = await scenario('first-visit', { mode: 'bluesky', initScripts: [FAKE_SIGNED_IN, `localStorage.setItem('forage.ringscope', 'mut');`],
+// A board under a ring has its bar and what the ring did, with every stop the ring can offer
+// (js/ui/lens-views.js boardRing).
+async function ringOnTheBoard() {
+  const s = await scenario('first-visit', { mode: 'bluesky', initScripts: [FAKE_SIGNED_IN, `localStorage.setItem('forage.ringscope', 'mut'); localStorage.setItem('forage.ringstops', '["me","mut","fol","hop","world"]');`],
     responses: { ...MIX, 'getFollows': { follows: [{ did: 'did:plc:friend', handle: 'friend.test' }] }, 'getFollowers': { followers: [{ did: 'did:plc:friend', handle: 'friend.test' }] } } });
   try {
     for (const width of WIDTHS) {
       await s.page.setViewportSize({ width, height: 800 });
-      await s.page.goto(`${s.origin}/f/following`);
+      await s.page.goto(`${s.origin}/m/home`);
       await s.page.waitForSelector('.postrow');
-      const name = s.page.locator('[data-board-toolbar] [data-board-ring]');
-      await name.waitFor({ timeout: 5000 });
-      const at = await name.evaluate((n) => { const r = n.getBoundingClientRect(); return { left: r.left, right: r.right, words: n.textContent }; });
-      assert.equal(at.words, 'Mutuals');
-      assert.ok(at.left >= 0 && at.right <= width, `the ring's name is on screen @${width} (${at.left}–${at.right})`);
+      await s.page.waitForFunction(() => /^Mutuals/.test(document.querySelector('[data-ring-line]').textContent), null, { timeout: 5000 });
+      const seen = await s.page.evaluate(() => [...document.querySelectorAll('[data-board-ring] .ringseg, [data-ring-line] span, [data-ring-line] button')].map((n) => {
+        const r = n.getBoundingClientRect(); return { words: n.textContent, left: r.left, right: r.right, height: r.height, cut: n.scrollWidth > n.clientWidth + 1 && n.clientWidth > 0 }; }));
+      assert.equal(seen.length, 7, JSON.stringify(seen.map((x) => x.words)));
+      for (const x of seen) assert.ok(x.left >= 0 && x.right <= width && !x.cut, `${x.words} is whole and on screen @${width}: ${JSON.stringify(x)}`);
       await assertBoth(s.page, `a board under a ring @${width}`);
     }
   } finally { await s.close(); }
@@ -155,7 +157,7 @@ async function topicsFit() {
 }
 
 export async function run() {
-  await ringNamed();
+  await ringOnTheBoard();
   await Promise.all([gramFits(), topicsFit()]);
   // ---- the bluesky population, guest surfaces ----
   // NB: replies must come from a DIFFERENT author than the root — same-author
