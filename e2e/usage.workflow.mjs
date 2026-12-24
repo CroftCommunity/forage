@@ -101,11 +101,13 @@ export async function run() {
     await until(page, 'feature_opened_shared_link');
     await page.locator('.masthead select[data-view-select]').selectOption('gram');
     await until(page, 'feature_gram_view');
+    await page.locator('.masthead select[data-view-select]').selectOption('chirp');
+    await until(page, 'feature_chirp_view');
     await page.locator('.masthead select[data-view-select]').selectOption('forum');
     await page.locator('.themetoggle').click();
     await until(page, 'feature_changed_skin');
     all = await counted(page);
-    assert.deepEqual([all.feature_opened_shared_link, all.feature_gram_view], [1, 1]);
+    assert.deepEqual([all.feature_opened_shared_link, all.feature_gram_view, all.feature_chirp_view], [1, 1, 1]);
 
     // the page: through the drawer, this visit included
     await page.locator('.navburger').click();
