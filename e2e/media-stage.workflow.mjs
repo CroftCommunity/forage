@@ -192,12 +192,13 @@ export async function run() {
     await page.mouse.move(box.x + box.width * 0.2, box.y + box.height / 2, { steps: 8 });
     await page.mouse.up();
     await page.waitForFunction(() => document.querySelector('.stage.carousel [aria-live]')?.textContent.trim() === 'picture 2 of 4');
-    // the track animates (250ms); count once it has settled
-    await page.waitForFunction((sel) => [...document.querySelectorAll(`${sel} .stage.carousel [data-slide]`)].filter((e) => {
-      const r = e.getBoundingClientRect(); const p = e.closest('.stage').getBoundingClientRect();
-      return r.left >= p.left - 1 && r.right <= p.right + 1 && r.width > 0; }).length === 1, row('four'));
+    // the track animates (250ms): wait for the second slide. "One slide in view" is also true before it moves.
+    await page.waitForFunction((sel) => {
+      const e = document.querySelector(`${sel} .stage.carousel [data-slide="2"]`);
+      const [r, p] = [e.getBoundingClientRect(), e.closest('.stage').getBoundingClientRect()];
+      return r.left >= p.left - 1 && r.right <= p.right + 1;
+    }, row('four'), { timeout: 5000 }).catch(() => assert.fail('the second slide comes into view'));
     assert.equal(await visible(), 1, 'still one slide in view after a swipe');
-    assert.equal(await car.locator('[data-slide="2"]').evaluate((e) => { const r = e.getBoundingClientRect(); const p = e.closest('.stage').getBoundingClientRect(); return r.left >= p.left - 1 && r.right <= p.right + 1; }), true, 'and it is the second');
     // the carousel is the card's width and within the cap, like any stage
     const cg = await geometry(car);
     assert.ok(Math.abs(cg.w - cg.parentW) <= 1 && cg.h <= (await capOf(page)) + 1, 'the carousel is a stage: card-wide, capped');

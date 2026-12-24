@@ -83,11 +83,24 @@ normal deploy is picked up on the visitor's next load. **Bump `CACHE`**
 (`forage-vN`) whenever you need a forced clean re-cache on first load — shell
 changes, icon/manifest changes, anything a returning visitor must see immediately.
 
+**Updates** (`sw.js`; tests: `e2e/update.workflow.mjs`). The new version is fetched while the old one runs, and
+the next open is new.
+
+- **A version is stored whole or not at all.** Every file is fetched past the browser's 10-minute cache and
+  checked before anything is stored. If one is missing, the install fails, the version on the device keeps
+  working, and the browser tries again on the next open.
+- **The page must be this version's.** GitHub's own cache can hand out the previous page for up to 10 minutes
+  after a publish, and ignores a request for a fresh one. The worker checks which start file the page names.
+- **The version before is kept on the device**, for a tab that is still running it. So Settings, and anyone
+  looking at the caches, sees two; the newest is the one in charge.
+- Between versions, each open refreshes the stored files in the background, one request per file at a time.
+- `/sw.js` and `/version.json` are never answered from a cache.
+
 **Two rules about `SHELL`, both learned the hard way (v20/v21, 2026-08-26):**
 
 1. **Every runtime module must be listed**, and `test/shell.test.js` fails the build
    if one is missing. Adding a module means adding it to `SHELL` *and* bumping `CACHE`.
-2. **No duplicate URLs.** `Cache.addAll()` rejects the entire install if two entries
+2. **No duplicate URLs.** `Cache.addAll()`, which the worker used until v102, rejects the entire install if two entries
    resolve to the same URL — and `'/'` and `'./'` are the same URL. When this happened,
    the worker **never installed**, silently: `caches.open()` had already created the
    cache, so a cache existed with nothing in it, there was no offline shell, and deep
