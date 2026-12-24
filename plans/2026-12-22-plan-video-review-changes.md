@@ -240,6 +240,8 @@ Walked one per message 2026-12-22; the answers are in § Decisions made.
 
 ### The ring (Plan 3), walked from 2026-12-23
 
+**Status: done.** `plans/2026-12-24-plan-ring-on-the-board.md`, landed 2026-12-24 as #123.
+
 Drawn directions: `plans/mocks/ring-directions.html`.
 
 - **3a. What it filters — every board, feeds and hashtags included.** (Owner: "Agree on ring
