@@ -1,7 +1,7 @@
 # Plan 3: the ring on the board, filtering every board
 
 date: 2026-12-24
-**Status:** Phases 1 to 4 built and green on the branch, 2026-12-24; the owner approved mock v2 the same day; landing. The owner approves the mock before anything lands.
+**Status:** DONE. The owner approved mock v2 on 2026-12-24; landed the same day as #123 and live (`b1f2336`).
 repo: `CroftCommunity/forage` · base: `main` @ `2bd9bd3` · branch: `claude/ring-redesign`
 intake: `plans/2026-12-22-plan-video-review-changes.md` (F18; § The ring (Plan 3))
 drawing: `plans/mocks/ring-directions.html` v1, direction A
@@ -189,7 +189,13 @@ the brand fill, not clay. `.ringseg` is shared, so a thread's bar and a mix's we
 - [x] `plans/mocks/ring.html` v1 from `scripts/mock-snaps.mjs`, Current beside Proposed, phone and desktop: Discover at World,
   Follows and none; a repost and a quote; a mix; a hashtag; a profile outside the ring; signed out; reading and failed;
   Gram. It opens with the reversals above.
-- [ ] The owner approves. Then changelog, `CACHE`, gates, merge, live check with sharing off, MOCKS row, clean up.
+- [x] The owner approves. Then changelog, `CACHE`, gates, merge, live check with sharing off, MOCKS row, clean up.
+
+**Outcome, Phase 5 (2026-12-24).** `CACHE` v105. Merging #121 turned up a fault of this branch: a ring that landed before the posts
+drew an empty reel off the page, and Gram then took the reader to be on it already and did not scroll to the first frame. Fixed, with two
+journeys. **Live check** (forage.fyi, the test account, tally blocked, nothing written): the bar is centred on every board, 560px on a
+desktop; a ring change asked the network for no posts. At Follows the test account kept 0 of 26 topics on Discover, 7 of 7 on
+Following, 6 of 29 in Home and 0 of 30 on #foraging. It follows few people; for a reader like that a feed at Follows is empty, and says so.
 
 ## Open Questions
 
