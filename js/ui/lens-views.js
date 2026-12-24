@@ -38,7 +38,7 @@ import { density, densityDial } from '../board-density.js';
 import { sortBar, TIMEFRAMES, WALK_TIMEFRAMES, nearestTimeframe } from './sortbar.js';
 import * as viewMode from '../view-mode.js';
 import { reel } from './reel.js';
-import { topicsOf, orderTopics, copiesAgree } from '../topics.js';
+import { topicsOf, orderTopics, copiesAgree, ringTopics } from '../topics.js';
 import * as typeFilter from '../type-filter.js';
 import * as clipAutoplay from '../clip-autoplay.js';
 import * as mediaPosters from '../media-posters.js';
@@ -90,11 +90,18 @@ function leaveBoard(uri) {
   const rows = [...document.querySelectorAll(`.postrow[data-uri="${CSS.escape(uri)}"]`)];
   // what was said about a topic outlives it, so its board is drawn again
   const boards = new Set(rows.map((node) => node.closest('.topics')).filter(Boolean));
-  for (const node of rows) if (!node.closest('.topics')) (node.closest('.reel-item') ?? node).remove();
+  const flat = new Set();
+  for (const node of rows) {
+    if (node.closest('.topics')) continue;
+    flat.add(node.closest('.card'));
+    (node.closest('.reel-item') ?? node).remove();
+  }
+  for (const card of flat) recounts.get(card)?.();
   for (const card of boards) holdingRow(() => redraws.get(card)());
   return rows.length > 0;
 }
 const redraws = new WeakMap(); // a board of topics → draw it again from the posts it holds
+const recounts = new WeakMap(); // any board → say again how many its ring lets through
 // Topics grow where they stand, so new posts can land above the reader. Draw, and put the
 // first row they could see back where it was.
 function holdingRow(draw) {
@@ -475,7 +482,9 @@ async function adoptSession(s) {
   // here must never break sign-in — but it now warms the scope the reader is
   // ACTUALLY on, and repaints when it lands so the first board is not drawn
   // unscoped and then quietly re-scoped underneath them.
-  syncRingScope().then(() => rerenderNow()).catch(() => {});
+  // One that cannot be read leaves everyone on the board, and the board says so.
+  syncRingScope().catch((e) => console.warn('forage: could not read who you follow', e))
+    .then(() => ringMoved() || rerenderNow());
   roster.remember({ did: s.did, handle }); // 3k: this device knows this account now
   // 3f: mirror the account's moderation posture — mute a word on bsky.app and
   // it is muted here. A failure runs unfiltered WITH WORDS, never silently.
@@ -493,10 +502,57 @@ async function adoptSession(s) {
 // site-wide; nothing downstream opts in.
 export async function syncRingScope() {
   if (!session) return null;
-  return lens.applyScope(ringScope.scope(), {
-    exemptKinds: ringScope.exemptsFeeds() ? ringScope.EXEMPT_KINDS : [],
-    opensThreads: ringScope.opensThreads(),
+  return lens.applyScope(ringScope.scope(), { opensThreads: ringScope.opensThreads() });
+}
+// The ring that is on the screen now, for a control that has to go back to it.
+export const ringInForce = () => lens.ringState().applied ?? 'world';
+
+// ---- the ring on a board (plan 2026-12-24-plan-ring-on-the-board) ----
+//
+// A bar above the board's name chooses the ring, and a line above its posts says what the
+// ring did. Moving it redraws the board that is there: its posts are already on the page.
+function ringNow() {
+  const scope = ringScope.scope();
+  if (scope === 'world' || (!session && !accountSettling)) return { scope: 'world', state: 'ready' };
+  const { applied, error } = lens.ringState();
+  if (applied === scope) return { scope, state: 'ready' };
+  if (error) return { scope, state: 'failed' };
+  return { scope, state: applied === null ? 'waiting' : 'reading' };
+}
+const ringMoves = new WeakMap(); // a board's bar → bring its board under the ring; false when the page must be built again
+export const ringMoved = () => ringMoves.get(document.querySelector('[data-board-ring]'))?.() ?? false;
+
+// `redraw` draws the board from the posts it holds, and does nothing while they are still on their
+// way: Gram would take a frame drawn then for one the reader was already on. `rebuilds` is true when the ring also
+// decides where the posts come from, which is so for Gram's people.
+function boardRing({ redraw, rebuilds = () => false, says = true }) {
+  const locked = !session && !accountSettling;
+  const bar = el('div', { class: 'ringbar on-board', 'data-board-ring': '1' }, ringScope.ringPill(el, { block: true, locked,
+    ariaLabel: 'How close — whose posts you see', onPicked: (id) => ringScope.setScope(id) }));
+  const line = el('div', { class: 'ringline', 'data-ring-line': '1', role: 'status' });
+  const at = (id) => bar.querySelector(`[data-scope="${id}"]`);
+  let counted = {};
+  const offers = {
+    world: ['Show World', () => { ringScope.setScope('world'); at('world')?.focus({ preventScroll: true }); }],
+    retry: ['Try again', () => ringScope.setScope(ringScope.scope())],
+  };
+  const paint = () => {
+    const words = says ? ringScope.ringWords({ ...ringNow(), ...counted, locked }) : null;
+    if ((words?.text ?? '') === line.dataset.says) return; // said once is said
+    line.dataset.says = words?.text ?? '';
+    const [label, onclick] = offers[words?.offer] ?? [];
+    line.replaceChildren(...(words ? [el('span', {}, words.text)] : []), ...(label ? [el('button', { type: 'button', class: 'linkish', onclick }, label)] : []));
+  };
+  ringMoves.set(bar, () => {
+    if (rebuilds()) return false;
+    const chosen = at(locked ? 'world' : ringScope.scope());
+    if (chosen) chosen.checked = true;
+    paint();
+    redraw();
+    return true;
   });
+  paint();
+  return { bar, line, say: (count) => { counted = count; paint(); } };
 }
 
 // 3f: the read-only Moderation panel — we mirror and respect; the network's
@@ -942,16 +998,8 @@ const THREAD_WINDOW_MS = { day: 86400e3, week: 6048e5, month: 2592e6, year: 3153
 // `refresh` is the board's refresh control (feed-position D9/D13), passed in
 // rather than built here because the BOARD owns the check and the pending
 // list — the bar only gives it its outboard slot.
-// The ring this board is narrowed to, in the pill's own word — nothing at World, on a
-// kind of board the ring leaves whole, or while the ring is still being read.
-function ringName(kind) {
-  const ring = lens.posture().ring;
-  if (!ring?.members || ring.exemptKinds.has(kind)) return null;
-  return el('span', { class: 'chip', 'data-board-ring': '1', title: 'Your ring: only posts by these people are here' }, scopeFor(ringScope.scope()).pill);
-}
-
 // `onType` draws again: a type narrows what is loaded and is never a question for the network.
-function boardToolbar(onChange, { kind, timeframes = TIMEFRAMES, refresh = null, onType = onChange } = {}) {
+function boardToolbar(onChange, { timeframes = TIMEFRAMES, refresh = null, onType = onChange } = {}) {
   boardTimeframe = nearestTimeframe(boardTimeframe, timeframes);
   // Phase 11c: the same bar the memory board has. Sorts the LOADED posts —
   // the feed itself is ranked by its generator (DL-010); Hot is engagement
@@ -970,7 +1018,7 @@ function boardToolbar(onChange, { kind, timeframes = TIMEFRAMES, refresh = null,
     // feed-position D13: refresh sits OUTBOARD of the two display dials. It
     // acts on content where they act on presentation, and the outermost slot
     // is the one a thumb reaches — so it is last, at the column's right edge.
-    extra: [typeFilter.typeSelect(el, { onPicked: onType }), ringName(kind), el('span', { class: 'grow' }), densityDial(el, () => onChange()), cardSizeDial(el),
+    extra: [typeFilter.typeSelect(el, { onPicked: onType }), el('span', { class: 'grow' }), densityDial(el, () => onChange()), cardSizeDial(el),
       ...(refresh ? [refresh.live, refresh.node] : [])],
   }));
   drawBar();
@@ -995,33 +1043,31 @@ function nearEnd(ask) {
 const countsPosts = (rs) => !rs && !['hot', 'top'].includes(boardSort);
 const moreLabel = (rs) => (countsPosts(rs) ? `More · ${pageSize.active()}` : 'More');
 
-// The posts renderBoard will draw, asked one at a time: the reader's languages, the type,
-// and in Gram a post there is something of to show. Forum draws a topic by what it is
+// The posts renderBoard will draw, asked one at a time: the ring, the reader's languages, the
+// type, and in Gram a post there is something of to show. Forum draws a topic by what it is
 // about, so a post there counts by its original.
 function showsOnBoard() {
   const prefs = lang.active();
   const mode = viewMode.active();
   const subject = (p) => (mode === 'forum' && p.original && !isGone(p.original.id) ? p.original : p);
-  return (p) => !isGone(p.id) && lang.matches(p, prefs) && typeFilter.matches(subject(p)) && viewMode.ofKind([p], mode).length > 0;
+  return (p) => !isGone(p.id) && lens.inRing(p) && lang.matches(p, prefs) && typeFilter.matches(subject(p)) && viewMode.ofKind([p], mode).length > 0;
 }
 
-// What decided which posts a page of this kind of board could hold: the account's mutes,
-// blocks and label settings, and the ring, unless the ring leaves this kind alone. A
-// board's record carries it (js/board-cache.js), so a page filtered under other answers
+// What decided which posts a page could hold: the account's mutes, blocks and label settings.
+// A board's record carries it (js/board-cache.js), so a page filtered under other answers
 // is fetched again. Compared by what it SAYS: signing in replaces the posture several
 // times over, and an account with nothing to hide must not pay a request for each. For
 // the same reason the guest's label floor is left out: a page fetched under it can hold
-// too little, never something the reader asked not to see.
+// too little, never something the reader asked not to see. The ring is not in it, because a
+// board asks that as it draws; a thread is still shaped under it (`ringToo`).
 const stamps = new WeakMap(); // a posture is never edited, and a ring can be thousands of accounts
-function filteredBy(kind) {
+function filteredBy({ ringToo = false } = {}) {
   const p = lens.posture();
-  // a people reel is MADE of the ring's members and carries the scope in its key
-  const exempt = kind === 'reel' || (p.ring?.exemptKinds.has(kind) ?? false);
   const known = stamps.get(p) ?? {};
   stamps.set(p, known);
-  known[exempt] ??= JSON.stringify([p.mutedWords, [...p.labelPrefs], p.adultEnabled,
-    [...p.mutedDids], [...p.blockedDids], exempt || !p.ring?.members ? null : [...p.ring.members]]);
-  return known[exempt];
+  known[ringToo] ??= JSON.stringify([p.mutedWords, [...p.labelPrefs], p.adultEnabled,
+    [...p.mutedDids], [...p.blockedDids], ringToo && p.ring?.members ? [...p.ring.members] : null]);
+  return known[ringToo];
 }
 
 // More's memory (plan 2026-12-22, Phase 8), shared by the feed board and the mix.
@@ -1083,7 +1129,9 @@ function pagedBoard({ key, ring, inForce, adopt, fetchTap, lookAhead, more, repa
 function aheadOf(rs, { ahead = [], cursor }, fill) {
   const n = pageSize.active();
   if (!cursor || !countsPosts(rs) || ahead.filter(showsOnBoard()).length >= n) return null;
-  return fill({ ahead, cursor }, n).then((next) => ({ ahead: [...next.posts, ...next.ahead], cursor: next.cursor }));
+  // Nobody asked for this page. Under a ring most of it may be hidden, so it is one page and
+  // not a search for a full tap's worth.
+  return fill({ ahead, cursor }, n, lens.posture().ring?.members ? 1 : undefined).then((next) => ({ ahead: [...next.posts, ...next.ahead], cursor: next.cursor }));
 }
 
 // What stands under a board: ask for more, wait, hear why not, or learn that this is
@@ -1128,20 +1176,48 @@ const langHiddenWords = (n, what, prefs) => `${n} ${what}${n === 1 ? '' : 's'} h
 // One board renderer: applies the window sort and the view mode.
 // `hasMore` is whether a further page can be asked for, for the words under a short board;
 // `onType` is what choosing a type over Gram's frames does, the same as in the toolbar.
-function renderBoard(card, loaded, { wholeCorpus = false, reelOrigin = null, onNearEnd = null, hasMore = false, onType = rerender } = {}) {
+//
+// `ringBar` is the board's bar and line (boardRing). What the ring hides reaches nothing but
+// the line's second number: not the statistics, not the words under a short board.
+function renderBoard(card, loaded, { ringBar, wholeCorpus = false, reelOrigin = null, onNearEnd = null, hasMore = false, onType = rerender } = {}) {
   const view = boardView();
   const mode = viewMode.active();
-  const posts = loaded.filter((p) => !isGone(p.id));
-  copiesAgree(posts);
-  reelStops.get(card)?.();
-  reelStops.delete(card);
+  const type = typeFilter.active();
   // 3u: the language filter runs BEFORE the window sort, so "Top" ranks what
   // you can actually read. Nothing is hidden silently — the count says so.
   // It still applies when the server ranked (4e): language is a content
   // filter, not an ordering, so it composes with either.
   const prefs = lang.active();
-  const visible = prefs.length ? posts.filter((p) => lang.matches(p, prefs)) : posts;
-  const topics = mode === 'forum' ? topicsOf(visible, { isGone }) : null;
+  const isIn = reelOrigin ? () => true : (p) => lens.inRing(p); // a people reel is MADE of the ring
+  // 4e: when the SERVER ranked the whole corpus (a /h/ board), the posts arrive
+  // already ordered — re-sorting locally would shuffle a ranking we did not
+  // compute, and the window has already been applied at the query.
+  const sorted = (list) => (wholeCorpus ? list : (mode === 'forum' ? orderTopics : sortWindow)(list, boardSort, boardTimeframe, Date.now()));
+  // Posts are grouped before the ring is asked, so what stands together never depends on it.
+  const arrange = () => {
+    const posts = loaded.filter((p) => !isGone(p.id));
+    copiesAgree(posts);
+    const readable = prefs.length ? posts.filter((p) => lang.matches(p, prefs)) : posts;
+    const topics = mode === 'forum' ? topicsOf(readable, { isGone }) : null;
+    const typed = topics ? topics.filter((t) => typeFilter.matches(t.post, type)) : readable.filter((p) => typeFilter.matches(p, type));
+    const near = topics ? ringTopics(typed, isIn) : typed.filter(isIn);
+    const ordered = sorted(near);
+    return { posts: posts.filter(isIn), readable: readable.filter(isIn), topics: topics && ringTopics(topics, isIn), near, ordered,
+      count: { shown: ordered.length, of: sorted(typed).length, noun: topics ? 'topic' : 'post' } };
+  };
+  reelStops.get(card)?.();
+  reelStops.delete(card);
+  redraws.set(card, () => renderBoard(card, loaded, { ringBar, wholeCorpus, reelOrigin, onNearEnd, hasMore, onType }));
+  recounts.set(card, () => ringBar.say(arrange().count));
+  card.hidden = false;
+  if (!reelOrigin && ringNow().state === 'waiting') { // strangers must not come and go
+    card.classList.remove('topics');
+    card.replaceChildren(skeleton(4));
+    ringBar.say({});
+    return;
+  }
+  const { posts, readable: visible, topics, near: typed, ordered, count } = arrange();
+  ringBar.say(count);
   // a post in another language is still there when someone in the reader's quotes it
   const shownAnyway = new Set((topics ?? []).map((t) => t.post.id));
   const read = new Set(visible);
@@ -1157,16 +1233,9 @@ function renderBoard(card, loaded, { wholeCorpus = false, reelOrigin = null, onN
   // IntersectionObserver per row, and the copy on /hashtags says "as your
   // boards load" rather than implying otherwise.
   observeTags(visible);
-  // 4e: when the SERVER ranked the whole corpus (a /h/ board), the posts arrive
-  // already ordered — re-sorting locally would shuffle a ranking we did not
-  // compute, and the window has already been applied at the query.
-  const type = typeFilter.active();
-  const typed = topics ? topics.filter((t) => typeFilter.matches(t.post, type)) : visible.filter((p) => typeFilter.matches(p, type));
-  const few = reelOrigin ? null : typeFilter.fewWords({ type, found: typed.length, loaded: visible.length, more: hasMore });
+  const few = reelOrigin || !visible.length ? null : typeFilter.fewWords({ type, found: typed.length, loaded: visible.length, more: hasMore });
   const fewNode = () => (few ? [el('div', { class: 'xs muted', style: 'padding:10px', 'data-type-few': '1', role: 'status' }, few)] : []);
-  const ordered = wholeCorpus ? typed : (topics ? orderTopics : sortWindow)(typed, boardSort, boardTimeframe, Date.now());
   card.classList.toggle('topics', !!topics);
-  redraws.set(card, () => renderBoard(card, loaded, { wholeCorpus, reelOrigin, onNearEnd, hasMore, onType }));
   // Top + a narrow timeframe can legitimately empty the board — say why
   // rather than showing a blank card (the journey caught this).
   if (!wholeCorpus && !ordered.length && typed.length) {
@@ -1241,10 +1310,11 @@ function renderBoard(card, loaded, { wholeCorpus = false, reelOrigin = null, onN
     node.dataset.type = type;
     card.replaceChildren(node, ...fewNode());
     if (prevTop !== null) node.scrollTop = prevTop;
-    else if (typeof node.scrollIntoView === 'function') requestAnimationFrame(() => node.scrollIntoView({ block: 'start' }));
+    // The reel on the board by then: a redraw in the same frame has already replaced this one.
+    else if (typeof node.scrollIntoView === 'function') requestAnimationFrame(() => (card.querySelector('.reel') ?? node).scrollIntoView({ block: 'start' }));
     return;
   }
-  card.replaceChildren(...(topics ? [...topicsNote(), ...ordered.map((t) => topicNode(t, view))] : ordered.map((p) => lensRow(p, view))), ...fewNode());
+  card.replaceChildren(...(topics ? [...(ordered.length ? topicsNote() : []), ...ordered.map((t) => topicNode(t, view))] : ordered.map((p) => lensRow(p, view))), ...fewNode());
   if (hidden > 0) {
     card.append(el('div', { class: 'xs muted', style: 'padding:6px', 'data-lang-hidden': String(hidden) },
       langHiddenWords(hidden, 'post', prefs), el('a', { href: '/me' }, 'change that ›')));
@@ -1253,10 +1323,11 @@ function renderBoard(card, loaded, { wholeCorpus = false, reelOrigin = null, onN
   // which the first already covers — it read as though "all time" were exempt
   // from the loaded-window caveat, and now that All time walks like every other
   // rung it plainly is not. Same condition, one clause.
-  if (!wholeCorpus && boardSort !== 'feed') {
+  if (!wholeCorpus && boardSort !== 'feed' && ordered.length) {
     card.append(el('div', { class: 'xs muted', style: 'padding:6px' },
       'Sorted within the loaded posts — load More to widen the window.'));
   }
+  card.hidden = !card.childNodes.length; // the line has said that none of it is from this ring
 }
 
 // 3v: the breadcrumb on a board row is a link people copy, so give it the
@@ -1276,9 +1347,10 @@ const feedHrefFor = (slug) => {
 function kindContext(p, under) {
   const inTopic = under !== undefined;
   const answers = p.replyTo?.uri && p.replyTo.uri !== under && (inTopic || p.itemKind === 'reply') ? answersLine(p) : null;
-  const reposted = p.itemKind !== 'repost' ? null
+  const near = lens.ringSharer(p); // the reason it is here at all, whichever copy this is
+  const reposted = !near && p.itemKind !== 'repost' ? null
     : el('div', { class: 'xs muted repost-context', 'data-repost-context': '1' },
-      `⟳ reposted by ${p.repostBy ? '@' + p.repostBy : '[unknown]'}`);
+      `⟳ reposted by ${near ?? p.repostBy ? '@' + (near ?? p.repostBy) : '[unknown]'}`);
   return answers && reposted ? el('div', {}, reposted, answers) : answers ?? reposted;
 }
 function answersLine(p) {
@@ -1309,7 +1381,7 @@ function topicNode({ post, responses }, view) {
 // and the rules it was read under hold. { rules, state, posts, why, paint }
 const openedReplies = new Map();
 // Joined and not encoded: a ring can be thousands of accounts, and every topic asks.
-const repliesRules = () => `${session?.did ?? ''} ${!!lens.posture().ring?.opensThreads} ${filteredBy('thread')}`;
+const repliesRules = () => `${session?.did ?? ''} ${!!lens.posture().ring?.opensThreads} ${filteredBy({ ringToo: true })}`;
 // A board brings few replies with it (2 topics in 197 on Discover, 2026-12-23), so they are
 // asked for one topic at a time, when the reader asks (owner, 2026-12-23).
 function topicReplies(post, held, said) {
@@ -1730,23 +1802,20 @@ function resolveOnce(id, { handle, rkey }) {
 const hiddenFeedState = () => emptyState('This feed is hidden by your moderation settings',
   'It carries an adult content label and your Bluesky account has adult content turned off. Forage mirrors that setting and adds no switch of its own — change it in your Bluesky settings if you want it back.');
 
-// Where a reel's frames come from (plan 2026-09-14-plan-clips, D1 (a)). At
-// World, or on a board the ring exempts (a feed or a hashtag opened by name,
-// while feeds are exempt), the board's own posts are the reel, narrowed. At a
-// people-scope on a board the ring DOES scope — a mix, or a feed once the
-// reader turned the exemption off — the scope's people are the source, and
-// lens.reel() fans out over them. Null means "the board is the reel": also for All and
-// Text, which nobody's author feed can be asked for whole (plan 2026-12-23, phase 3).
+// Where a reel's frames come from (plan 2026-09-14-plan-clips, D1 (a)). A feed or a hashtag
+// is its own posts, through the ring like its rows. Following and a mix, at a people-scope,
+// are the scope's people: lens.reel() fans out over them. Null means "the board is the
+// reel": also for All and Text, which nobody's author feed can be asked for whole (plan
+// 2026-12-23, phase 3).
 function reelScopeFor(feedKind) {
   const type = typeFilter.active();
-  if (viewMode.active() !== 'gram' || !session || !(type in REEL_FILTER)) return null;
+  if (viewMode.active() !== 'gram' || !session || !(type in REEL_FILTER) || ['feed', 'hashtag'].includes(feedKind)) return null;
   const scope = ringScope.scope();
-  if (scope === 'world') return null;
-  if (ringScope.exemptsFeeds() && ringScope.EXEMPT_KINDS.includes(feedKind)) return null;
-  return { type, scope };
+  return scope === 'world' ? null : { type, scope };
 }
+const sameReel = (kind, rs) => JSON.stringify(reelScopeFor(kind)) === JSON.stringify(rs);
 // So a new type can mean other people's posts, and then the board is built again.
-const afterType = (kind, rs, repaint) => () => (JSON.stringify(reelScopeFor(kind)) === JSON.stringify(rs) ? repaint() : rerender());
+const afterType = (kind, rs, repaint) => () => (sameReel(kind, rs) ? repaint() : rerender());
 // the count line's source sentence is js/reel-plan.js's originWords — pure,
 // unit-tested, and the one place the +1 cap is said out loud. Phase 6 adds where
 // the frames were READ from and whether their counts are known: a page from the
@@ -1783,8 +1852,8 @@ function feedBoardView(entry, preInfo) {
   // a reel over the scope's people is a different board from the feed's rows,
   // so it remembers itself under its own key (and forgets with the scope)
   const cacheKey = rs ? `${boardCache.keyOf(entry)}:reel:${rs.type}:${rs.scope}` : boardCache.keyOf(entry);
-  const kind = rs ? 'reel' : entry.source.kind;
-  const ring = filteredBy(kind);
+  const ring = filteredBy();
+  const ringBar = boardRing({ says: !rs, rebuilds: () => !sameReel(entry.source.kind, rs), redraw: () => { if (card.isConnected) { repaint(); announce(); } } });
   const cached = boardCache.read(cacheKey, { ring });
   let lastInfo = cached?.info ?? null;
   const fetchPage = (cursor) => (rs ? reelPage(rs, { cursor, title: entry.title }) : lens.feed(entry.source, { title: entry.title, cursor }));
@@ -1794,18 +1863,18 @@ function feedBoardView(entry, preInfo) {
   const takeMembers = (r) => { if (rs && Number.isInteger(r?.members)) reelMembers = { total: r.members, pool: r.pool ?? r.members, via: r.via, hydrated: r.hydrated }; };
   reelMembers = cached?.members ?? { total: 0, pool: 0 };
   const remember = () => boardCache.write(cacheKey,
-    { posts: allPosts.slice(), ahead, cursor: nextCursor, info: lastInfo, at: Date.now(), ring, ...(rs ? { members: reelMembers } : {}) }, { ring: filteredBy(kind) });
+    { posts: allPosts.slice(), ahead, cursor: nextCursor, info: lastInfo, at: Date.now(), ring, ...(rs ? { members: reelMembers } : {}) }, { ring: filteredBy() });
   const card = el('div', { class: 'card' });
   const more = moreControl({
     label: () => moreLabel(rs),
-    holds: () => allPosts.length > 0 || !!rs, // a ring's people are asked a few at a time, and the first few may have none
+    holds: () => (allPosts.length > 0 && ringNow().state !== 'waiting') || !!rs, // a ring's people are asked a few at a time, and the first few may have none
     hasMore: () => !!nextCursor || ahead.length > 0,
     fetchMore: () => paged.tap(),
   });
   const paged = pagedBoard({
-    key: cacheKey, ring, inForce: () => filteredBy(kind), more, repaint: () => repaint(),
+    key: cacheKey, ring, inForce: () => filteredBy(), more, repaint: () => repaint(),
     adopt: (rec) => { allPosts.splice(0, Infinity, ...rec.posts); ahead = rec.ahead ?? []; nextCursor = rec.cursor ?? null; reelMembers = rec.members ?? reelMembers; },
-    lookAhead: (rec) => aheadOf(rs, rec, (from, n) => boardBuffer.fill(from, { fetchNext: fetchPage, isShowable: showsOnBoard(), n })),
+    lookAhead: (rec) => aheadOf(rs, rec, (from, n, maxFetches) => boardBuffer.fill(from, { fetchNext: fetchPage, isShowable: showsOnBoard(), n, maxFetches })),
     fetchTap: async () => {
       let next;
       if (countsPosts(rs)) {
@@ -1826,7 +1895,7 @@ function feedBoardView(entry, preInfo) {
   const askAtEnd = nearEnd(() => more.ask());
   const onType = afterType(entry.source.kind, rs, () => repaint());
   const repaint = () => {
-    renderBoard(card, allPosts, { reelOrigin: rs ? reelOriginLine(rs, reelMembers) : null,
+    renderBoard(card, allPosts, { ringBar, reelOrigin: rs ? reelOriginLine(rs, reelMembers) : null,
       // backpressure: reaching the last frame is the ask for the next wave
       onNearEnd: askAtEnd, hasMore: !!nextCursor || ahead.length > 0, onType });
     more.drawn();
@@ -1841,9 +1910,12 @@ function feedBoardView(entry, preInfo) {
   // anything newer than allPosts[0]", not the board record, so this ships and
   // is judged on its own.
   let pending = [];
+  // Only posts the board would show are news; the rest wait with them for a wider ring.
+  const newsCount = () => pending.filter(showsOnBoard()).length;
+  const announce = () => { const n = newsCount(); refresh.setState(n ? 'news' : 'rest', n); };
   const refresh = refreshControl({
     onRefresh: () => {
-      if (pending.length) {
+      if (newsCount()) {
         allPosts.unshift(...pending);
         pending = [];
         refresh.setState('rest');
@@ -1853,7 +1925,7 @@ function feedBoardView(entry, preInfo) {
         return;
       }
       refresh.setState('busy');
-      checkForNew().finally(() => { if (!pending.length) refresh.setState('rest'); });
+      checkForNew().finally(announce);
     },
   });
   const checkForNew = () => {
@@ -1867,7 +1939,7 @@ function feedBoardView(entry, preInfo) {
         const idx = f.posts.findIndex((p) => p.id === top);
         const fresh = (idx === -1 ? f.posts : f.posts.slice(0, idx)).filter((p) => !known.has(p.id));
         pending = fresh;
-        refresh.setState(fresh.length ? 'news' : 'rest', fresh.length);
+        announce();
       })
       .catch(() => refresh.setState('rest'));
   };
@@ -1942,13 +2014,15 @@ function feedBoardView(entry, preInfo) {
     lastInfo = info ?? lastInfo;
     if (lastInfo) headerHost.replaceChildren(feedHeaderCard(lastInfo));
     main.replaceChildren(
+      ringBar.bar,
       el('div', { class: 'row spread wrap' },
         // 4h: `info` is the network's answer and is already resolved here —
         // reaching past it for the registry string is how a retired name shipped.
         el('h1', {}, lastInfo?.title || entry.title)), // the DL chips are gone (feed-row v4)
       headerHost,
       // this board widens by walking, so it offers what a walk can tell apart
-      boardToolbar(() => { repaint(); deepen(); }, { kind, timeframes: WALK_TIMEFRAMES, refresh, onType }),
+      boardToolbar(() => { repaint(); deepen(); }, { timeframes: WALK_TIMEFRAMES, refresh, onType }),
+      ringBar.line,
       allPosts.length || rs ? card : emptyState('Nothing here', 'This source returned no posts.'),
       deepNote,
       more.node);
@@ -1980,7 +2054,9 @@ function feedBoardView(entry, preInfo) {
     if (navKind() !== 'rerender') checkForNew();
   } else {
     main.append(
+      ringBar.bar,
       el('div', { class: 'row spread wrap' }, el('h1', {}, entry.title)),
+      ringBar.line,
       skeleton(6));
     if (!accountSettling) {
       const flight = boardCache.inflight(cacheKey, { ring })
@@ -2062,13 +2138,11 @@ export function lensMixView(params) {
   }
   setLastBoard(`m/${slug}`);
   const main = el('div', {});
-  // a mix is never exempt from the ring (E159), so at a people-scope a mix's
-  // reel is the scope's people (plan 2026-09-14-plan-clips, D1 (a))
   const rs = reelScopeFor('mix');
   let reelMembers = { total: 0, pool: 0 };
   const cacheKey = rs ? `mix:${slug}:reel:${rs.type}:${rs.scope}` : `mix:${slug}`;
-  const kind = rs ? 'reel' : 'mix'; // a mix is never exempt from the ring (E159)
-  const ring = filteredBy(kind);
+  const ring = filteredBy();
+  const ringBar = boardRing({ says: !rs, rebuilds: () => !sameReel('mix', rs), redraw: () => { if (card.isConnected) repaint(); } });
   // a redraw or a Back shows what was loaded; following a link to the mix asks again
   const cached = ['pop', 'rerender'].includes(navKind()) ? boardCache.read(cacheKey, { ring }) : null;
   // where each source left off; a people reel keeps its one cursor here as { reel }
@@ -2081,7 +2155,7 @@ export function lensMixView(params) {
   const remember = () => boardCache.write(cacheKey, {
     posts: allPosts.slice(), ahead, cursor: cursors, at: Date.now(),
     info: { failures, rowCount: rows.length, members: reelMembers }, ring,
-  }, { ring: filteredBy(kind) });
+  }, { ring: filteredBy() });
   const takeWave = (r) => { // a wave, not a deal of sources: append, keep the one cursor
     allPosts = [...allPosts, ...r.posts];
     cursors = r.cursor ? { reel: r.cursor } : {};
@@ -2121,20 +2195,20 @@ export function lensMixView(params) {
   const infoHost = el('div', {});
   const more = moreControl({
     label: () => moreLabel(rs),
-    holds: () => allPosts.length > 0 || !!rs, // a ring's people are asked a few at a time, and the first few may have none
+    holds: () => (allPosts.length > 0 && ringNow().state !== 'waiting') || !!rs, // a ring's people are asked a few at a time, and the first few may have none
     hasMore: () => Object.keys(cursors).length > 0 || ahead.length > 0,
     fetchMore: () => paged.tap(),
   });
   const paged = pagedBoard({
-    key: cacheKey, ring, inForce: () => filteredBy(kind), more, repaint: () => repaint(),
+    key: cacheKey, ring, inForce: () => filteredBy(), more, repaint: () => repaint(),
     adopt: (rec) => {
       allPosts = rec.posts; ahead = rec.ahead ?? []; cursors = rec.cursor ?? {};
       failures = rec.info?.failures ?? failures; reelMembers = rec.info?.members ?? reelMembers;
     },
     lookAhead: (rec) => {
       const from = pager();
-      return aheadOf(rs, { ahead: rec.ahead, cursor: orNull(rec.cursor) }, (at, n) => rowsReady
-        .then(() => boardBuffer.fill(at, { fetchNext: from.fetchNext, isShowable: showsOnBoard(), n })))
+      return aheadOf(rs, { ahead: rec.ahead, cursor: orNull(rec.cursor) }, (at, n, maxFetches) => rowsReady
+        .then(() => boardBuffer.fill(at, { fetchNext: from.fetchNext, isShowable: showsOnBoard(), n, maxFetches })))
         ?.then((next) => ({ ...next, cursor: { ...next.cursor, ...from.waiting }, info: { ...rec.info, failures: from.silent() } }));
     },
     fetchTap: async () => {
@@ -2156,17 +2230,19 @@ export function lensMixView(params) {
   const askAtEnd = nearEnd(() => more.ask());
   const onType = afterType('mix', rs, () => repaint());
   const repaint = () => {
-    renderBoard(card, allPosts, { reelOrigin: rs ? reelOriginLine(rs, reelMembers) : null,
+    renderBoard(card, allPosts, { ringBar, reelOrigin: rs ? reelOriginLine(rs, reelMembers) : null,
       onNearEnd: askAtEnd, hasMore: Object.keys(cursors).length > 0 || ahead.length > 0, onType });
     infoHost.replaceChildren(rs ? '' : mixInfoLine({ sourceCount: rows.length, failures, sort: boardSort }));
     more.drawn();
   };
   const paint = () => {
     main.replaceChildren(
+      ringBar.bar,
       el('div', { class: 'row spread wrap' }, el('h1', {}, meta.name),
         el('a', { class: 'btn sm', href: `/mixes/${encodeURIComponent(slug)}` }, 'Tune this mix')),
-      boardToolbar(() => repaint(), { kind, onType }),
+      boardToolbar(() => repaint(), { onType }),
       infoHost,
+      ringBar.line,
       allPosts.length || rs ? card : emptyState('Nothing came back', 'Every source in this mix answered with nothing, or did not answer.'),
       more.node);
     repaint();
@@ -2207,7 +2283,7 @@ export function lensMixView(params) {
     // the rows are needed for More, which waits for them; resolve them quietly
     rowsReady = readerSubscriptions().then((subs) => { rows = mixesPds.effectiveEnabledRows(session?.did, slug, subs); });
   } else {
-    main.append(el('div', { class: 'row spread wrap' }, el('h1', {}, meta.name)), skeleton(6));
+    main.append(ringBar.bar, el('div', { class: 'row spread wrap' }, el('h1', {}, meta.name)), ringBar.line, skeleton(6));
     if (!accountSettling) load();
   }
   return { main, side: el('div', { class: 'side' }, ...lensRail()), boardKey: cacheKey };
@@ -3066,8 +3142,9 @@ function followButton(p) {
     if (!session) return openAuthSheet();
     const had = uri; uri = had ? null : 'pending'; paint(); btn.disabled = true;
     try {
-      if (had) { await lens.unfollow(had); uri = null; }
+      if (had) { await lens.unfollow(had, p.did); uri = null; }
       else { uri = (await lens.follow(p.did)).followUri; }
+      ringMoved();
     } catch (e) { uri = had; toast((had ? 'Unfollow' : 'Follow') + ' failed: ' + e.message, 'err'); }
     paint(); btn.disabled = false;
   });
@@ -3137,17 +3214,19 @@ export function accountMenu() {
 // 3k: any user's profile — the persistent /u/<handle> surface.
 export function lensUserView(params) {
   const handle = decodeURIComponent(params.handle);
-  const main = el('div', {}, skeleton(4));
+  let repaint = () => {};
+  const ringBar = boardRing({ redraw: () => repaint() }); // nothing until the profile's posts are in
+  const main = el('div', {}, ringBar.bar, skeleton(4));
   Promise.all([lens.profile(handle), lens.feed({ kind: 'author', actor: handle }, { title: `@${handle}` })])
     .then(([p, board]) => {
       const card = el('div', { class: 'card' });
-      const repaint = () => renderBoard(card, board.posts, { onType: () => repaint() });
+      repaint = () => renderBoard(card, board.posts, { ringBar, onType: () => repaint() });
       // A profile board is ONE page and has no More: its window is neither a
       // server query nor a walk, it is the loaded posts. All five rungs stay,
       // because on a quiet account one page of 30 spans years and each of them
       // filters it differently — the case that is degenerate on a fast feed is
       // the live one here. What it cannot do is widen, and the board says so.
-      main.replaceChildren(profileHeader(p, followButton(p)), boardToolbar(repaint, { kind: 'author' }),
+      main.replaceChildren(ringBar.bar, profileHeader(p, followButton(p)), boardToolbar(repaint), ringBar.line,
         board.posts.length ? card : emptyState('No posts', 'Nothing here yet.'));
       repaint();
     })
@@ -3817,7 +3896,7 @@ function starterPackFollowPage(params, direction) {
       commit.hidden = !session || n === 0;
     };
     const onFollow = session ? async (e) => { const done = await lens.followAll([e.m.did], { via }); e.followingUri = done.get(e.m.did) || null; paintHead(); } : null;
-    const onUnfollow = session ? async (e) => { await lens.unfollowAll([e.followingUri]); e.followingUri = null; paintHead(); } : null;
+    const onUnfollow = session ? async (e) => { await lens.unfollowAll([e.followingUri], { dids: [e.m.did] }); e.followingUri = null; paintHead(); } : null;
     const rows = new Map(entries.map((e) => [e.m.did, followRow(e, { onFollow, onUnfollow })]));
     const repaint = (dids) => { for (const did of dids) rows.get(did)?.paint(); };
     paintHead();
@@ -3844,7 +3923,7 @@ function starterPackFollowPage(params, direction) {
         if (direction === 'follow') {
           settle(await lens.followAll(batch.map((e) => e.m.did), { via, onProgress, wholePack: true }));
         } else {
-          await lens.unfollowAll(batch.map((e) => e.followingUri), { onProgress });
+          await lens.unfollowAll(batch.map((e) => e.followingUri), { dids: batch.map((e) => e.m.did), onProgress });
           for (const e of batch) e.followingUri = null;
         }
         repaint(batch.map((e) => e.m.did)); paintHead();
@@ -4415,25 +4494,27 @@ export function lensHashtagView(params) {
   }
   const heading = () => el('div', { class: 'row spread', style: 'align-items:center;gap:8px' },
     el('h1', { style: 'margin:0' }, `#${tag}`), tagSubButton(tag));
-  const main = el('div', {}, heading(), skeleton(6));
+  let drawn = null; // the board on the page
+  const ringBar = boardRing({ redraw: () => { if (drawn) draw(drawn); } });
+  const main = el('div', {}, ringBar.bar, heading(), ringBar.line, skeleton(6));
   const card = el('div', { class: 'card', 'data-board': 'hashtag' });
   const note = el('div', { class: 'xs muted', style: 'padding:6px', 'data-whole-corpus': '1' });
   // 4e: the toolbar RE-QUERIES here rather than re-sorting what loaded.
   // searchPosts takes sort and since server-side, so a hashtag board's "Top ·
   // this week" ranks every post that matched — the one place DL-010's
   // limitation genuinely lifts. The loaded-window caveat must not follow it.
-  const draw = (board) => renderBoard(card, board.posts, { wholeCorpus: board.wholeCorpus, onType: () => draw(board) });
+  const draw = (board) => { drawn = board; renderBoard(card, board.posts, { ringBar, wholeCorpus: board.wholeCorpus, onType: () => draw(board) }); };
   const load = (first) => {
-    if (!first) card.replaceChildren(skeleton(3));
+    if (!first) { drawn = null; card.hidden = false; card.replaceChildren(skeleton(3)); }
     lens.stream({ kind: 'hashtag', key: tag, sort: boardSort, timeframe: boardTimeframe, nowMs: Date.now() })
       .then((board) => {
         if (first) {
-          main.replaceChildren(heading(),
+          main.replaceChildren(ringBar.bar, heading(),
             affordanceStrip({ kind: 'hashtag', key: tag }),
             // the one board with a REAL window: searchPosts takes since/until
             // server-side, so all five rungs are five different queries over
             // the whole corpus rather than five names for one page (4e)
-            boardToolbar(() => load(false), { kind: 'hashtag', timeframes: TIMEFRAMES, onType: () => draw(board) }),
+            boardToolbar(() => load(false), { timeframes: TIMEFRAMES, onType: () => draw(drawn) }), ringBar.line,
             board.posts.length ? card : emptyState('A quiet tag', `No recent posts carry #${tag}.`),
             note);
         }
@@ -4662,14 +4743,9 @@ export function lensProfileView() {
     // apply() just wrote. The fold dial does: which replies arrive folded is a
     // render decision, and a thread already on screen was drawn under the old one.
     foldSel.addEventListener('change', () => { threadShape.setFold(foldSel.value); rerenderNow(); });
-    // The ring, plan 2026-09-03. Two controls, because they answer different
-    // questions: WHICH STOPS the pill offers, and WHETHER the ring reaches
-    // feeds and hashtags. Advanced for the same reason Browse Hashtags is —
-    // the pill itself is the everyday control and most readers never need to
-    // change what is on it.
-    const exemptBox = el('input', { type: 'checkbox', id: 'pref-ringexempt', 'data-ringexempt': '1',
-      checked: ringScope.exemptsFeeds() || false });
-    exemptBox.addEventListener('change', () => { ringScope.setExemptsFeeds(exemptBox.checked); });
+    // The ring, plan 2026-09-03: which stops the bar on a board offers. Advanced for
+    // the same reason Browse Hashtags is — the bar itself is the everyday control and
+    // most readers never need to change what is on it.
     // The punch-hole (owner, 2026-09-04): the ring is the whole universe, with
     // one exception for practicality — replies from outside it, on a post from
     // inside it. On by default; the airtight universe is the opt-in.
@@ -4712,14 +4788,10 @@ export function lensProfileView() {
         ...discoveryIndexSection(),
         el('h3', { style: 'font-size:var(--t-md);margin:12px 0 4px' }, 'Your ring'),
         el('div', { class: 'xs muted', style: 'margin-bottom:6px' },
-          'Your ring is how close to you a post has to come from before you see it, and the pill at the top of the page sets it. These are the stops that pill offers — a tighter one shows you less, and each one includes everyone in the one before it. World is always offered: it is the ring not narrowing at all, and it is how you get everything back. Turning the ring down never turns your moderation off — blocks, mutes and muted words apply the same at every stop.'),
+          'Your ring is how close to you a post has to come from before you see it, and the bar at the top of a board sets it. A post somebody in your ring reposted, quoted or answered counts too. These are the stops that bar offers — a tighter one shows you less, and each one includes everyone in the one before it. World is always offered: it is the ring not narrowing at all, and it is how you get everything back. Turning the ring down never turns your moderation off — blocks, mutes and muted words apply the same at every stop.'),
         ...stopBoxes,
         el('div', { class: 'xs muted', style: 'margin:10px 0 6px' },
-          'Feeds and hashtags are boards you went and asked for by name, so by default they arrive whole and your ring leaves them alone. Uncheck this and your ring applies to them too — a quiet feed can then look empty, and that is the setting working rather than a board failing to load.'),
-        el('label', { class: 'seccheck', for: 'pref-ringexempt' }, exemptBox,
-          el('span', {}, 'Exclude feeds and hashtags from your ring')),
-        el('div', { class: 'xs muted', style: 'margin:10px 0 6px' },
-          'Inside your ring there is nothing else — a post from outside it is not shown, and nothing says it was there. The one exception: on a post from someone in your ring, the replies from outside it show too, or you could not follow the conversation. Uncheck this and those replies go as well.'),
+          'A thread you open from inside your ring shows every reply, from outside it too, or you could not follow the conversation. Uncheck this and those replies go as well.'),
         el('label', { class: 'seccheck', for: 'pref-ringopen' }, openBox,
           el('span', {}, 'Show replies from outside your ring on posts from inside it')),
         el('h3', { style: 'font-size:var(--t-md);margin:12px 0 4px' }, 'Browse Hashtags'),

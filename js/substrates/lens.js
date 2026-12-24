@@ -9,7 +9,7 @@
 // Lens surfaces are read-only; the write gates all stay shut (frontier chips,
 // never dead buttons — the UI renders these as deferred, invariant 7).
 import { buildPost, withTag, IMAGE_LIMITS } from '../compose.js';
-import { RUNG_IDS, scopeMembers } from '../rings.js';
+import { RUNG_IDS, inRing, scopeFor, scopeMembers } from '../rings.js';
 import { FILTER as REEL_FILTER, orderMembers, nextWave, carryOn, encodeCursor, decodeCursor, roundRobin, poolFor } from '../reel-plan.js';
 import { matches as typeMatches } from '../type-filter.js';
 import { sortItems, mixWeight } from '../engines/rank.js';
@@ -111,12 +111,14 @@ export function buildPosture({ preferences = [], mutes = [], blocks = [], listMu
 // here so a thread override — which rebuilds the ring and nothing else — keeps
 // it, and it is consulted by shapeLensThread alone: it opens threads, never
 // posts, and never a board.
-export function withRing(posture, { members = null, exemptKinds = [], opensThreads = false } = {}) {
+//
+// A BOARD is not filtered here. Its page keeps what the ring would hide, and the board asks
+// `lens.inRing` as it draws (plan 2026-12-24-plan-ring-on-the-board).
+export function withRing(posture, { members = null, opensThreads = false } = {}) {
   return {
     ...posture,
     ring: {
       members: members == null ? null : new Set(members),
-      exemptKinds: new Set(exemptKinds),
       opensThreads: !!opensThreads,
     },
   };
@@ -126,17 +128,11 @@ export function withRing(posture, { members = null, exemptKinds = [], opensThrea
 // never restores. A posture with no ring, or a ring set to World, does no
 // NARROWING of its own — everything the three policies above it hid stays
 // hidden.
-//
-// The exemption tests the SOURCE, not the post. A feed or a hashtag is a board
-// the reader went and asked for by name, so by default it arrives whole; the
-// reader can turn that off, at which point a quiet feed renders empty and that
-// is the setting working (owner, 2026-09-03).
-function outsideRing(post, src, posture) {
-  const r = posture.ring;
-  if (!r || r.members === null) return false;
-  if (src?.feedKind && r.exemptKinds.has(src.feedKind)) return false;
-  return !r.members.has(post.author?.did);
+function outsideRing(post, posture) {
+  const members = posture.ring?.members ?? null;
+  return members !== null && !members.has(post.author?.did);
 }
+const unringed = (posture) => (posture.ring ? withRing(posture, { ...posture.ring, members: null }) : posture);
 
 // A muted-word entry hits this post? targets: 'content' (text) and/or 'tag';
 // actorTarget 'exclude-following' spares authors the viewer follows.
@@ -442,7 +438,7 @@ export function shapeLensPost(post, src, posture = EMPTY_POSTURE) {
   // that has to tell the cases apart — a thread reached by direct link whose
   // root your ring hides needs a different empty state from a post that does
   // not exist. It carries no wording; the view owns that.
-  if (outsideRing(post, src, posture)) {
+  if (outsideRing(post, posture)) {
     return { ...base, title: '', body: '', url: '', author: null, authorId: null, hidden: true, hiddenReason: 'scope' };
   }
   // 3e inbound: a quote post carries its quoted original in the embed — the
@@ -515,9 +511,17 @@ export const QUOTE_CASCADE_DEPTH = 3;
 // first handful carry the conversation, the rest are drive-by reposts.
 const CASCADE_BREADTH = 10;
 
+// A board shows a stranger's post when somebody in the ring reposted, quoted or answered it,
+// and then its thread opens too. `sharers` reposted it, as far as this lens has seen.
+function opensFor(root, quotes, sharers, posture) {
+  const members = posture.ring?.members ?? null;
+  const counts = (did) => members.has(did) && !posture.mutedDids.has(did) && !posture.blockedDids.has(did);
+  const answered = (nodes) => (nodes || []).some((n) => counts(n.post?.author?.did) || answered(n.replies));
+  return members !== null && (sharers.some(counts) || (quotes || []).some((q) => counts(q.post?.author?.did)) || answered(root.replies));
+}
+
 // The posture for what stands under a thread's head: see shapeLensThread.
-const underRoot = (head, posture) => (posture.ring?.opensThreads && posture.ring.members !== null && !head.hidden
-  ? withRing(posture, { ...posture.ring, members: null }) : posture);
+const underRoot = (head, posture) => (posture.ring?.opensThreads && !head.hidden ? unringed(posture) : posture);
 
 // One bsky threadViewPost tree -> our thread result shape.
 // 3e: replies AND quotes are ONE continuation — a quote is a response the
@@ -526,12 +530,11 @@ const underRoot = (head, posture) => (posture.ring?.opensThreads && posture.ring
 // deterministic tie order (createdTs, authorId, id). A quote node carries
 // quoteUri so it opens as its own thread. Detached quotes never appear: we
 // render exactly what the appview returned, never re-derive.
-export function shapeLensThread(threadResponse, src, { quotes, posture = EMPTY_POSTURE } = {}) {
+export function shapeLensThread(threadResponse, src, { quotes, sharers = [], posture = EMPTY_POSTURE } = {}) {
   const root = threadResponse.thread;
-  const post = shapeLensPost(root.post, src, posture);
-  // The punch-hole. The head was shaped through the full posture above, so a
-  // root outside the ring is hidden and stays hidden — this opens THREADS, not
-  // posts. When the root is in, the ring stands down for everything under it:
+  const post = shapeLensPost(root.post, src, opensFor(root, quotes, sharers, posture) ? unringed(posture) : posture);
+  // The punch-hole. A root nobody in the ring has touched is hidden above and stays
+  // hidden — this opens THREADS, not posts. When the root is in, the ring stands down for everything under it:
   // the same posture with `members: null`, which is World for the ring only.
   // Blocks, mutes, muted words and label floors are untouched, so a muted
   // stranger under a friend is still absent. Nothing to open at World, where
@@ -783,8 +786,8 @@ function answered(item) {
 }
 
 // What a post is ABOUT, as a post of its own (plan 2026-12-23): the top of the thread it
-// answers, or the post it quotes. Both arrive with the feed. The reader's blocks, mutes,
-// labels and ring judge it like any post, and one they hide is no topic. A quoted copy
+// answers, or the post it quotes. Both arrive with the feed. The reader's blocks, mutes and
+// labels judge it like any post, and one they hide is no topic. A quoted copy
 // does not say what the reader did to it, and `stateKnown: false` says so.
 function originalOf(item, src, posture) {
   const root = item.reply?.root;
@@ -796,8 +799,9 @@ function originalOf(item, src, posture) {
   return view === root ? post : { ...post, stateKnown: false };
 }
 
-// One bsky feed page -> our feed result shape.
-export function shapeLensFeed(feedResponse, src, { sort = 'lens', timeframe = 'all' } = {}, posture = EMPTY_POSTURE) {
+// One bsky feed page -> our feed result shape. The ring is the board's to ask, as it draws.
+export function shapeLensFeed(feedResponse, src, { sort = 'lens', timeframe = 'all' } = {}, whole = EMPTY_POSTURE) {
+  const posture = unringed(whole);
   const posts = (feedResponse.feed || [])
     .filter((item) => !posture.blockedDids.has(item.post?.author?.did)) // blocked: never renders
     .map((item) => {
@@ -1366,7 +1370,22 @@ export function createLens({ session = null, transport = fetch, hiddenUris = new
   // silently drop back to World mid-session with no event to explain it.
   // Keeping the spec here means "what the reader chose" and "what their account
   // says" are re-composed rather than one overwriting the other.
-  let ringSpec = { members: null, exemptKinds: [], opensThreads: false };
+  let ringSpec = { members: null, opensThreads: false };
+  // Which ring was asked for, which is in force, and why they differ if a read failed.
+  let ringNow = { asked: null, applied: null, error: null };
+  // Who reposted what, from every page this lens has read: uri → account → handle. A board
+  // keeps one copy of a post, and it is often not the copy that says who passed it on.
+  const shares = new Map();
+  const noteShares = (data) => {
+    for (const { post: p, reason } of data.feed || []) {
+      if (!(reason?.$type || '').endsWith('#reasonRepost') || !reason.by?.did || !p?.uri || reason.by.viewer?.muted) continue;
+      if (!shares.has(p.uri)) shares.set(p.uri, new Map());
+      shares.get(p.uri).set(reason.by.did, reason.by.handle || null);
+    }
+  };
+  const sharersOf = (uri) => [...(shares.get(uri)?.keys() ?? [])].filter((did) => !posture.mutedDids.has(did) && !posture.blockedDids.has(did));
+  // Every feed page is shaped here, so none goes by without its shares being noted.
+  const shapeFeed = (data, src) => { noteShares(data); return shapeLensFeed(data, src, {}, posture); };
   // 3x: rings are expensive — mutuals+1 is one getFollows per mutual, so a
   // full ring is 26+ graph reads before a single post loads, and it was paid
   // again on every visit to the dial. The follow graph changes slowly, so the
@@ -1381,6 +1400,15 @@ export function createLens({ session = null, transport = fetch, hiddenUris = new
   // filter set — and a reader who scopes the site to their follows should not
   // pay for getFollows twice to find that out.
   const graphCache = new Map();
+  const kept = (key, read) => {
+    const pending = Promise.resolve(read()).catch((e) => { graphCache.delete(key); throw e; }); // a failure is not an answer
+    graphCache.set(key, pending);
+    return pending;
+  };
+  // Who the reader followed (true) or left (false) since the list was read. The network can
+  // take a while to list a new follow, so the ring does not ask it again.
+  const moves = new Map();
+  const withMoves = (follows) => [...new Set([...follows, ...moves.keys()])].filter((did) => moves.get(did) !== false);
 
   async function post(path, body, verb) {
     if (!session) throw new Error(`lens: ${verb} needs a session — sign in first`);
@@ -1466,7 +1494,7 @@ export function createLens({ session = null, transport = fetch, hiddenUris = new
     }
   }
   const shapePage = async (data, src) => {
-    const shaped = shapeLensFeed(data, src, {}, posture);
+    const shaped = shapeFeed(data, src);
     const [posts] = await withReaderState([shaped.posts]);
     return { ...shaped, posts };
   };
@@ -1562,10 +1590,8 @@ export function createLens({ session = null, transport = fetch, hiddenUris = new
     // screen at N=12 with limit 30). A source that fails or hangs is reported in
     // `failures` with words and the board paints what answered.
     //
-    // Every constituent is re-shaped under the MIX's src — feedKind 'mix' — so
-    // the ring's feed/hashtag exemption never sees a constituent's kind: a feed
-    // opened by name is that feed, unedited; a mix is "these things but within
-    // this radius" (owner, 2026-09-04; E159). Rows are what js/mixes.js
+    // Every constituent is re-shaped under the MIX's src — feedKind 'mix' — so a
+    // row says which board it is on. Rows are what js/mixes.js
     // enabledRows() returns: { id, source, title, weight }. An off row is not
     // handed over at all; a row of weight 0 is dropped here as well.
     //
@@ -1589,7 +1615,7 @@ export function createLens({ session = null, transport = fetch, hiddenUris = new
       const sources = await Promise.all(live.map(async (row) => {
         try {
           const data = await withTimeout(fetchSource(row.source, { cursor: cursors[row.id], limit: pageSize, sort: 'new' }), timeoutMs);
-          const shaped = shapeLensFeed(data, src, {}, posture);
+          const shaped = shapeFeed(data, src);
           return { id: row.id, title: row.title, weight: row.weight, ok: true, posts: shaped.posts, cursor: data.cursor };
         } catch (e) {
           return { id: row.id, title: row.title, weight: row.weight, ok: false, error: e.message, posts: [] };
@@ -1617,8 +1643,7 @@ export function createLens({ session = null, transport = fetch, hiddenUris = new
     // list. Each member in the wave is asked for their author feed with the
     // filter of the type the reader chose — the network's own `posts_with_video` / `posts_with_media`
     // — behind the mix's per-source timeout; the answers are shaped under a
-    // 'reel' src (not an exempt kind, so the ring still tests authorship, which
-    // is a no-op by construction: every author is a member), narrowed again by
+    // 'reel' src, narrowed again by
     // the client's type filter (the media filter returns videos too), and dealt
     // round-robin across people so a prolific poster does not own the reel.
     //
@@ -1645,7 +1670,7 @@ export function createLens({ session = null, transport = fetch, hiddenUris = new
           const fromPds = postsSource ? await withTimeout(postsSource({ did: ask.did, filter, cursor: ask.cursor || null, limit: 25 }), timeoutMs) : null;
           const data = fromPds || await withTimeout(get('app.bsky.feed.getAuthorFeed', { actor: ask.did, filter, limit: 25, ...(ask.cursor ? { cursor: ask.cursor } : {}) }), timeoutMs);
           if (fromPds) await hydrateFromAppView(data);
-          const shaped = shapeLensFeed(data, src, {}, posture);
+          const shaped = shapeFeed(data, src);
           const posts = shaped.posts.filter((p) => !p.maskedRemoved && typeMatches(p, type)).map((p) => (fromPds ? { ...p, viaPds: true, countsKnown: !!data.hydrated } : p));
           return { did: ask.did, ok: true, posts, cursor: data.cursor || null, via: fromPds ? 'pds' : 'appview', hydrated: fromPds ? !!data.hydrated : true };
         } catch (e) {
@@ -1693,11 +1718,31 @@ export function createLens({ session = null, transport = fetch, hiddenUris = new
     // landed, so a caller can repaint knowing the posture is the new one — the
     // pill is a control whose effect is a re-render, and painting the old board
     // under the new label is the one thing it must not do.
-    async applyScope(scope, { exemptKinds = [], opensThreads = false } = {}) {
-      const { members } = await this.scopeMembersFor(scope);
-      ringSpec = { members, exemptKinds, opensThreads };
-      posture = withRing(posture, ringSpec);
-      return posture;
+    // The last ring asked for wins: an answer for one the reader has left writes nothing.
+    async applyScope(scope, { opensThreads = false } = {}) {
+      const asked = { ...ringNow, asked: scope, error: null };
+      ringNow = asked;
+      try {
+        const { members } = await this.scopeMembersFor(scope);
+        if (ringNow !== asked) return posture;
+        ringNow = { asked: scope, applied: scope, error: null };
+        ringSpec = { members, opensThreads };
+        posture = withRing(posture, ringSpec);
+        return posture;
+      } catch (e) {
+        if (ringNow === asked) ringNow = { ...asked, applied: asked.applied ?? 'world', error: e.message };
+        throw e;
+      }
+    },
+    ringState: () => ({ ...ringNow }),
+    // Whether a board may show this post, and who in the ring passed it on when that is the
+    // only reason it may.
+    inRing: (p) => inRing(p, posture.ring?.members ?? null, sharersOf(p.id)),
+    ringSharer(p) {
+      const members = posture.ring?.members ?? null;
+      if (members === null || members.has(p.authorId)) return null;
+      const did = sharersOf(p.id).find((d) => members.has(d));
+      return did ? shares.get(p.id).get(did) : null;
     },
     posture: () => posture,
     // 4b "Hide for me": local, immediate, no request. Returns the set so the
@@ -1726,7 +1771,7 @@ export function createLens({ session = null, transport = fetch, hiddenUris = new
     // thread pill "just overrides the thread"). It composes a local posture and
     // never touches the stored one, which is what makes it transient — leaving
     // the thread drops the argument, so there is no state that can fail to be
-    // cleaned up. The reader's moderation and their exemptions ride along
+    // cleaned up. The reader's moderation rides along
     // unchanged: this replaces the ring and nothing else.
     // The best-liked direct replies to a topic on a board, for one request, seen as its
     // thread shows them. `except` are the ones the board already holds.
@@ -1736,7 +1781,7 @@ export function createLens({ session = null, transport = fetch, hiddenUris = new
       const { thread } = await get('app.bsky.feed.getPostThread', { uri, depth: 1, parentHeight: 0 })
         .catch((e) => { throw e.code === 'NotFound' ? gone() : e; });
       if (!thread?.post) throw gone();
-      const rules = underRoot(shapeLensPost(thread.post, src, posture), posture);
+      const rules = underRoot(shapeLensPost(thread.post, src, unringed(posture)), posture); // a topic on a board is in the ring
       return (thread.replies || []).filter((r) => r.post?.record && !withheldBy(r.post, rules) && !except.includes(r.post.uri))
         .map((r) => shapeLensPost(r.post, src, rules)).filter((p) => !p.hidden)
         .sort((a, b) => b.likes - a.likes).slice(0, n);
@@ -1773,12 +1818,12 @@ export function createLens({ session = null, transport = fetch, hiddenUris = new
       const shapePosture = ringOverride
         ? withRing(posture, {
             members: (await this.scopeMembersFor(ringOverride)).members,
-            exemptKinds: [...(posture.ring?.exemptKinds || [])],
             opensThreads: !!posture.ring?.opensThreads,
           })
         : posture;
+      const sharers = [...sharersOf(data.thread?.post?.uri), ...(focus ? sharersOf(focus) : [])];
       const shape = () => {
-        const t = shapeLensThread(data, source, { quotes: entries, posture: shapePosture });
+        const t = shapeLensThread(data, source, { quotes: entries, sharers, posture: shapePosture });
         return quotesRes === null ? { ...t, quotesFailed: true } : t;
       };
 
@@ -1847,6 +1892,13 @@ export function createLens({ session = null, transport = fetch, hiddenUris = new
     // account switch, or an explicit refresh. The graph belongs to an account,
     // not to a device.
     forgetRings() { ringCache.clear(); graphCache.clear(); },
+    // Follows changed here: every ring is worked out again, and the one in force applied.
+    async followsMoved(dids, on) {
+      for (const did of dids) moves.set(did, on);
+      ringCache.clear();
+      // the follow itself is done; a ring that cannot be read again says so on the board
+      if (ringSpec.members !== null) await this.applyScope(ringNow.asked, ringSpec).catch(() => {});
+    },
 
     // The members a scope narrows to, for the display filter. Uncapped, and
     // there is no longer a capped variant to distinguish it from: RING_CAP
@@ -1862,43 +1914,34 @@ export function createLens({ session = null, transport = fetch, hiddenUris = new
       const key = `scope:${scope}`;
       const cached = ringCache.get(key);
       if (cached) return cached;
-      const pending = this.ringGraph(scope === 'hop')
+      const pending = this.ringGraph(scope)
         .then((graph) => scopeMembers(scope, graph))
         .catch((e) => { ringCache.delete(key); throw e; }); // a failure is not an answer
       ringCache.set(key, pending);
       return pending;
     },
 
-    // The walk itself, cached. The second hop is fetched only for the rung that
-    // needs it: every tighter rung is a union over data the first two calls
-    // already returned, so 'me', 'mut' and 'fol' cost exactly two requests
-    // between them. A hop graph is a superset of a base one, so a base caller
-    // arriving after a hop caller reuses it rather than re-walking.
-    ringGraph(needsHop) {
-      const key = needsHop ? 'hop' : 'base';
-      const cached = graphCache.get(key) || (needsHop ? null : graphCache.get('hop'));
-      if (cached) return cached;
-      const pending = (async () => {
-        if (graphSource) {
-          const supplied = await graphSource({ did: session.did, needsHop });
-          if (supplied) return { me: session.did, follows: supplied.follows, followers: supplied.followers, hopFollows: supplied.hopFollows ?? new Map() };
-        }
-        const [follows, followers] = await Promise.all([
-          pagedGraph('getFollows', session.did),
-          pagedGraph('getFollowers', session.did),
-        ]);
-        const hopFollows = new Map();
-        if (needsHop) {
-          for (const m of computeMutuals(follows, followers)) {
-            hopFollows.set(m, await pagedGraph('getFollows', m));
-          }
-        }
-        return { me: session.did, follows, followers, hopFollows };
-      })().catch((e) => { graphCache.delete(key); throw e; });
-      graphCache.set(key, pending);
-      return pending;
+    // The walk itself. Each list is read once and kept, and only the ones the rung needs:
+    // Follows does not wait for every follower. The second hop is one read per mutual.
+    // A wired source (the data servers) answers for the whole graph at once.
+    async ringGraph(scope) {
+      const needs = scopeFor(scope).needs;
+      const needsHop = needs.includes('hopFollows');
+      const me = session.did;
+      if (graphSource && needs.length) {
+        const key = needsHop ? 'hop' : 'base';
+        const supplied = await (graphCache.get(key) ?? graphCache.get('hop') ?? kept(key, () => graphSource({ did: me, needsHop })));
+        if (supplied) return { me, follows: withMoves(supplied.follows), followers: supplied.followers, hopFollows: supplied.hopFollows ?? new Map() };
+      }
+      const [listed, followers] = await Promise.all(['follows', 'followers'].map((name) => (needs.includes(name)
+        ? graphCache.get(name) ?? kept(name, () => pagedGraph(name === 'follows' ? 'getFollows' : 'getFollowers', me)) : [])));
+      const follows = withMoves(listed);
+      const hopFollows = new Map();
+      if (needsHop) {
+        for (const m of computeMutuals(follows, followers)) hopFollows.set(m, await (graphCache.get(m) ?? kept(m, () => pagedGraph('getFollows', m))));
+      }
+      return { me, follows, followers, hopFollows };
     },
-
 
     // ---- Phase 4a: the ⋯ menu's writes (plan 2026-08-29 post-and-thread) ----
     // Save = Bluesky's private, server-side bookmark. No record, no repo write;
@@ -2030,13 +2073,16 @@ export function createLens({ session = null, transport = fetch, hiddenUris = new
         repo: session?.did, collection: FOLLOW_COLLECTION,
         record: { $type: FOLLOW_COLLECTION, subject: did, createdAt: new Date().toISOString() },
       }, 'follow');
+      await this.followsMoved([did], true);
       return { followUri: data.uri };
     },
-    async unfollow(followUri) {
+    async unfollow(followUri, did) {
       const rkey = followUri.split('/').pop();
-      return post('com.atproto.repo.deleteRecord', {
+      const out = await post('com.atproto.repo.deleteRecord', {
         repo: session?.did, collection: FOLLOW_COLLECTION, rkey,
       }, 'unfollow');
+      if (did) await this.followsMoved([did], false);
+      return out;
     },
 
     // Plan 2026-09-14 jumpstart-follow-all: the members of a list, LIVE (the
@@ -2112,13 +2158,16 @@ export function createLens({ session = null, transport = fetch, hiddenUris = new
       } catch (e) {
         e.followed = followed;
         throw e;
+      } finally {
+        if (followed.size) await this.followsMoved([...followed.keys()], true);
       }
       return followed;
     },
+    // `dids` are the same accounts in the same order, for the ring.
     // Unfollow all (D4): deletes of follow records the AppView attributes to
     // me, from the list the reader is looking at — every uri is parsed against
     // MY repo and the follow collection BEFORE any request. Returns the count.
-    async unfollowAll(followUris, { onProgress } = {}) {
+    async unfollowAll(followUris, { dids = [], onProgress } = {}) {
       if (!session) throw new Error('lens: unfollow all needs a session — sign in first');
       const ops = followUris.map((uri) => {
         const m = /^at:\/\/([^/]+)\/([^/]+)\/([^/]+)$/.exec(uri);
@@ -2127,7 +2176,11 @@ export function createLens({ session = null, transport = fetch, hiddenUris = new
         return { $type: 'com.atproto.repo.applyWrites#delete', collection: FOLLOW_COLLECTION, rkey: m[3] };
       });
       let done = 0;
-      await this.followWrites(ops, 'unfollow all', { onProgress, onChunk: (writes) => { done += writes.length; } });
+      try {
+        await this.followWrites(ops, 'unfollow all', { onProgress, onChunk: (writes) => { done += writes.length; } });
+      } finally {
+        if (done && dids.length) await this.followsMoved(dids.slice(0, done), false);
+      }
       return done;
     },
 
@@ -2653,9 +2706,10 @@ export function createLens({ session = null, transport = fetch, hiddenUris = new
       if (!session) throw new Error('lens: search needs a session (403 unauth — probe-verified)');
       const data = await get('app.bsky.feed.searchPosts', { q, limit });
       const src = { feedId: 'lens:search', feedSlug: 'search', feedTitle: `Search: ${q}` };
+      const rules = unringed(posture); // it is read for the tags in use on the network
       return { posts: (data.posts || [])
         .filter((p) => !posture.blockedDids.has(p.author?.did))
-        .map((p) => shapeLensPost(p, src, posture))
+        .map((p) => shapeLensPost(p, src, rules))
         .filter((p) => !p.hidden) };
     },
   };

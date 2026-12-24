@@ -37,6 +37,26 @@ export function topicsOf(posts, { isGone = () => false } = {}) {
   });
 }
 
+// The topics somebody in the ring is part of: they wrote it, passed it on, quoted it or
+// answered it. Asked of topics already made, because which posts group together must not
+// depend on who may be seen. What strangers said is left out, and an answer to one of them
+// hangs under the nearest post above it that is there. The topics handed over are not edited.
+export function ringTopics(topics, isIn) {
+  return topics.flatMap((topic) => {
+    const posts = topic.posts.filter(isIn);
+    if (!posts.length) return [];
+    const at = new Map([[topic.post.id, { id: topic.post.id, depth: -1 }]]);
+    const responses = [];
+    for (const { post, under } of topic.responses) { // a response always comes after what it stands under
+      const above = at.get(under);
+      const here = isIn(post) ? { id: post.id, depth: above.depth + 1 } : above;
+      at.set(post.id, here);
+      if (here !== above) responses.push({ post, depth: here.depth, under: above.id });
+    }
+    return [{ ...topic, responses, posts }];
+  });
+}
+
 // The board's sort, for topics. New asks when something was last said; Hot and Top rank
 // what is being talked about, by its own date: a fresh quote does not make it today's.
 export function orderTopics(topics, sort, timeframe, nowMs) {

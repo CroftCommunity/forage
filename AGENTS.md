@@ -145,9 +145,9 @@ the rule ·
 of your subscriptions, weighted per row (`js/mixes.js`, `js/mix-deal.js`,
 `lens.mix()`; plan 2026-09-08); `/mixes` your mixes and New mix; `/mixes/:slug`
 one mix's rows — a switch and a three-notch weight per subscription, and a field that adds a
-hashtag by name (it JOINS the tag and switches it on: `addHashtag`, `js/mixes-pds.js`). A mix is
-NEVER exempt from the ring (E159): every constituent is re-shaped under the
-mix's own src. Rungs are not addresses (`/r/:rung` retired 2026-09-03) ·
+hashtag by name (it JOINS the tag and switches it on: `addHashtag`, `js/mixes-pds.js`). The RING reaches every
+board (owner, 2026-12-23): a page keeps what it hides and `renderBoard` asks `lens.inRing` as it draws, so
+a change of ring asks the network nothing; threads are still shaped under it. Rungs are not addresses (`/r/:rung` retired 2026-09-03) ·
 `/f/@creator/:rkey` feed board (the SHAREABLE form) ·
 `/f/:slug` the same board in-session · `/h/:tag` hashtag board · `/hashtags`
 browse hashtags · `/p?uri=` thread · `/u/:handle` profile · `/me` your session,
@@ -187,8 +187,8 @@ not the ring's gradient pill (D7, owner 2026-09-21) — the reel
 and the sort, so a frame is a row by another layout and never a row the forum would not
 show; each frame carries the post's own compact row, laid over it, so the writes table below is
 untouched. The code says `view` because `js/mode.js` already means the population (D8). At a people
-stop on a board the ring scopes, Gram on Photo or Video is the scope's PEOPLE (on All and Text it
-is the board's own posts, as rows are): `lens.reel(type, scope)` fans out over
+stop on Following or a mix, Gram on Photo or Video is the scope's PEOPLE (on All and Text, and always on
+a feed or a hashtag, it is the board's own posts through the ring): `lens.reel(type, scope)` fans out over
 the members with `getAuthorFeed?filter=posts_with_video|posts_with_media` (a READ — no new
 write), eight a wave, the next wave only when the reader reaches the end (`js/reel-plan.js`;
 someone whose page held none is asked once more; the device remembers who answered, by type,
@@ -198,8 +198,8 @@ view only, never a labeled frame, never before the session has settled (`js/clip
 **In Forum a TOPIC is what posts are about** (`js/topics.js`, pure): a quote stands under the post it
 quotes and a reply under its parent when that is loaded, else under the top of its thread. The original
 is the copy that came attached (`post.original`, `originalOf` in `js/substrates/lens.js`), judged by the
-reader's blocks, mutes, labels, hides and ring: one they hide is no topic, and its quote card says it is
-hidden. A quoted copy does not say what the reader did to it, so a signed-in page asks once
+reader's blocks, mutes, labels and hides: one they hide is no topic, and its quote card says it is
+hidden. A topic is in the ring when any post of it is (`ringTopics`), and only the ring's responses are drawn. A quoted copy does not say what the reader did to it, so a signed-in page asks once
 (`getPosts`, `withReaderState`; at most 1.5 s), and where that did not answer (`stateKnown: false`) the first
 write reads the post before it writes. Replies wait for a tap (`lens.topReplies`, one request) and stay
 open until the page goes or the rules change. The type filter and More judge a post by its original.

@@ -7,7 +7,7 @@
 // CLICKING — does one press do exactly one thing — rather than about markup.
 //
 // Three properties, none of which axe or a unit test can reach:
-//   1. signed out, the ring section is ABSENT (not greyed) and says why once
+//   1. the nav is places to go: the ring is not in it, signed in or out
 //   2. one press on a rung switches the board AND moves the current marker
 //   3. at 390px the nav is a DRAWER: absent until asked for, and dismissable
 //      by scrim and by Escape — behaviour we own, because the drawer is ours
@@ -50,8 +50,8 @@ const RESPONSES = {
   getFeedGenerators: { feeds: [] },
 };
 
-// The network has a feed called "Mutuals", and the drawer has a ring stop called Mutuals
-// just above it (owner, 2026-12-22). Only a feed that shares a stop's word says whose it is.
+// The network has a feed called "Mutuals", and the ring has a stop called Mutuals
+// (owner, 2026-12-22). Only a feed that shares a stop's word says whose it is.
 async function namedLikeAStop() {
   const uri = (key) => `at://did:plc:maker/app.bsky.feed.generator/${key}`;
   const s = await scenario('first-visit', { mode: 'bluesky', initScripts: [FAKE_SIGNED_IN], responses: { ...RESPONSES,
@@ -77,21 +77,10 @@ export async function run() {
     await guest.page.goto(`${guest.origin}/`);
     await guest.page.waitForSelector('[data-nav="1"]');
     const secs = await guest.page.$$eval('.navsec', (n) => n.map((e) => e.textContent.trim().toLowerCase()));
-    // A guest DOES get the ring section now, and it is one control rather than
-    // five rows. The old reasoning still stands and is why: hiding three of
-    // four rungs left a list of one, which reads as broken. A pill with two
-    // quiet segments reads as a pill. (owner, 2026-09-03)
-    assert.ok(secs.includes('your ring'),
-      'a guest gets the ring section, holding the locked pill');
+    assert.ok(!secs.includes('your ring'), 'the ring is on the board it changes (owner, 2026-12-23)');
     assert.equal(await guest.page.locator('[data-nav-item="mut"]').count(), 0,
       'and no rung rows at all, greyed or otherwise');
-    // The pill is the one thing a guest DOES get, locked to World — the
-    // exception the owner asked for on 2026-09-03, checked here so it cannot
-    // quietly become five greyed rows again by another route.
-    assert.equal(await guest.page.locator('.nav [data-ring-pill]').count(), 1,
-      'the ring pill IS drawn for a guest, unlike the rung rows it replaced');
-    assert.equal(await guest.page.locator('.nav [data-ring-pill] [data-scope]:not(:disabled)').count(), 1,
-      'with exactly one stop selectable');
+    assert.equal(await guest.page.locator('.nav [data-ring-pill]').count(), 0, 'no ring in the nav');
     // replaceChildren(null) appends the TEXT "null" rather than skipping the
     // argument, so a chrome slot that renders conditionally can print the word
     // to the page. That shipped for the length of one commit in 2026-09-03 and
@@ -102,8 +91,6 @@ export async function run() {
       .map((n) => n.textContent.trim()));
     assert.deepEqual(strayChrome, [], 'the masthead host carries no stray text nodes');
 
-    const note = await guest.page.locator('.navnote').innerText();
-    assert.match(note, /follow graph/i, 'the absence is explained once, in words');
     // Feeds ARE readable signed out, so they stay.
     assert.ok(await guest.page.locator('[data-nav-item="whats-hot"]').count() > 0,
       'what a guest CAN read is kept');
@@ -123,14 +110,10 @@ export async function run() {
       return out;
     });
     assert.deepEqual(groups.map((g) => [g.section, g.items]),
-      // "Your ring" carries no nav ITEMS — it holds the pill, which is a
-      // control rather than a list of destinations. That empty items array is
-      // the shape of the whole change: the section kept its place at the top
-      // and stopped being five places to go.
       // 2026-09-25 (option 1): a guest's Preferences is a row under the rule, because the
       // bar's one account control is the sign-in door
-      [['Your ring', []], ['Feeds', ['whats-hot', 'directory']], ['—', ['feeds', 'starter-packs', 'hashtags', 'preferences', 'usage']]],
-      `a guest's nav: the ring pill, then Discover and Trending under Feeds, then the browse surfaces (${JSON.stringify(groups)})`);
+      [['Feeds', ['whats-hot', 'directory']], ['—', ['feeds', 'starter-packs', 'hashtags', 'preferences', 'usage']]],
+      `a guest's nav: Discover and Trending under Feeds, then the browse surfaces (${JSON.stringify(groups)})`);
     assert.equal(await guest.page.locator('[data-nav-item="directory"]').count(), 1,
       'Trending appears ONCE — it moved up, it was not copied');
     assert.equal(await guest.page.locator('[data-nav-item="bsky.app"]').count(), 0,

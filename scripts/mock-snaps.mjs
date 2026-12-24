@@ -62,6 +62,9 @@
 //                    alt text and the longest words on the board), so Gram
 //                    frames three aspect ratios on Video, and on Photo a single
 //                    picture and the four-picture carousel.
+//   lens:mock-ring   e2e/harness/mock-ring.mjs — the topics board read by somebody who
+//                    follows three of the people on it: Discover, Following with a
+//                    shared post, a mix, a hashtag and a stranger's profile.
 //   lens:mock-newspost e2e/harness/mock-newspost.mjs — the post-text load: a
 //                    verbatim news record (three blocks split by \n\n, a #link
 //                    facet over a truncated display URL, a link card), a
@@ -82,6 +85,7 @@ import { LIVE_FOLLOWS as FOLLOW_REPO, MEMBERS as FOLLOW_MEMBERS, R as FOLLOW_R, 
 import { RESPONSES as REEL, PEOPLE_RESPONSES as REEL_PEOPLE, PDS_RESPONSES as REEL_PDS, BETA_ON as REEL_BETA, BOARD_PATH as REEL_BOARD, LABELED as REEL_LABELED, FOL_WAVE_ONE, inMode as reelMode, inScope as reelScope, HLS_DOUBLE as REEL_HLS } from '../e2e/harness/mock-reel.mjs';
 import { LIVE_INDEX as OWN_INDEX_REPO, MINE as OWN_INDEX, OWN_R } from '../e2e/own-index-pds.workflow.mjs';
 import * as FMT from '../e2e/harness/mock-topics.mjs';
+import * as RING from '../e2e/harness/mock-ring.mjs';
 import { mergeManifest } from './lib/snaps-manifest.mjs';
 import { SKINS } from '../js/skins.js';
 import { execFileSync } from 'node:child_process';
@@ -602,8 +606,7 @@ for (const [name, vp] of Object.entries(VIEWPORTS)) {
     await shoot(pf.page, 'deep-lens-prefs', 'lens:mock-deepthread', name, vp);
     await pf.close();
   }
-  // The same page scrolled to the ring's own settings — the exemption and, on
-  // the branch, the punch-hole under it. The plain prefs frame ends above both
+  // The same page scrolled to the ring's own settings. The plain prefs frame ends above both
   // at 900px, so a capture of it is byte-identical on either tree and cannot be
   // evidence of a change there (ring-universe, 2026-09-04: measured, 143318 B twice).
   if (wanted('deep-lens-prefs-ring')) {
@@ -613,7 +616,7 @@ for (const [name, vp] of Object.entries(VIEWPORTS)) {
     await pr.page.waitForSelector('[data-advanced]', { timeout: 15000 });
     await pr.page.locator('[data-advanced] summary').click();
     await pr.page.evaluate(() => document.fonts?.ready);
-    await pr.page.evaluate(() => { document.querySelector('#pref-ringexempt')?.closest('label')?.scrollIntoView({ block: 'center' }); });
+    await pr.page.evaluate(() => { document.querySelector('#pref-ringopen')?.closest('label')?.scrollIntoView({ block: 'center' }); });
     await pr.page.evaluate(() => document.activeElement?.blur());
     await pr.page.waitForTimeout(200);
     await shoot(pr.page, 'deep-lens-prefs-ring', 'lens:mock-deepthread', name, vp);
@@ -777,12 +780,10 @@ for (const [name, vp] of Object.entries(VIEWPORTS)) {
 // the source, the active frame's muted player mounted — the player is W30's
 // double, so the poster is what the capture shows) and the veiled frame
 // (view-clip-veil: the labeled clip scrolled to, closed, never playing). Both
-// need the ring's exemption OFF for a /f/ board (the fixture board is a feed),
-// which is what a reader who wants a feed scoped sets; a mix needs nothing.
+// open Following, whose reel is its people's; a feed's is the feed's own (2026-12-24).
 // view-clip-pds (Phase 6): the Follows reel read from the members' DATA SERVERS with the
 // Beta switch on — the count line says so; counts hydrated from the AppView.
 const VIEW_ROUTES = ['view-clip', 'view-gram', 'view-nav', 'view-clip-fol', 'view-clip-veil', 'view-clip-pds'];
-const RING_UNEXEMPT = `try { localStorage.setItem('forage.ringexempt', '0'); } catch {}`;
 for (const [name, vp] of Object.entries(VIEWPORTS)) {
   for (const route of VIEW_ROUTES) {
     if (!wanted(route)) continue;
@@ -791,10 +792,10 @@ for (const [name, vp] of Object.entries(VIEWPORTS)) {
     const mode = route === 'view-gram' ? 'gram' : route === 'view-nav' ? 'forum' : 'gram';
     const type = route === 'view-gram' ? 'photo' : 'video';
     const vx = await scenario('first-visit', { root: SERVE, mode: 'bluesky',
-      initScripts: [...SKIN_INIT, FAKE_SIGNED_IN, reelMode(mode), ...(mode === 'gram' ? [FMT.ofType(type)] : []), REEL_HLS, ...(people ? [reelScope('fol'), RING_UNEXEMPT] : []), ...(pds ? [REEL_BETA] : [])],
-      responses: pds ? REEL_PDS : people ? REEL_PEOPLE : REEL });
+      initScripts: [...SKIN_INIT, FAKE_SIGNED_IN, reelMode(mode), ...(mode === 'gram' ? [FMT.ofType(type)] : []), REEL_HLS, ...(people ? [reelScope('fol')] : []), ...(pds ? [REEL_BETA] : [])],
+      responses: { ...(pds ? REEL_PDS : people ? REEL_PEOPLE : REEL), ...(people ? { 'getTimeline': { feed: [] } } : {}) } });
     await vx.page.setViewportSize({ width: vp.width, height: vp.height });
-    await vx.page.goto(`${vx.origin}${REEL_BOARD}`);
+    await vx.page.goto(`${vx.origin}${people ? '/f/following' : REEL_BOARD}`);
     await vx.page.waitForSelector((AS === 'current' && !people) || mode === 'forum' ? '.postrow' : `.reel[data-reel="${mode}"]`, { timeout: 15000 });
     await vx.page.evaluate(() => document.fonts?.ready);
     // view-nav: the control in the top bar (D7 v5) — the board's head, no drawer
@@ -844,6 +845,53 @@ await Promise.all(Object.entries(VIEWPORTS).map(async ([name, vp]) => {
     await shoot(f.page, route, 'lens:mock-topics', name, vp);
     await f.close();
   }
+}));
+
+// ---- lens:mock-ring — the ring on a board (plan 2026-12-24-plan-ring-on-the-board) ----
+// route → [address, ring, { mode, type, guest, follows, find, drawer, tap }]. On main the same
+// reader and the same stored ring, so a Current frame is what that reader has today.
+const RING_ROUTES = {
+  'ring-world': [RING.BOARD_PATH, 'world'],
+  'ring-fol': [RING.BOARD_PATH, 'fol'],
+  'ring-none': [RING.BOARD_PATH, 'mut'],
+  'ring-stops': [RING.BOARD_PATH, 'hop', { stops: true }],
+  'ring-shared': ['/f/following', 'fol', { find: RING.SHARED }],
+  'ring-opened': ['/f/following', 'fol', { find: RING.SHARED, tap: true }],
+  'ring-mix': ['/m/home', 'fol'],
+  'ring-tag': ['/h/bogs', 'fol'],
+  'ring-profile': [RING.PROFILE_PATH, 'fol'],
+  'ring-guest': [RING.BOARD_PATH, 'fol', { guest: true }],
+  'ring-reading': [RING.BOARD_PATH, 'fol', { follows: 'slow' }],
+  'ring-failed': [RING.BOARD_PATH, 'fol', { follows: 'down' }],
+  'ring-gram': [RING.BOARD_PATH, 'fol', { mode: 'gram', type: 'video' }],
+  'ring-drawer': [RING.BOARD_PATH, 'fol', { drawer: true }],
+};
+const RING_FOLLOWS = {
+  slow: `{ const f = window.fetch.bind(window); window.fetch = async (u, i) => { if (String(u.url || u).includes('getFollows')) await new Promise((r) => setTimeout(r, 60000)); return f(u, i); }; }`,
+};
+await Promise.all(Object.entries(VIEWPORTS).map(async ([name, vp]) => {
+  await Promise.all(Object.entries(RING_ROUTES).map(async ([route, [path, scope, o = {}]]) => {
+    if (!wanted(route)) return;
+    const r = await scenario('first-visit', { root: SERVE, mode: 'bluesky',
+      initScripts: [...SKIN_INIT, ...(o.guest ? [] : [FAKE_SIGNED_IN]), reelScope(scope), reelMode(o.mode ?? 'forum'), REEL_HLS, `localStorage.setItem('forage.note.topics', '1');`,
+        ...(o.stops ? [`localStorage.setItem('forage.ringstops', '["mut","fol","hop","world"]');`] : []),
+        ...(o.type ? [FMT.ofType(o.type)] : []), ...(RING_FOLLOWS[o.follows] ? [RING_FOLLOWS[o.follows]] : [])],
+      responses: { ...RING.RESPONSES, ...(o.follows === 'down' ? { 'getFollows': { __status: 502, body: { error: 'UpstreamFailure' } } } : {}) } });
+    try {
+      await r.page.setViewportSize({ width: vp.width, height: vp.height });
+      await r.page.goto(`${r.origin}${path}`);
+      await r.page.waitForSelector('.sortbar, .reel', { timeout: 15000 });
+      await r.page.waitForTimeout(900);
+      if (o.tap) {
+        await r.page.locator(`[data-uri="${o.find}"] a.replies`).first().click();
+        await r.page.waitForTimeout(700);
+      } else if (o.find) await r.page.evaluate((id) => { document.querySelector(`[data-uri="${id}"]`)?.scrollIntoView({ block: 'center' }); }, o.find);
+      if (o.drawer && name === 'phone') await r.page.locator('.navburger').click();
+      await r.page.evaluate(() => { document.activeElement?.blur(); return document.fonts?.ready; });
+      await r.page.waitForTimeout(400);
+      await shoot(r.page, route, 'lens:mock-ring', name, vp);
+    } finally { await r.close().catch((e) => console.error(`  (${route} ${name}: ${String(e.message).split('\n')[0]})`)); }
+  }));
 }));
 
 // ---- lens:own-index — your discovery index on the atmo provider account ----

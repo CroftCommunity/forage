@@ -336,10 +336,11 @@ active):
 
 - **Bluesky view** (the domain default): live network content, topic-first,
   readable with no account at all. Signed in (OAuth — you authorize on your own
-  server and no credentials touch Forage), the **ring pill** in the left nav
-  chooses how close a post has to come from — Mutuals / Follows / World, with
-  *+1* (your follows one hop out) addable — as a scope over every board, never a
-  destination; the **View dropdown** in the top bar chooses how a board is shown
+  server and no credentials touch Forage), the **ring** above a board's
+  name chooses whose posts you see — Mutuals / Follows / World, with *+1* (your
+  follows one hop out) addable — on every board, feeds and hashtags included,
+  counting what those people reposted, quoted and answered; a line says how many
+  that left, with the way back to everyone; the **View dropdown** in the top bar chooses how a board is shown
   — **Forum** (topics: a post, with the quotes of it and replies to it underneath,
   and its best-liked replies on a tap), **Chirp** (a row for every post) or **Gram**
   (one post per screen, videos playing muted and looping) — with a *Default view* on your account page and the dropdown's choice

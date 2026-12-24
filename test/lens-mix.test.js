@@ -99,16 +99,17 @@ test('every dealt post is a MIX post: feedKind mix, the slug, its row weight and
   assert.equal(r.feedTitle, 'Home');
 });
 
-test('the ring applies to a mix even with the feed/hashtag exemption ON — E159', async () => {
+test('a mix and a feed keep every post, and answer the ring the same way', async () => {
   const { session } = mixSession(routesFor(), { follows: [IN], followers: [] });
   const lens = createLens({ session });
   await lens.loadPosture();
-  await lens.applyScope('fol', { exemptKinds: ['feed', 'hashtag'] });
+  await lens.applyScope('fol');
   const r = await lens.mix(ROWS, { slug: 'home', name: 'Home' });
-  assert.deepEqual(r.posts.map((p) => p.body), ['tl1', 'tl2', 'tl3'], 'the strangers from the feed and the hashtag are gone');
-  // and the same feed opened BY NAME is whole: the exemption still means what it meant
+  assert.ok(r.posts.length > 3, 'the strangers are on the page');
+  assert.deepEqual(r.posts.filter((p) => lens.inRing(p)).map((p) => p.body), ['tl1', 'tl2', 'tl3']);
   const byName = await lens.feed({ kind: 'feed', uri: 'at://f/funny' });
   assert.equal(byName.posts.length, 5);
+  assert.equal(byName.posts.filter((p) => lens.inRing(p)).length, 0, 'a feed opened by name is under the ring too');
 });
 
 test('a failed source is named, not fatal; a hung one times out; the rest paint', async () => {

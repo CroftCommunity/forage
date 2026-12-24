@@ -60,18 +60,14 @@ const seen = (page) => page.evaluate(() => ({
   ringButtons: [...document.querySelectorAll('.nav [data-nav-item]')]
     .map((b) => b.getAttribute('data-nav-item'))
     .filter((id) => ['me', 'mut', 'fol', 'hop', 'world'].includes(id)),
-  // plan 2026-09-03: the ring left the nav and became a scope pill. The
-  // guest-surface rule is unchanged and so is this test's question — is the
-  // control ABSENT for a guest, rather than present and greyed — but the thing
-  // to count moved, so both are counted rather than one replacing the other.
-  ringPillStops: [...document.querySelectorAll('.nav [data-ring-pill] [data-scope]')]
+  // the ring stands on a board (plan 2026-12-24)
+  ringPillStops: [...document.querySelectorAll('[data-board-ring] [data-scope]')]
     .map((i) => i.getAttribute('data-scope')),
-  ringPillLive: [...document.querySelectorAll('.nav [data-ring-pill] [data-scope]')]
+  ringPillLive: [...document.querySelectorAll('[data-board-ring] [data-scope]')]
     .filter((i) => !i.disabled).map((i) => i.getAttribute('data-scope')),
-  ringPillChecked: [...document.querySelectorAll('.nav [data-ring-pill] [data-scope]')]
+  ringPillChecked: [...document.querySelectorAll('[data-board-ring] [data-scope]')]
     .filter((i) => i.checked).map((i) => i.getAttribute('data-scope')),
-  ringCardAnywhere: document.querySelector('.navnote')?.innerText?.replace(/\n+/g, ' ')
-    ?? [...document.querySelectorAll('.card')].map((c) => c.innerText.replace(/\n+/g, ' ')).find((t) => /ring/i.test(t)) ?? null,
+  ringLine: document.querySelector('[data-ring-line]')?.textContent ?? null,
   favorite: document.querySelectorAll('[data-feed-favorite]').length,
   joinLeave: [...document.querySelectorAll('button')].filter((b) => /^(Join|Leave)$/.test(b.textContent.trim())).length,
   // board-cards Phase 3 (decision 1): one vote control — a LIVE button when you
@@ -118,6 +114,10 @@ export async function run() {
 
     assert.deepEqual(home.ringButtons, [],
       `a guest is shown no ring buttons at all — a one-option dial is not "clean", it is broken. Saw: ${JSON.stringify(home.ringButtons)}`);
+    await out.page.goto(`${out.origin}/f/whats-hot`);
+    await out.page.waitForSelector('.postrow');
+    await out.page.waitForTimeout(300);
+    const guestBoard = await seen(out.page);
     // The pill is the ONE guest-surface exception (owner, 2026-09-03: "on
     // logged out I still want the pill but only world is selectable and
     // selected"). It is drawn, so a signed-out reader can see that scoping
@@ -126,18 +126,13 @@ export async function run() {
     // because "greyed" is precisely what this rule forbids everywhere else, and
     // a half-applied exception is how it rots back into the thing the rule was
     // written against.
-    assert.deepEqual(home.ringPillStops, ['mut', 'fol', 'world'],
-      `the pill IS drawn for a guest: ${JSON.stringify(home.ringPillStops)}`);
-    assert.deepEqual(home.ringPillLive, ['world'],
-      `and only World is selectable: ${JSON.stringify(home.ringPillLive)}`);
-    assert.deepEqual(home.ringPillChecked, ['world'],
-      `and World is what is selected: ${JSON.stringify(home.ringPillChecked)}`);
-    assert.ok(home.ringCardAnywhere && /account|sign in|follow graph/i.test(home.ringCardAnywhere),
-      `the absence must still be EXPLAINED once, in words: ${JSON.stringify(home.ringCardAnywhere)}`);
-
-    await out.page.goto(`${out.origin}/f/whats-hot`);
-    await out.page.waitForSelector('.postrow');
-    await out.page.waitForTimeout(300);
+    assert.deepEqual(guestBoard.ringPillStops, ['mut', 'fol', 'world'],
+      `the pill IS drawn for a guest: ${JSON.stringify(guestBoard.ringPillStops)}`);
+    assert.deepEqual(guestBoard.ringPillLive, ['world'],
+      `and only World is selectable: ${JSON.stringify(guestBoard.ringPillLive)}`);
+    assert.deepEqual(guestBoard.ringPillChecked, ['world'],
+      `and World is what is selected: ${JSON.stringify(guestBoard.ringPillChecked)}`);
+    assert.match(guestBoard.ringLine, /sign in/i, 'and the board says, once and in words, why the rest is off');
     const board = await seen(out.page);
 
     assert.equal(board.favorite, 0, 'no favorite star for a guest');
@@ -240,8 +235,8 @@ export async function run() {
   const inn = await scenario('first-visit', {
     mode: 'bluesky', initScripts: [FAKE_SIGNED_IN], responses: RESPONSES });
   try {
-    await inn.page.goto(`${inn.origin}/`);
-    await inn.page.waitForSelector('.nav [data-ring-pill]');
+    await inn.page.goto(`${inn.origin}/f/whats-hot`);
+    await inn.page.waitForSelector('[data-board-ring] [data-scope="fol"]:not(:disabled)');
     const home = await seen(inn.page);
     assert.deepEqual(home.ringPillStops, ['mut', 'fol', 'world'],
       `signed in the pill is offered, tightest-first: ${JSON.stringify(home.ringPillStops)}`);

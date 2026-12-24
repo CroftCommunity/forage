@@ -60,7 +60,7 @@ export const SCOPES = Object.freeze([
   { id: 'mut',   rank: 1, pill: 'Mutuals', label: 'My mutuals',
     blurb: 'people who follow me back',         needs: Object.freeze(['follows', 'followers']) },
   { id: 'fol',   rank: 2, pill: 'Follows', label: 'My follows',
-    blurb: 'everyone I follow',                 needs: Object.freeze(['follows', 'followers']) },
+    blurb: 'everyone I follow',                 needs: Object.freeze(['follows']) },
   { id: 'hop',   rank: 3, pill: '+1',      label: 'My follows, one hop out',
     blurb: 'and everyone my mutuals follow',    needs: Object.freeze(['follows', 'followers', 'hopFollows']) },
   { id: 'world', rank: 4, pill: 'World',   label: 'World',
@@ -134,4 +134,10 @@ export function scopeMembers(rung, graph) {
     throw new Error(`lens: unknown rung: ${rung} (known: ${RUNG_IDS.join(', ')})`);
   }
   return { members: chain(graph).get(rung) };
+}
+
+// Is a post in the ring? Its author is, or somebody who reposted it is (owner, 2026-12-23).
+// `members` null is World; `sharers` are the accounts that passed this post on.
+export function inRing(post, members, sharers = []) {
+  return members === null || members.has(post.authorId) || sharers.some((did) => members.has(did));
 }

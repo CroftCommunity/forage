@@ -1,9 +1,9 @@
-// The reader's ring — which stops the pill offers, which one is selected, and
-// whether feeds and hashtags are exempt from it.
+// The reader's ring — which stops the pill offers and which one is selected. It reaches
+// every board, feeds and hashtags included (owner, 2026-12-23).
 //
 // One module, read by everything, on the same tenet as js/board-density.js: a
 // second file reaching for the raw key is how two surfaces start disagreeing
-// about one preference. The pill in the masthead, the pill at the top of a
+// about one preference. The bar on a board, the pill at the top of a
 // thread and the Advanced settings on /me are three views of what is here.
 //
 // Device-local, like skin and density — never forage.state. Your ring is a
@@ -26,7 +26,6 @@ import { byRank, RUNG_IDS, scopeFor } from './rings.js';
 
 export const STOPS_KEY = 'forage.ringstops';
 export const SCOPE_KEY = 'forage.ringscope';
-export const EXEMPT_KEY = 'forage.ringexempt';
 export const OPEN_KEY = 'forage.ringopenthreads';
 
 // Decision 1 (owner, 2026-09-03): Mutuals | Follows | World. Mutuals are a
@@ -41,11 +40,6 @@ export const DEFAULT_STOPS = Object.freeze(['mut', 'fol', 'world']);
 // and it is the only scope that costs no graph reads, so the walk is paid by
 // the readers who asked for it.
 export const DEFAULT_SCOPE = 'world';
-
-// The board kinds the exemption covers. `feedKind` rides the source through
-// shapeLensPost (js/substrates/lens.js), which is what makes this one set
-// lookup rather than a special case per surface.
-export const EXEMPT_KINDS = Object.freeze(['feed', 'hashtag']);
 
 const read = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 const write = (k, v) => { try { localStorage.setItem(k, String(v)); } catch { /* private mode */ } };
@@ -118,15 +112,6 @@ export function effectiveScope(override) {
   return scope();
 }
 
-// Checked = exempt = unfiltered, which is the default. A feed or a hashtag is
-// something the reader went and asked for by name; scoping it silently would
-// make a deliberate request quietly return less than the rest of the app.
-// Wanting the opposite is legitimate — an empty feed is then the setting
-// working — but it is a choice you make, not one you inherit.
-export function exemptsFeeds() { return read(EXEMPT_KEY) !== '0'; }
-
-export function setExemptsFeeds(on) { write(EXEMPT_KEY, on ? '1' : '0'); notify(); }
-
 // The punch-hole (owner, 2026-09-04). At Mutuals "this is the whole universe
 // — there are only mutuals and mutuals' activities", and nothing outside it is
 // so much as hinted at. The ONE exception, "just for practicality": on a post
@@ -144,8 +129,26 @@ export function onChange(fn) { listeners.add(fn); return () => listeners.delete(
 // One payload for all three settings: a listener that repaints on a scope change
 // repaints on a stop change too, and the pill needs both anyway.
 function notify() {
-  const state = { scope: scope(), stops: stops(), exemptsFeeds: exemptsFeeds(), opensThreads: opensThreads() };
+  const state = { scope: scope(), stops: stops(), opensThreads: opensThreads() };
   for (const fn of listeners) fn(state);
+}
+
+// ---- what a board says about its ring ----
+//
+// `state` is ready, waiting (no ring in force yet), reading (another one still is) or
+// failed. `shown` of `of` are the board's topics or posts, counted after its type, language
+// and time window. → { text, offer }, or null when there is nothing to say.
+// `locked` is a guest, whose bar has World alone: why the rest is off is said here, because
+// a phone has no hover.
+export function ringWords({ scope: at, state, shown = 0, of = 0, noun = 'post', locked = false }) {
+  if (locked) return { text: 'Sign in to see only the people you follow.', offer: null };
+  if (at === 'world') return null;
+  if (state === 'waiting' || state === 'reading') return { text: 'Finding the people you follow\u2026', offer: null };
+  if (state === 'failed') return { text: 'Could not read who you follow, so this shows everyone.', offer: 'retry' };
+  if (!of) return null;
+  const count = of === 1 ? `the one ${noun} here${shown ? '' : ' is hidden'}`
+    : shown === of ? `all ${of} ${noun}s here` : `${shown || 'none'} of the ${of} ${noun}s here`;
+  return { text: `${scopeFor(at).pill} \u00b7 ${count}`, offer: shown === of ? null : 'world' };
 }
 
 // ---- the control ----

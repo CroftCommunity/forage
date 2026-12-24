@@ -238,6 +238,25 @@ Walked one per message 2026-12-22; the answers are in § Decisions made.
     Plan 3 — the ring's redesign (F18); opens with drawn alternatives. Each cites this
     file rather than repeating it.
 
+### The ring (Plan 3), walked from 2026-12-23
+
+Drawn directions: `plans/mocks/ring-directions.html`.
+
+- **3a. What it filters — every board, feeds and hashtags included.** (Owner: "Agree on ring
+  filter outcomes", to the recommended yes.) This reverses the 2026-09-03 default, under
+  which feeds and hashtags are exempt (`exemptsFeeds()` in `js/ring-scope.js`), so that
+  Mutuals on Discover changes nothing. World stays the default ring, so a reader who has
+  never moved it sees no change.
+- **3b. A stranger's post counts when someone in the ring shares it.** (Owner: "And A".) A
+  repost shows the post, marked "reposted by" that person; a quote makes the stranger's post
+  the topic in Forum, with the quote under it. The sharer has to be in the ring that is on: at
+  Mutuals, a mutual. Blocks, mutes, muted words and labels still apply. Until now
+  `outsideRing` (`js/substrates/lens.js`) asked only who wrote the post, so a repost was
+  hidden and a quote was listed as the quoter's own topic.
+- **3c. How it looks: drawing A, the bar on the board.** (Owner: "A".) Mutuals / Follows /
+  World sits above the board's name; a line above the posts says what the ring did ("Follows ·
+  3 of the 9 topics here") with **Show World** beside it.
+
 ### Decided by the session, for the owner to override
 
 - A quote whose original is not in the feed shows the topic from the embedded copy;
