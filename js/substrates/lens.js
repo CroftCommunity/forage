@@ -511,6 +511,15 @@ export const QUOTE_CASCADE_DEPTH = 3;
 // first handful carry the conversation, the rest are drive-by reposts.
 const CASCADE_BREADTH = 10;
 
+// A board shows a stranger's post when somebody in the ring reposted, quoted or answered it,
+// and then its thread opens too. `sharers` reposted it, as far as this lens has seen.
+function opensFor(root, quotes, sharers, posture) {
+  const members = posture.ring?.members ?? null;
+  const counts = (did) => members.has(did) && !posture.mutedDids.has(did) && !posture.blockedDids.has(did);
+  const answered = (nodes) => (nodes || []).some((n) => counts(n.post?.author?.did) || answered(n.replies));
+  return members !== null && (sharers.some(counts) || (quotes || []).some((q) => counts(q.post?.author?.did)) || answered(root.replies));
+}
+
 // The posture for what stands under a thread's head: see shapeLensThread.
 const underRoot = (head, posture) => (posture.ring?.opensThreads && !head.hidden ? unringed(posture) : posture);
 
@@ -521,12 +530,11 @@ const underRoot = (head, posture) => (posture.ring?.opensThreads && !head.hidden
 // deterministic tie order (createdTs, authorId, id). A quote node carries
 // quoteUri so it opens as its own thread. Detached quotes never appear: we
 // render exactly what the appview returned, never re-derive.
-export function shapeLensThread(threadResponse, src, { quotes, posture = EMPTY_POSTURE } = {}) {
+export function shapeLensThread(threadResponse, src, { quotes, sharers = [], posture = EMPTY_POSTURE } = {}) {
   const root = threadResponse.thread;
-  const post = shapeLensPost(root.post, src, posture);
-  // The punch-hole. The head was shaped through the full posture above, so a
-  // root outside the ring is hidden and stays hidden — this opens THREADS, not
-  // posts. When the root is in, the ring stands down for everything under it:
+  const post = shapeLensPost(root.post, src, opensFor(root, quotes, sharers, posture) ? unringed(posture) : posture);
+  // The punch-hole. A root nobody in the ring has touched is hidden above and stays
+  // hidden — this opens THREADS, not posts. When the root is in, the ring stands down for everything under it:
   // the same posture with `members: null`, which is World for the ring only.
   // Blocks, mutes, muted words and label floors are untouched, so a muted
   // stranger under a friend is still absent. Nothing to open at World, where
@@ -1773,7 +1781,7 @@ export function createLens({ session = null, transport = fetch, hiddenUris = new
       const { thread } = await get('app.bsky.feed.getPostThread', { uri, depth: 1, parentHeight: 0 })
         .catch((e) => { throw e.code === 'NotFound' ? gone() : e; });
       if (!thread?.post) throw gone();
-      const rules = underRoot(shapeLensPost(thread.post, src, posture), posture);
+      const rules = underRoot(shapeLensPost(thread.post, src, unringed(posture)), posture); // a topic on a board is in the ring
       return (thread.replies || []).filter((r) => r.post?.record && !withheldBy(r.post, rules) && !except.includes(r.post.uri))
         .map((r) => shapeLensPost(r.post, src, rules)).filter((p) => !p.hidden)
         .sort((a, b) => b.likes - a.likes).slice(0, n);
@@ -1813,8 +1821,9 @@ export function createLens({ session = null, transport = fetch, hiddenUris = new
             opensThreads: !!posture.ring?.opensThreads,
           })
         : posture;
+      const sharers = [...sharersOf(data.thread?.post?.uri), ...(focus ? sharersOf(focus) : [])];
       const shape = () => {
-        const t = shapeLensThread(data, source, { quotes: entries, posture: shapePosture });
+        const t = shapeLensThread(data, source, { quotes: entries, sharers, posture: shapePosture });
         return quotesRes === null ? { ...t, quotesFailed: true } : t;
       };
 

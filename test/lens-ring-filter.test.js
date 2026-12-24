@@ -296,10 +296,36 @@ test('a post from INSIDE the ring shows every reply and quote, whoever wrote the
   assert.ok(JSON.stringify(shaped).includes('another stranger, deeper'), 'the whole thread, not just direct replies');
 });
 
-test('a post from OUTSIDE the ring stays hidden — the punch-hole opens threads, it does not admit posts', () => {
-  const shaped = shapeLensThread(mixedThread(OUT), SRC, { quotes: mixedQuotes(), posture: openRing([IN, IN2]) });
+test('a stranger\'s post nobody in the ring has touched stays hidden — the punch-hole opens threads, it does not admit posts', () => {
+  const shaped = shapeLensThread(mixedThread(OUT), SRC, { quotes: mixedQuotes(), posture: openRing([IN]) });
   assert.equal(shaped.post.hidden, true);
   assert.equal(shaped.post.hiddenReason, 'scope');
+});
+
+// A board shows a stranger's post when somebody in the ring shared, quoted or answered it
+// (owner, 2026-12-23), so tapping it has to open it.
+test('a stranger\'s post opens when somebody in the ring answered it, quoted it or passed it on', () => {
+  const opens = (thread, more = {}) => shapeLensThread(thread, SRC, { quotes: mixedQuotes(), posture: openRing([IN]), ...more }).post.hidden === undefined;
+  const answered = { thread: { post: mkPost(OUT, 'the root'), replies: [{ post: mkPost(OUT, 'x'), replies: [{ post: mkPost(IN, 'a friend, deeper'), replies: [] }] }] } };
+  const plain = () => ({ thread: { post: mkPost(OUT, 'the root'), replies: [] } });
+  assert.equal(opens(answered), true, 'answered, at any depth');
+  assert.equal(opens(plain(), { quotes: [{ post: mkPost(IN, 'a friend quotes') }] }), true, 'quoted');
+  assert.equal(opens(plain(), { sharers: [IN] }), true, 'passed on');
+  assert.equal(opens(plain(), { sharers: [OUT] }), false, 'by a stranger, which is nothing');
+  assert.equal(opens(plain()), false);
+});
+
+test('a post that opens this way shows its replies by the reader\'s own setting, and a muted friend opens nothing', () => {
+  const root = () => mixedThread('did:plc:third');
+  assert.equal(shapeLensThread(root(), SRC, { posture: openRing([IN2]) }).comments.length, 2, 'everyone');
+  assert.deepEqual(shapeLensThread(root(), SRC, { posture: openRing([IN2], false) }).comments.map((c) => c.body), ['a friend answers']);
+  const muted = withRing({ ...EMPTY_POSTURE, mutedDids: new Set([IN2]) }, { members: [IN2], opensThreads: true });
+  assert.equal(shapeLensThread(root(), SRC, { posture: muted }).post.hiddenReason, 'scope');
+});
+
+test('a post the reader blocked, muted or hid does not open for being shared', () => {
+  const posture = withRing({ ...EMPTY_POSTURE, mutedDids: new Set([OUT]) }, { members: [IN], opensThreads: true });
+  assert.equal(shapeLensThread({ thread: { post: mkPost(OUT, 'the root'), replies: [] } }, SRC, { posture, sharers: [IN] }).post.hidden, true);
 });
 
 test('with the punch-hole off, an in-ring post shows only in-ring replies', () => {
@@ -499,6 +525,20 @@ const threadLens = async () => {
   await lens.applyScope('fol');          // ME only: OUT is outside it
   return lens;
 };
+
+test('a shared post opens from the board that showed it, and at Mutuals only a mutual opens it', async () => {
+  const { session } = postSession({ ...MOD, 'app.bsky.feed.getPostThread': THREAD(OUT, OUT), 'app.bsky.feed.getQuotes': { posts: [] },
+    'app.bsky.feed.getTimeline': { feed: [{ post: { ...THREAD(OUT, OUT).thread.post }, reason: by(IN) }] } }, { [`getFollows:${ME}`]: [[IN]], [`getFollowers:${ME}`]: [[]] });
+  const lens = createLens({ session });
+  await lens.loadPosture();
+  await lens.applyScope('fol', { opensThreads: true });
+  const uri = `at://${OUT}/app.bsky.feed.post/root`;
+  assert.equal((await lens.thread(uri, SRC)).post.hiddenReason, 'scope', 'a link to it says nothing about who shared it');
+  await lens.feed({ kind: 'timeline' });
+  assert.equal((await lens.thread(uri, SRC)).post.hidden, undefined);
+  assert.equal((await lens.topReplies(uri)).length, 1, 'and its replies open under the topic');
+  assert.equal((await lens.thread(uri, SRC, { ringOverride: 'mut' })).post.hiddenReason, 'scope', 'a follow who is not a mutual opens nothing at Mutuals');
+});
 
 test('without an override, a thread obeys the site-wide scope', async () => {
   const lens = await threadLens();

@@ -92,7 +92,8 @@ async function sharingCounts() {
     { ...said(FRIEND, 'r1', { record: { text: 'post r1', createdAt: WHEN, reply: { root, parent: root } } }), reply: { root, parent: root } },
     { ...item(STRANGER, 's2'), reason: by(STRANGER) },
   ];
-  const s = await open('/f/following', { init: [STORED_FOLLOWS], responses: { 'getTimeline': { feed } } });
+  const s = await open('/f/following', { init: [STORED_FOLLOWS], responses: { 'getTimeline': { feed },
+    'getPostThread': { thread: { post: item(bob, 'b1').post, replies: [{ post: item(STRANGER, 'x1').post, replies: [] }] } }, 'getQuotes': { posts: [] } } });
   try {
     const { page: p } = s;
     await becomes(p, ['b1', 'c1', 'd1', 'q1', 'r1'], 'shared, quoted and answered posts are here; the strangers\' own are not');
@@ -100,6 +101,8 @@ async function sharingCounts() {
     assert.match(await p.locator('.postrow', { hasText: 'post b1' }).innerText(), /reposted by @friend\.test/);
     await p.evaluate(async () => { (await import('/js/view-mode.js')).set('chirp'); });
     await says(p, 'Follows · 3 of the 5 posts hereShow World', 'in Chirp each post is its own');
+    await p.locator('.postrow', { hasText: 'post b1' }).locator('a.replies').first().click();
+    await p.locator('.comment', { hasText: 'post x1' }).waitFor({ timeout: 5000 }).catch(async () => assert.fail(`a post shared by a friend opens, with its replies: ${(await p.locator('#main').innerText()).slice(0, 200)}`));
   } finally { await s.close(); }
 }
 
