@@ -83,6 +83,8 @@ device-local first, PDS next).
 - A weekly bot commit lands on `main`. It does NOT trigger `ci.yml` — a `GITHUB_TOKEN` push
   triggers no workflow (measured 2026-09-14) — so the workflow runs the same declared gate
   itself, between the guard and the commit.
+- **Since the Pages source is `gh-pages` (2026-12-24)** a commit on `main` is not live by itself: the workflow starts
+  `ci.yml` by hand, which publishes it. Everything else in this record stands.
 - Rate limiting from GitHub's shared runner IPs: measured 2026-09-14 — 3,260 requests, 0
   retries, 35 min. The guard remains the backstop.
 - "Follow all" on a jumpstart is built (2026-09-14, `plans/2026-09-14-plan-jumpstart-follow-all.md`):

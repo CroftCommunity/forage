@@ -2,8 +2,7 @@ name: ci
 
 # Workspace CI pattern (CroftC/.claude/CI-PATTERN.md; canonical reasoning in
 # croft-pwa/docs/CI.md). Gate on every PR and every push to main; on main, and only when every job has passed,
-# publish the bundle to gh-pages. GitHub Pages still serves main itself: the switch is phase 6 of
-# plans/2026-12-23-plan-publish-step-and-bundling.md.
+# publish the bundle to gh-pages, which is what GitHub Pages serves (docs/HOSTING.md).
 on:
   push:
     branches: [main]
@@ -81,7 +80,7 @@ jobs:
 
   # The browser journeys (plan 2026-08-25-1, 1d): the app as a running system in a real browser, shim-backed and
   # hermetic. LIVE/DOCKER journeys skip-report here by design (credentialed/daemon-bound; they run locally).
-  # On the source, which is what forage.fyi serves today, and on the bundle, which it will serve; in three
+  # On the bundle, which is what forage.fyi serves, and on the source, which it can go back to; in three
   # parts each, because all of them in a row take ten minutes.
   journeys:
     needs: build
@@ -160,12 +159,6 @@ jobs:
         with:
           name: bundle
       - run: tar -xf bundle.tar dist
-      # UNTIL THE SWITCH of the Pages source (phase 6): the source files too, at the addresses forage.fyi has
-      # today, for tabs that are open across it. Without this step they stay for a week more, then go.
-      - run: |
-          cp -R js scenarios ledger dist/
-          cp -R vendor/. dist/vendor/
-          cp data/seed.js dist/data/
       - run: node tools/prepare-publish.mjs
         id: prepare
       - run: bash node_modules/croft-pwa/scripts/pages-deploy.sh root dist "deploy ${{ github.sha }} to Pages"

@@ -1,6 +1,6 @@
 # Changelog — Forage
 
-What changed for a reader of `forage.fyi`. Forage deploys from `main` (Pages), so landing
+What changed for a reader of `forage.fyi`. A merge to `main` is published once its checks pass, so landing
 *is* releasing: there is no unreleased window, and sections are months, each entry dated
 by its landing. Per `CroftC/.claude/CHANGELOGS.md`, the branch that changes something a
 reader runs adds its entry here before it lands. Started 2026-08-29; the August entries
@@ -10,6 +10,9 @@ below are the landings of that month, and everything earlier is in `git log`.
 
 - 2026-12-23 **Choosing Chirp is counted**, as choosing Gram is: that it was chosen, on which day and
   nothing else. The Usage data page lists it, and sharing off means it is never sent.
+- 2026-12-24 **Forage loads as about ten files instead of a hundred.** A first visit downloads about half as
+  many bytes of script. Nothing looks or works differently, and an installed copy updates by itself. A change is now
+  published only after every check on it has passed. *About* links to the source code.
 - 2026-12-23 **Updates to an installed Forage arrive whole.** Reopened within a few minutes of a new
   version, Forage could keep running the old one under the new one's name. A version is now stored
   complete or not at all, and a tab left open during an update can still load the rest of its files.
