@@ -11,6 +11,8 @@
     "test": "node --test",
     "conformance": "node conformance/run.js",
     "workflows": "node e2e/run.mjs",
+    "workflows:built": "node build.mjs && node build.mjs --doors && BUILT=1 node e2e/run.mjs",
+    "updates": "node e2e/run.mjs update update-built",
     "build": "node build.mjs",
     "build-gate": "node --test tools/build-gate.mjs",
     "preview": "node scripts/preview.mjs",

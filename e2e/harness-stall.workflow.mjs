@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { scenario, diagnoseLive } from './harness/scenario.mjs';
 
 export async function run() {
-  const s = await scenario('seeded');
+  const s = await scenario('seeded', { doors: true });
   try {
     await s.page.waitForFunction(() => navigator.serviceWorker.controller !== null);
     await s.page.context().route('**/js/router.js?stuck', () => {}); // taken, and never answered

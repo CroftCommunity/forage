@@ -57,14 +57,44 @@ jobs:
       - run: npm ci
       - run: npm run reference-gate
 
-  # The workflow corpus (plan 2026-08-25-1, 1d): the app as a running system
-  # in a real browser — journey files under e2e/, shim-backed and hermetic.
-  # LIVE/DOCKER journeys skip-report here by design (credentialed/daemon-bound;
-  # they run locally). A separate job so a browser-install failure is
-  # distinguishable from a unit-suite failure at a glance.
-  workflows:
+  # The bundle (plan 2026-12-23-plan-publish-step-and-bundling): built once here, handed to the journeys. Its own
+  # job because it needs esbuild, and `gate` runs with nothing installed.
+  build:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020  # v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build-gate
+      - run: npm run build && node build.mjs --doors
+      # as one file: the artifact action leaves out names that start with a dot (.nojekyll)
+      - run: tar -cf bundle.tar dist dist-doors
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
+        with:
+          name: bundle
+          path: bundle.tar
+          retention-days: 3
+
+  # The browser journeys (plan 2026-08-25-1, 1d): the app as a running system in a real browser, shim-backed and
+  # hermetic. LIVE/DOCKER journeys skip-report here by design (credentialed/daemon-bound; they run locally).
+  # On the source, which is what forage.fyi serves today, and on the bundle, which it will serve; in three
+  # parts each, because all of them in a row take ten minutes.
+  journeys:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        site: [source, bundle]
+        part: ['1/3', '2/3', '3/3']
+    env:
+      PART: ${{ matrix.part }}
+      BUILT: ${{ matrix.site == 'bundle' && '1' || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020  # v7
@@ -73,4 +103,31 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4
+        if: matrix.site == 'bundle'
+        with:
+          name: bundle
+      - run: tar -xf bundle.tar
+        if: matrix.site == 'bundle'
       - run: npm run workflows
+
+  # What happens to an installed copy when a new version is published: between versions of the source, to the
+  # bundle, between bundles, and back. WebKit too, because iPhones run it.
+  updates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    env:
+      UPDATE_ENGINES: ${{ matrix.engine }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020  # v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - run: npm run updates

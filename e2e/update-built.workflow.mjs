@@ -17,6 +17,8 @@ async function builtVersion(dir, name) {
   return { version: { cache: version, root: out }, only: `/app/${client}` };
 }
 
+export const servesItself = true;
+
 export async function run() {
   const dir = mkdtempSync(join(tmpdir(), 'forage-updates-'));
   try {

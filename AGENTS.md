@@ -294,6 +294,10 @@ Every task ends with:
 2b. `npm run workflows` — the workflow corpus (`e2e/*.workflow.mjs`): the app as
    a running system in a real browser, shim-backed and hermetic; LIVE=1/DOCKER=1
    unlock the credentialed/daemon-bound journeys locally.
+2c. `npm run build-gate` and `npm run workflows:built` — the app is also built into a bundle (`build.mjs`,
+   `build/`), which forage.fyi does not serve yet (`plans/2026-12-23-plan-publish-step-and-bundling.md`). The same
+   journeys run on it. A journey that imports one of the app's files (`import('/js/…')`) says `doors: true` in
+   its `scenario()`, and a new such file goes in `DOORS` (`build/site.mjs`). `PART=1/3` runs a third.
 3. The acceptance checklist items for affected screens. In the MEMORY population
    that means seat by seat via the dev-bar persona switcher (seat-level and
    observable: "switch to seat `newbie.moss`; Create feed is gated with the

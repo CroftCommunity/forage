@@ -1,12 +1,13 @@
 import { join, relative } from 'node:path';
 import { build } from 'esbuild';
 
-/** Bundles js/main.js into `out`/app and answers with the start file, as `app/main-<fingerprint>.js`.
- *  What the app imports on demand stays a file of its own. */
-export async function bundle({ root, out, mark }) {
+/** Bundles js/main.js, and any `extra` modules, into `out`/app. Answers with the file each became, as
+ *  `{ 'js/main.js': 'app/main-<fingerprint>.js' }`. What the app imports on demand stays a file of its own, and
+ *  a module two of them use exists once. */
+export async function bundle({ root, out, extra = [], mark }) {
   const { metafile } = await build({
     absWorkingDir: root,
-    entryPoints: ['js/main.js'],
+    entryPoints: ['js/main.js', ...extra],
     outdir: join(out, 'app'),
     entryNames: '[name]-[hash]',
     chunkNames: '[name]-[hash]',
@@ -19,6 +20,5 @@ export async function bundle({ root, out, mark }) {
     logLevel: 'warning',
     ...(mark ? { footer: { js: `globalThis.__running=${JSON.stringify(mark)};` } } : {}),
   });
-  const [start] = Object.entries(metafile.outputs).find(([, o]) => o.entryPoint === 'js/main.js');
-  return relative(out, join(root, start));
+  return Object.fromEntries(Object.entries(metafile.outputs).filter(([, o]) => o.entryPoint).map(([file, o]) => [o.entryPoint, relative(out, join(root, file))]));
 }

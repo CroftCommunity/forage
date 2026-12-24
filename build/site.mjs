@@ -23,12 +23,18 @@ function once(text, from, to, where) {
   return text.replace(from, () => to);
 }
 
-/** `mark`: a word put into the page and every script, so a test can tell two builds apart. */
-export async function buildSite({ root, out, commit, mark }) {
+// The modules journeys reach into, to read or change the app's state (e2e/harness/scenario.mjs, `doors`).
+const DOORS = ['js/router.js', 'js/store.js', 'js/board-cache.js', 'js/ring-scope.js', 'js/substrates/lens.js', 'js/usage/app.js', 'js/skins.js'];
+
+/** `doors`: also answer at those modules' own addresses, for journeys. Never published.
+ *  `mark`: a word put into the page and every script, so a test can tell two builds apart. */
+export async function buildSite({ root, out, commit, doors = false, mark }) {
   rmSync(out, { recursive: true, force: true });
   const write = (file, text) => { mkdirSync(dirname(join(out, file)), { recursive: true }); writeFileSync(join(out, file), text); };
 
-  const start = await bundle({ root, out, mark });
+  const entries = await bundle({ root, out, extra: doors ? DOORS : [], mark });
+  const start = entries['js/main.js'];
+  if (doors) for (const file of DOORS) write(file, `export * from '/${entries[file]}';\n`);
   for (const file of COPIED) cpSync(join(root, file), join(out, file), { recursive: true });
 
   const source = once(readFileSync(join(root, 'index.html'), 'utf8'), `src="${START}"`, `src="/${start}"`, 'index.html');
@@ -51,5 +57,5 @@ export async function buildSite({ root, out, commit, mark }) {
     .reduce((text, [from, to]) => once(text, from, to, 'build/worker.js'), worker);
   write('sw.js', filled);
   write('version.json', `${JSON.stringify({ version, commit })}\n`);
-  return { version, start, files: files.length + 2 };
+  return { version, files: files.length + 2 };
 }

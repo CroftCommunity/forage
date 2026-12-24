@@ -1,6 +1,6 @@
 # Forage gets a publish step, and ships as a bundle
 
-**Status:** READY 2026-12-23, after two independent reviews (§ Review Log). Phase 1 is built.
+**Status:** READY 2026-12-23, after two independent reviews (§ Review Log). Phases 1 to 4 are built.
 
 Parent: discovery `alpha/plans/2026-12-22-plan-croft-pwa-standards-three-sites.md`, milestone S2
 (decision D1, owner: "let's do 7d for now"). Worked example: crofting_site
@@ -181,10 +181,10 @@ not loaded; the version line. They fail on today's `sw.js`.
 crofting_site; croft-pwa re-pinned to `1edb8e8`, whose package carries the publish script and whose library is
 identical, with `VENDORED.json` synced); `.gitignore`; tests in a folder `npm test` does not run, with their own
 command and CI job, because `npm test` runs with nothing installed there and in the feed index job.
-**Published, and nothing else:** the bundle, `index.html` and `404.html` (identical), `css/`, `skins/`, `icons/`, `assets/`, the
+**Published, and nothing else:** the bundle, `licenses.txt` (the notices minifying drops), `index.html` and `404.html` (identical), `css/`, `skins/`, `icons/`, `assets/`, the
 video player, the feed index files, `lexicons/`, `client-metadata.json` byte for byte (the app's identity for
 sign-in), `manifest.webmanifest`, `tally-registry.json`, `sw.js`, `version.json`, `LICENSE`, `CNAME`, `.nojekyll`. Stylesheets keep their
-names. The About page gains a link to the source, because what is served no longer is it (AGPL-3.0).
+names. 
 **Tests:** every listed file exists, none twice, and every file the bundle can ask for is listed except the video
 player; the front page's pictures are listed (moved from `test/hero.test.js`); the version changes with a listed
 file or the worker's code and not with a plan; `parseShellVersion` reads the built `sw.js`; the real sign-in client
@@ -200,6 +200,10 @@ on; source and bundle, three parts each).
 installs. Offline is tested by stopping the server (Playwright's offline switch crashes WebKit here).
 **Done when:** everything passes on CI against both. The source runs end with phase 7.
 
+**As built:** the update tests for the bundle came with phase 3, since a worker without them is not tested. The journeys
+that bring their own versions of the site run in a CI job of their own, `updates`, once per browser. The link to the
+source on the About page waits for phase 6, when the served files stop being the source.
+
 ### Phase 5: Publishing, not yet served
 **Changes:** `ci.yml` (the publish job: needs every other job, `main` only, one at a time, none cancelled, publishes the
 tested files; pull requests alone are cancelled); `tools/keep-published.mjs` (7 days, `published.json`, and a branch that
@@ -213,7 +217,7 @@ one manual feed index run ends in a publish.
 ### Phase 6: The switch (owner), and the words that change with it
 **Asked first**, with the list of addresses that stop working (`plans/`, `test/`, `docs/` and the like). The commit whose
 source files are kept for 7 days is set to `main` as served that moment.
-**With it:** `README.md` (no build step), `AGENTS.md` 11b (a merge is the release), `docs/HOSTING.md`, whose recipe for a stuck
+**With it:** a link to the source on the About page, because what is served no longer is it (AGPL-3.0); `README.md` (no build step), `AGENTS.md` 11b (a merge is the release), `docs/HOSTING.md`, whose recipe for a stuck
 certificate would otherwise point Pages back at `main`.
 **Check, with sharing off:** the pages, a deep link, `sw.js`, `client-metadata.json` byte for byte, the domain and
 certificate; a browser profile that had the app installed before the switch. The owner opens Forage on their phone,

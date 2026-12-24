@@ -60,7 +60,7 @@ const BOARDS = {
 
 const open = async (name, second = page('second', 4), { reader = SAVING, more = {} } = {}) => {
   const b = BOARDS[name];
-  const s = await scenario('first-visit', { mode: 'bluesky', initScripts: [...b.initScripts, reader], responses: { ...more, ...b.responses(second) } });
+  const s = await scenario('first-visit', { doors: true, mode: 'bluesky', initScripts: [...b.initScripts, reader], responses: { ...more, ...b.responses(second) } });
   await s.page.goto(`${s.origin}${b.path}`);
   await s.page.waitForSelector('[data-more-state="idle"]', { timeout: 5000 })
     .catch(() => assert.fail(`${name}: a board with more to give shows the control at rest`));

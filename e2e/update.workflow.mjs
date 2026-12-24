@@ -25,6 +25,8 @@ const world = (name, worker) => ({
   page: 'bundlePage',
 });
 
+export const servesItself = true;
+
 export async function run() {
   const [now, shipped] = [world('from this worker'), world('from the worker of v101', SHIPPED)];
   await runUpdates([...Object.keys(CASES).filter((name) => name !== 'a second open asks for nothing it has').map((name) => [now, name]), ...EVERY_UPDATE.map((name) => [shipped, name])]);

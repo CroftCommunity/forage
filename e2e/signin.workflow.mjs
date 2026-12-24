@@ -91,7 +91,7 @@ const FAKE_MANAGER = `(() => {
 })();`;
 
 export async function run() {
-  const s = await scenario('first-visit', {
+  const s = await scenario('first-visit', { doors: true,
     initScripts: [FAKE_MANAGER],
     responses: {
       'resolveHandle': { did: 'did:plc:x' },

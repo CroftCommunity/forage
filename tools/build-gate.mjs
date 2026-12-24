@@ -118,3 +118,14 @@ test('the notices of the code we ship go with it', () => {
 test('a page without its start file fails the build', async () => {
   await assert.rejects(buildWith('nostart', { 'index.html': (s) => s.replace('/js/main.js', '/js/other.js') }), /main\.js/);
 });
+
+test('the build with doors: each module the journeys reach into exists once, and is not in what is published', async () => {
+  const out = join(tmp, 'doors');
+  await buildSite({ root, out, commit: 'abc1234', doors: true });
+  const doors = files(join(out, 'js'));
+  assert.deepEqual(doors, ['board-cache.js', 'ring-scope.js', 'router.js', 'skins.js', 'store.js', 'substrates/lens.js', 'usage/app.js']);
+  assert.equal(files(dist).filter((f) => f.startsWith('js/')).length, 0);
+  // one copy: a string only that module has is in one script (read from the app's own name for its cache key)
+  const scripts = files(join(out, 'app')).map((f) => read(out, `app/${f}`));
+  for (const own of ['forage.ringexempt', 'forage.skin', 'forage.state']) assert.equal(scripts.filter((s) => s.includes(`"${own}"`)).length, 1, own);
+});
