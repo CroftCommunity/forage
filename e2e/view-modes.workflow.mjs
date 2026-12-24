@@ -184,6 +184,17 @@ export async function run() {
     await late.close();
   }
 
+  // a ring that lands in the same frame as the posts still leaves the reader on the first of them
+  const SAME_FRAME = `new MutationObserver((_, o) => { const stop = document.querySelector('[data-board-ring] [data-scope="fol"]');
+    if (!stop || stop.disabled || !document.querySelector('.reel-item')) return; o.disconnect(); stop.click(); }).observe(document, { childList: true, subtree: true });`;
+  const both = await scenario('first-visit', { mode: 'bluesky', initScripts: [FAKE_SIGNED_IN, `localStorage.setItem('forage.accounts', JSON.stringify([{ did: 'did:plc:me', handle: 'me.test' }]));`, inMode('gram'), ofType('video'), HLS_DOUBLE, SAME_FRAME], responses: { ...PEOPLE_RESPONSES, 'getFollows': { follows: FEED.feed.map((f) => f.post.author) } } });
+  await both.page.setViewportSize({ width: 390, height: 844 });
+  await both.page.goto(`${both.origin}${BOARD_PATH}`);
+  await both.page.waitForFunction(() => /^Follows ·/.test(document.querySelector('[data-ring-line]')?.textContent ?? ''), null, { timeout: 15000 });
+  await both.page.waitForTimeout(300);
+  assert.equal(await both.page.locator('.reel-item[data-active="1"]').count(), 1, 'the first frame is the screen, not the bar above it');
+  await both.close();
+
   // ---- 7 (autoplay on, the default): the frame on screen plays, muted; the veil never does
   // Following and a mix are about people, so at Follows their reel is the people
   const a = await scenario('first-visit', { mode: 'bluesky', initScripts: [FAKE_SIGNED_IN, inMode('gram'), ofType('video'), inScope('fol'), HLS_DOUBLE], responses: { ...PEOPLE_RESPONSES, 'getTimeline': { feed: [] } } });
