@@ -45,11 +45,5 @@ export function apply() {
   document.documentElement.setAttribute('data-cardsize', String(active()));
 }
 
-// The dial, so both boards offer the same control (the density dial's pattern).
-export function cardSizeDial(el, onPicked) {
-  const sel = el('select', { class: 'pillsel', 'data-size': '1', 'aria-label': 'Card size',
-    title: 'How much room a post takes: 1 is small, 4 is the full stage' },
-    ...NOTCHES.map((n) => el('option', { value: String(n), selected: active() === n || false }, `Size · ${n}`)));
-  sel.addEventListener('change', () => { set(Number(sel.value)); apply(); onPicked?.(Number(sel.value)); });
-  return sel;
-}
+// The board's dial went with plan 2027-01-01 (phase 3): Settings › Card size (js/ui/views.js)
+// is the one place a reader sets it.

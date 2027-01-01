@@ -1,13 +1,14 @@
 // Forum shows topics, Chirp shows posts (plan 2026-12-23-plan-formats-and-types, phases 5, 6).
-//   1. the owner's case: a quoted post is the topic and the quote is under it, said once
-//   2. every loaded post is on the board exactly once, and Chirp has a row for each, in order
+//   1. the owner's case: a quoted post is the topic, one row, with who brought it said above it;
+//      the quotes wait behind its opener (plan 2027-01-01, phase 4: top-level threads, as Reddit)
+//   2. every loaded post can be reached from its topic, none twice, and Chirp has a row for each, in order
 //   3. "replying to" is there only when what it answers is not right above; "reposted by" always
 //   4. with Video chosen a video keeps the text that was said about it
 //   5. a like lands on the post that was pressed; one already liked shows it and can be taken
 //      back; when that could not be read, pressing Like writes no second one
 //   6. More does not move the row the reader is on
 //   7. "Hide for me" on a topic leaves what was said about it, without quoting it
-//   8. the note appears once and stays gone
+//   8. no note announces topics
 //   9. replies: no request before the tap, one after; still there after More and after Back
 //  10. a refusal says so and can be tried again; a deleted post says so and cannot
 import assert from 'node:assert/strict';
@@ -22,6 +23,9 @@ const second = FEED.feed.find((it) => it.post.uri.endsWith('/second')).post;
 const ofPlain = FEED.feed.find((it) => it.post.uri.endsWith('/ofplain')).post;
 const row = (uri) => `.postrow[data-uri="${uri}"]`;
 const topic = (uri) => `[data-topic="${uri}"]`;
+const opener = (uri) => `${topic(uri)} [data-topic-replies]`;
+const tops = (p) => p.locator('.topic > .postrow').evaluateAll((rs) => rs.map((r) => r.dataset.uri));
+const saidIn = (p, uri) => p.locator(`${topic(uri)} .said`).evaluateAll((rs) => rs.map((r) => r.dataset.uri));
 const hits = (p, verb) => p.evaluate((v) => window.__shimHits.filter((h) => h.url.includes(v)).map((h) => ({ url: h.url, body: h.body })), verb);
 // a device that knows its account asks for the board as that account, and only once
 const KNOWN_HERE = `localStorage.setItem('forage.accounts', JSON.stringify([{ did: 'did:plc:me', handle: 'me.test' }]));`;
@@ -46,12 +50,20 @@ async function open(fn, { scripts = [], responses = RESPONSES, signedIn = true, 
 }
 
 async function insideOut() {
+  const a1 = 'at://did:plc:a1/app.bsky.feed.post/a1'; const a2 = 'at://did:plc:a2/app.bsky.feed.post/a2';
   await open(async (p) => {
     const t = p.locator(topic(NICK));
     assert.equal(await p.locator('[data-topic]').first().getAttribute('data-topic'), NICK, 'it leads, where the quote stood');
-    assert.deepEqual(await t.locator('.postrow').evaluateAll((rs) => rs.map((r) => r.dataset.uri)), [NICK, quote.uri, second.uri]);
+    assert.deepEqual(await t.locator('.postrow').evaluateAll((rs) => rs.map((r) => r.dataset.uri)), [NICK], 'one row: the topic');
+    assert.match(await t.locator('[data-topic-why]').innerText(), new RegExp(`@${quote.author.handle.replace(/\./g, '\\.')} and 1 other responded`));
     assert.equal((await t.innerText()).split(quote.embed.record.value.text.slice(0, 30)).length - 1, 1, 'and is said once');
-    assert.equal(await t.locator('.quoted').count(), 0);
+    assert.equal(await p.locator(row(quote.uri)).count(), 0, 'the quote waits behind the opener');
+    assert.match(await p.locator(opener(NICK)).innerText(), /^Show top replies · 96$/);
+    await p.locator(opener(NICK)).click();
+    await p.locator(`${topic(NICK)} .said[data-uri="${a1}"]`).waitFor();
+    assert.deepEqual(await saidIn(p, NICK), [quote.uri, second.uri, a1, a2], 'what the board holds first, then the best replies');
+    assert.deepEqual((await hits(p, 'getPostThread')).map((h) => new URL(h.url).searchParams.get('uri')), [NICK], 'one request');
+    assert.equal(await t.locator('.quoted').count(), 0, 'a quote under its topic does not quote it again');
     await t.locator(`${row(quote.uri)} .posttext`).click({ position: { x: 4, y: 4 } });
     await p.waitForURL((u) => u.searchParams.get('uri') === quote.uri);
   });
@@ -60,10 +72,15 @@ async function insideOut() {
 async function everyPostOnce() {
   const loaded = FEED.feed.map((it) => it.post.uri);
   await open(async (p) => {
+    // open every topic that holds something of the board's; those that hold nothing need no answer
+    const holding = await p.locator('[data-topic]:has([data-topic-replies]:not([data-held="0"]))').evaluateAll((ts) => ts.map((t) => t.dataset.topic));
+    assert.ok(holding.length >= 2, `topics that hold the board's own responses: ${holding.length}`);
+    for (const uri of holding) await p.locator(opener(uri)).click();
+    await p.waitForFunction(() => !document.querySelector('[data-topic-replies][aria-disabled]'));
     const ids = await p.locator('.postrow').evaluateAll((rs) => rs.map((r) => r.dataset.uri));
-    assert.equal(new Set(ids).size, ids.length);
-    assert.deepEqual(loaded.filter((u) => !ids.includes(u)), []);
-  });
+    assert.equal(new Set(ids).size, ids.length, 'none twice');
+    assert.deepEqual(loaded.filter((u) => !ids.includes(u)), [], 'every loaded post can be reached');
+  }, { responses: answering({ getPostThread: { thread: { post: quote, replies: [] } } }) });
   await open(async (p) => {
     assert.deepEqual(await p.locator('.postrow').evaluateAll((rs) => rs.map((r) => r.dataset.uri)), loaded);
     assert.equal(await p.locator('[data-topic], [data-topics-note], [data-topic-replies]').count(), 0);
@@ -80,6 +97,12 @@ async function context() {
   const feed = { feed: [{ post: straight, reply: { root: top, parent: top } }, { post: deep, reply: { root: top, parent: mid }, reason: by }, { post: both, reply: { root: top, parent: top } }] };
   await open(async (p) => {
     assert.equal(await p.locator('[data-topic]').count(), 1);
+    assert.deepEqual(await tops(p), [top.uri]);
+    assert.equal(await p.locator(`${topic(top.uri)} [data-topic-why]`).innerText(), '\u2934 @x.test replied');
+    assert.match(await p.locator(opener(top.uri)).innerText(), /^Show 3 responses$/);
+    await p.locator(opener(top.uri)).click();
+    await p.locator(row(both.uri)).waitFor();
+    assert.equal((await hits(p, 'getPostThread')).length, 0, 'it has no replies of its own to ask for');
     assert.equal(await p.locator(`${row(straight.uri)} [data-reply-context]`).count(), 0, 'what it answers is right above');
     assert.equal(await p.locator(`${row(deep.uri)} [data-reply-context="${mid.uri}"]`).count(), 1);
     assert.match(await p.locator(`${row(deep.uri)} [data-repost-context]`).innerText(), /reposted by @fan\.test/);
@@ -91,6 +114,9 @@ async function videoKeepsItsWords() {
   const wide = FEED.feed.find((it) => it.post.uri === WIDE).post;
   const said = about('said', wide);
   await open(async (p) => {
+    assert.deepEqual(await tops(p), [WIDE]);
+    await p.locator(opener(WIDE)).click();
+    await p.locator(row(said.uri)).waitFor();
     assert.deepEqual(await p.locator('.postrow').evaluateAll((rs) => rs.map((r) => r.dataset.uri)), [WIDE, said.uri]);
   }, { scripts: [ofType('video')], responses: withFeed({ feed: [{ post: said }, { post: view('words') }] }) });
 }
@@ -105,6 +131,7 @@ async function likes() {
     await like(p, NICK).click();
     await p.waitForFunction(() => window.__shimHits.some((h) => h.url.includes('deleteRecord')));
     assert.equal(JSON.parse((await hits(p, 'deleteRecord'))[0].body).rkey, 'before');
+    await p.locator(opener(NICK)).click();
     await like(p, quote.uri).click();
     await p.waitForFunction(() => window.__shimHits.some((h) => h.url.includes('createRecord')));
     assert.equal(JSON.parse((await hits(p, 'createRecord'))[0].body).record.subject.uri, quote.uri, 'the response, not the topic');
@@ -133,9 +160,11 @@ async function moreHolds() {
     const top = () => p.locator(row(first.feed[28].post.uri)).evaluate((n) => Math.round(n.getBoundingClientRect().top));
     const was = await top();
     await p.locator('[data-more-state] button').click();
-    await p.locator(row(`at://did:plc:x/app.bsky.feed.post/late0`)).waitFor({ state: 'attached' });
+    await p.locator('[data-uri$="/second0"]').waitFor({ state: 'attached' });
     await p.waitForTimeout(200);
-    assert.equal(await p.locator(`${topic(first.feed[0].post.uri)} .said`).count(), 5, 'they landed above');
+    assert.match(await p.locator(opener(first.feed[0].post.uri)).innerText(), /^Show 5 responses$/, 'they landed above, behind the opener');
+    assert.equal(await p.locator('[data-uri$="/late0"]').count(), 0);
+    assert.equal(await p.locator('.postrow[data-uri*="/app.bsky.feed.post/second"]').count(), 25, 'More counted new topics: all 25 of them are rows');
     assert.ok(Math.abs(await top() - was) <= 1, `the row was at ${was} and is at ${await top()}`);
   }, { responses: withFeed(first, { 'cursor=p2z': next }) });
 }
@@ -152,18 +181,16 @@ async function hideATopic() {
 }
 
 async function note() {
-  await open(async (p, s) => {
-    const n = p.locator('[data-topics-note]');
-    assert.match(await n.innerText(), /Forum now groups posts into topics\. The old layout is Chirp\./);
-    await n.getByRole('button', { name: 'Dismiss' }).click();
-    assert.equal(await n.count(), 0);
-    await p.goto(s.origin + BOARD_PATH);
-    await p.waitForSelector('[data-topic]');
-    assert.equal(await n.count(), 0, 'and stays gone');
-  }, { signedIn: false });
+  // the note that announced topics is gone (plan 2027-01-01, G1: "we don't need that")
+  for (const signedIn of [false, true]) {
+    await open(async (p) => {
+      await p.waitForSelector('[data-topic]');
+      assert.equal(await p.locator('[data-topics-note]').count(), 0, `no note, ${signedIn ? 'signed in' : 'signed out'}`);
+      assert.equal(await p.locator('#main').getByText('Forum now groups posts into topics').count(), 0);
+    }, { signedIn });
+  }
 }
 
-const opener = (uri) => `${topic(uri)} [data-topic-replies]`;
 async function replies() {
   const first = { feed: [{ post: FEED.feed.find((it) => it.post.uri === PLAIN).post }, { post: ofPlain }, ...many('first', 28)], cursor: 'p2z' };
   await open(async (p) => {

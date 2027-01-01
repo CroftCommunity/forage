@@ -8,6 +8,7 @@
 //   6. another type starts at its first frame, and the toolbar agrees
 //   7. white words over a white picture can be read, in every skin that restyles a row
 //   8. the dots of a carousel are small to look at and a thumb's width to press
+//   9. Save is on the rail (plan 2027-01-01, phase 2): one request a press, the menu agrees, a guest is asked to sign in
 import assert from 'node:assert/strict';
 import { scenario } from './harness/scenario.mjs';
 import { FAKE_SIGNED_IN } from './harness/mock-mix.mjs';
@@ -20,8 +21,8 @@ const at = async (p, uri) => {
   await p.evaluate((s) => { const i = document.querySelector(s); i.parentNode.scrollTop = i.offsetTop; }, frame(uri));
   await p.waitForFunction((s) => document.querySelector(s).dataset.active === '1', frame(uri));
 };
-async function open(size, scripts, fn) {
-  const s = await scenario('first-visit', { mode: 'bluesky', initScripts: [FAKE_SIGNED_IN, HLS_DOUBLE, ...scripts], responses: RESPONSES });
+async function open(size, scripts, fn, { responses = RESPONSES, signedIn = true } = {}) {
+  const s = await scenario('first-visit', { mode: 'bluesky', initScripts: [...(signedIn ? [FAKE_SIGNED_IN] : []), HLS_DOUBLE, ...scripts], responses });
   try {
     await s.page.setViewportSize(size);
     await s.page.goto(s.origin + BOARD_PATH);
@@ -151,7 +152,49 @@ async function dots() {
   });
 }
 
-const CLAIMS = { clipIsGram, pressable, saidOnce, videoHolds, youtubeGoes, typeTurns, readable, dots };
+
+const bookmarks = (p) => p.evaluate(() => window.__shimHits.filter((h) => /\/xrpc\/app\.bsky\.bookmark\./.test(h.url)).map((h) => ({ verb: h.url.match(/bookmark\.(\w+)/)[1], body: JSON.parse(h.body || '{}') })));
+async function saves() {
+  const save = (p) => p.locator(`${frame(PICTURE)} .reel-row [data-save]`);
+  const picture = RESPONSES.getFeed.feed.find((it) => it.post.uri === PICTURE).post;
+  const wrote = { createBookmark: {}, deleteBookmark: {} };
+  await open({ width: 390, height: 844 }, [inMode('gram')], async (p) => {
+    await at(p, PICTURE);
+    assert.equal(await save(p).getAttribute('aria-pressed'), 'false');
+    assert.equal(await save(p).getAttribute('aria-label'), 'Save');
+    // two presses in one breath are one save: the second arrives while the first is on its way
+    await save(p).evaluate((b) => { b.click(); b.click(); });
+    await p.waitForFunction((s) => document.querySelector(s).getAttribute('aria-pressed') === 'true', `${frame(PICTURE)} .reel-row [data-save]`);
+    assert.deepEqual(await bookmarks(p), [{ verb: 'createBookmark', body: { uri: PICTURE, cid: picture.cid } }]);
+    assert.equal(await save(p).getAttribute('aria-label'), 'Unsave');
+    // the menu says the same thing the rail does
+    await p.locator(`${frame(PICTURE)} .reel-row button.kebab`).click();
+    assert.equal(await p.getByRole('menuitem', { name: 'Unsave', exact: true }).count(), 1);
+    await p.keyboard.press('Escape');
+    await save(p).click();
+    await p.waitForFunction((s) => document.querySelector(s).getAttribute('aria-pressed') === 'false', `${frame(PICTURE)} .reel-row [data-save]`);
+    assert.deepEqual((await bookmarks(p)).map((b) => b.verb), ['createBookmark', 'deleteBookmark']);
+    assert.equal(await p.locator('.reel-item .reel-row [data-save]').count(), await p.locator('.reel-item').count(), 'every frame has one');
+  }, { responses: { ...wrote, ...RESPONSES } });
+  // a refusal leaves it as it was, and says why
+  await open({ width: 390, height: 844 }, [inMode('gram')], async (p, s) => {
+    await at(p, PICTURE);
+    await save(p).click();
+    await p.locator('#toasts').getByText(/./).first().waitFor();
+    assert.equal(await save(p).getAttribute('aria-pressed'), 'false');
+    assert.equal(await save(p).getAttribute('aria-busy'), null);
+    s.consoleErrors();
+  }, { responses: { createBookmark: { __status: 502 }, ...RESPONSES } });
+  // a guest is shown the door and nothing is sent
+  await open({ width: 390, height: 844 }, [inMode('gram')], async (p) => {
+    await at(p, PICTURE);
+    await save(p).click();
+    await p.locator('dialog[open]').waitFor();
+    assert.deepEqual(await bookmarks(p), []);
+  }, { signedIn: false, responses: { ...wrote, ...RESPONSES } });
+}
+
+const CLAIMS = { saves, clipIsGram, pressable, saidOnce, videoHolds, youtubeGoes, typeTurns, readable, dots };
 export async function run() {
   const only = process.env.CLAIM ? { [process.env.CLAIM]: CLAIMS[process.env.CLAIM] } : CLAIMS;
   for (const claim of Object.values(only)) await claim();

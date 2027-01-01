@@ -44,10 +44,9 @@ async function assertOneDressing(page, label) {
     `${label}: the dial wears the same pill dressing as the sort selects`);
   assert.deepEqual(await dial.evaluate((s) => [...s.options].map((o) => o.textContent)), ['Card', 'Compact'],
     `${label}: the dial offers exactly the two densities`);
-  // board-cards Phase 5c: the card size dial (1–4) sits in the same row, same dressing
-  const size = page.locator('#main .sortbar select[data-size]');
-  assert.equal(await size.count(), 1, `${label}: the card size dial sits in the sort bar's row too`);
-  assert.ok(await size.evaluate((s) => s.classList.contains('pillsel')), `${label}: …as a pill`);
+  // plan 2027-01-01 phase 3: card size is a setting (Settings › Card size), not a board control.
+  // The owner, 2026-12-30: "I don't think this size needs to be here".
+  assert.equal(await page.locator('#main select[data-size]').count(), 0, `${label}: no card size dial on a board`);
 }
 
 export async function run() {

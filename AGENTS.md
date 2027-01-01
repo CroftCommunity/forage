@@ -151,7 +151,7 @@ a change of ring asks the network nothing; threads are still shaped under it. Ru
 `/f/@creator/:rkey` feed board (the SHAREABLE form) ·
 `/f/:slug` the same board in-session · `/h/:tag` hashtag board · `/hashtags`
 browse hashtags · `/p?uri=` thread · `/u/:handle` profile · `/me` your session,
-accounts, moderation mirror **and Preferences** (E144 — `/settings` redirects
+accounts, moderation mirror **and Settings** (called Preferences until 2027-01-01; E144 — `/settings` redirects
 here in the lens; the memory population keeps its own) · `/usage` everything Forage has
 counted on this device, exactly what is sent to the usage receiver, and the switch for sharing it · `/feeds` discovery ·
 `/mode` · `/frontiers` (the divergence ledger, rendered). Cross-population
@@ -163,7 +163,7 @@ that was a tab AND a menu opener, so switching always opened a menu. On a phone
 the nav is a drawer, which costs no vertical space until opened. The masthead
 carries a hamburger, the skin toggle and ONE account control — **signed out that control is
 the sign-in door**, a 44px *Sign in* straight to the authorize screen with no stand-in for
-nobody, and a guest's Preferences is a row in the drawer (owner 2026-09-25: on the phones the
+nobody, and Settings is a row in the drawer, signed in too since 2027-01-01 (owner 2026-09-25: on the phones the
 stand-in was the 44px that wrapped a guest's bar to two rows at 320) — signed in a 44px avatar —
 the account's own picture, initials underneath as the not-yet-loaded state (plan
 2026-08-29 post-and-thread, decision 8) — because the bar fits a single row at
@@ -180,13 +180,13 @@ promise a count of posts.
 video, or the words themselves) — `js/view-mode.js`; a stored `clip`, the mode that went on
 2026-12-23, reads as `gram`. **Which posts** is the TYPE FILTER's business (`js/type-filter.js`:
 all, text, photo or video, beside the sort and over Gram's frames; a GIF is video, a link card is
-text), for the visit, on this device, never on a mix, and it never asks the network. Keys `forage.viewdefault` (Preferences › Default view, forum unless chosen — what a visit
+text), for the visit, on this device, never on a mix, and it never asks the network. Keys `forage.viewdefault` (Settings › Default view, forum unless chosen — what a visit
 opens in) and `forage.view` (sessionStorage, the visit's own choice), a `<select>` in the masthead — a kind, one at a time, so a dropdown and
 not the ring's gradient pill (D7, owner 2026-09-21) — the reel
 `js/ui/reel.js` mounted by `renderBoard` AFTER the ring, the posture, the language filter
 and the sort, so a frame is a row by another layout and never a row the forum would not
-show; each frame carries the post's own compact row, laid over it, so the writes table below is
-untouched. The code says `view` because `js/mode.js` already means the population (D8). At a people
+show; each frame carries the post's own compact row, laid over it, with Save brought out of ⋯ onto its
+column (plan 2027-01-01; the same `toggleSave` the menu calls), so the writes table below is untouched. The code says `view` because `js/mode.js` already means the population (D8). At a people
 stop on Following or a mix, Gram on Photo or Video is the scope's PEOPLE (on All and Text, and always on
 a feed or a hashtag, it is the board's own posts through the ring): `lens.reel(type, scope)` fans out over
 the members with `getAuthorFeed?filter=posts_with_video|posts_with_media` (a READ — no new
@@ -199,11 +199,15 @@ view only, never a labeled frame, never before the session has settled (`js/clip
 quotes and a reply under its parent when that is loaded, else under the top of its thread. The original
 is the copy that came attached (`post.original`, `originalOf` in `js/substrates/lens.js`), judged by the
 reader's blocks, mutes, labels and hides: one they hide is no topic, and its quote card says it is
-hidden. A topic is in the ring when any post of it is (`ringTopics`), and only the ring's responses are drawn. A quoted copy does not say what the reader did to it, so a signed-in page asks once
+hidden. A topic is in the ring when any post of it is (`ringTopics`), and only the ring's responses are kept. **A board draws each topic as ONE row**
+(plan 2027-01-01, owner 2026-12-30: "top level threads", as reddit.com): what the board holds about it waits behind its opener
+with the network's best replies, and a topic whose own post the board does not hold names who brought it above it
+(`topicWhy`: "⤴ @a quoted this"). Forum is topic based and Chirp author based, "the same info just remixed". A quoted copy does not say what the reader did to it, so a signed-in page asks once
 (`getPosts`, `withReaderState`; at most 1.5 s), and where that did not answer (`stateKnown: false`) the first
 write reads the post before it writes. Replies wait for a tap (`lens.topReplies`, one request) and stay
-open until the page goes or the rules change. The type filter and More judge a post by its original.
-`forage.note.topics` remembers that the one-line note was dismissed. Chirp is not in the usage counts.
+open until the page goes or the rules change; the board's own responses come first and ask nothing. The type filter
+and More judge a post by its original, and in Forum More and the news count count topics new to the board, not posts.
+Chirp is not in the usage counts.
 **With the Beta switch on the reel's content comes from the DATA SERVERS** (Phase 6, owner
 2026-09-25): `createLens({ postsSource })` → `js/substrates/pds-posts.js` (`listRecords` over
 `app.bsky.feed.post` on each member's PDS, translated by the pure `js/pds-posts.js` — every

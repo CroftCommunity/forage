@@ -98,7 +98,7 @@ export function boardView(scope, title, query) {
   main.append(sortBar({
     sorts: SORTS.map((s) => [s, SORT_LABEL(s)]), sort, from,
     onChange: ({ sort: s, from: f }) => go(`${base}?sort=${s}${s === 'hot' || s === 'top' ? `&from=${f}` : ''}`),
-    extra: [el('span', { class: 'grow' }), densityDial(el), cardSize.cardSizeDial(el)],
+    extra: [el('span', { class: 'grow' }), densityDial(el)], // card size: Settings (plan 2027-01-01)
   }));
 
   if (!data.posts.length) {
@@ -786,7 +786,7 @@ export function settingsView() {
     // visit's choice and does not change this.
     el('div', { class: 'field-row' }, el('label', { for: 'pref-viewdefault' }, 'Default view'),
       el('span', {}, viewMode.viewSelect(el, { which: 'default', onPicked: (id) => viewMode.setDefault(id) }),
-        el('span', { class: 'xs muted', style: 'margin-left:8px' }, 'how a board opens — Forum is topics, with what was said about each; Chirp is a row for every post; Gram is one post per screen. The dropdown in the top bar changes it for this visit only'))),
+        el('span', { class: 'xs muted', style: 'margin-left:8px' }, 'how a board opens — Forum is topics, one row each, with what was said behind a tap; Chirp is a row for every post; Gram is one post per screen. The dropdown in the top bar changes it for this visit only'))),
     el('div', { class: 'field-row' }, el('label', { for: 'pref-clipautoplay' }, 'Play videos automatically in Gram'),
       el('span', {}, clipBox, clipWhy)),
     el('div', { class: 'field-row' }, el('label', { for: 'pref-providermark' }, 'Provider mark'),
@@ -805,7 +805,7 @@ export function settingsView() {
     el('div', { class: 'xs muted' }, 'Skin and mode are this device only.'));
 
   if (!V()) {
-    return { main: el('div', {}, el('h1', {}, 'Preferences'), themeCard,
+    return { main: el('div', {}, el('h1', {}, 'Settings'), themeCard,
       el('p', { class: 'muted small', style: 'margin-top:12px' }, 'Log in to set comment and feed preferences.')), side: null };
   }
   const prefs = S().users[V()].prefs;
@@ -813,7 +813,7 @@ export function settingsView() {
   // as hot (rank.js's unknown-sort fallback) and re-saves as whatever is picked
   const sort = el('select', { class: 'form', id: 'pref-sort' }, ...['hot', 'new', 'top'].map((s) => el('option', { value: s, selected: prefs.defaultSort === s || false }, s)));
   sort.addEventListener('change', async () => { await actions.updatePrefs({ defaultSort: sort.value }); });
-  return { main: el('div', {}, el('h1', {}, 'Preferences'),
+  return { main: el('div', {}, el('h1', {}, 'Settings'),
     themeCard,
     el('div', { class: 'card', style: 'margin-top:12px' },
       fieldRow('Default feed sort', sort))), side: null };
@@ -891,7 +891,7 @@ export function aboutView() {
   }
   main.append(el('p', { class: 'small muted', style: 'margin-top:16px' },
     'Related: ', el('a', { href: '/frontiers' }, 'Frontiers'), ' (what v1 defers) and ',
-    el('a', { href: '/settings' }, 'Preferences'), ' (skin, comment threshold, default sort). Forage is free software (AGPL-3.0): ',
+    el('a', { href: '/settings' }, 'Settings'), ' (skin, comment threshold, default sort). Forage is free software (AGPL-3.0): ',
     el('a', { href: 'https://github.com/CroftCommunity/forage', target: '_blank', rel: 'noopener noreferrer' }, 'its source code'), '.'));
   return { main, side: null };
 }

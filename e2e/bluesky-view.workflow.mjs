@@ -694,34 +694,30 @@ export async function run() {
   assert.equal(await page.locator('[data-feed-header] [data-feed-favorite]').count(), 1,
     '3s: and the favorite star rides beside it');
 
-  // board-cards decision 7: the card SIZE — four notches, 4 as drawn — replaced
-  // the 3t drag slider (which on a phone moved in visible jumps). It rides on
-  // the sort row as the same pill as its neighbours, in card AND compact (it
-  // scales padding and title, not only the stage), and a change resizes the
-  // board through one root attribute — no refetch, no repaint of the rows.
-  await page.waitForSelector('[data-board-toolbar] select[data-size]');
+  // board-cards decision 7: the card SIZE, four notches, 4 as drawn. Since plan 2027-01-01 (phase 3)
+  // it is set in Settings (/me › Card size) and not on a board: the owner, 2026-12-30, "I don't
+  // think this size needs to be here, probably just put it in the settings menu". A change still
+  // resizes every board through one root attribute, and it is remembered on this device.
+  assert.equal(await page.locator('[data-board-toolbar] select[data-size]').count(), 0, 'no size dial on the board');
   assert.equal(await page.locator('[data-board-toolbar] [data-media-scale]').count(), 0, 'the slider is gone');
-  assert.ok(await page.locator('[data-board-toolbar] select[data-size]').evaluate((n) => n.classList.contains('pillsel')), 'the size dial is a pill like its neighbours');
-  assert.deepEqual(await page.locator('[data-board-toolbar] select[data-size]').evaluate((n) => [...n.options].map((o) => o.value)), ['1', '2', '3', '4']);
+  const boardUrl = page.url();
   const stageH = () => page.locator('.stage').first().evaluate((n) => n.getBoundingClientRect().height);
+  await page.waitForSelector('.stage');
   const beforeH = await stageH();
-  await page.locator('[data-board-toolbar] select[data-size]').selectOption('1');
-  await page.waitForFunction(() => document.documentElement.getAttribute('data-cardsize') === '1');
+  const setSize = async (n) => {
+    await page.goto(new URL('/me', boardUrl).href);
+    await page.locator(`#pref-cardsize button[data-notch="${n}"]`).click();
+    await page.waitForFunction((v) => document.documentElement.getAttribute('data-cardsize') === v, String(n));
+    await page.goto(boardUrl);
+    await page.waitForSelector('.stage');
+  };
+  await setSize(1);
   const smallH = await stageH();
   assert.ok(smallH < beforeH, `size 1 lowers the stage (${beforeH}px → ${smallH}px)`);
-  await page.locator('[data-board-toolbar] select[data-size]').selectOption('4');
-  await page.waitForFunction(() => document.documentElement.getAttribute('data-cardsize') === '4');
+  await setSize(4);
   assert.ok(await stageH() > smallH, 'size 4 raises it again');
-  // it is remembered on this device (a trending board is not restorable by URL
-  // — its source registry is in-memory — so the preference itself is the check)
   assert.equal(await page.evaluate(() => localStorage.getItem('forage.cardsize')), '4');
   assert.equal(await page.evaluate(() => localStorage.getItem('forage.mediascale')), null, 'nothing writes the retired key');
-  // and it stays in compact view: the size is about the card, not the media
-  await page.locator('[data-board-toolbar] select[data-density]').selectOption('compact');
-  await page.waitForSelector('.postrow.compact');
-  assert.equal(await page.locator('[data-board-toolbar] select[data-size]').count(), 1, 'the size dial stays in compact');
-  await page.locator('[data-board-toolbar] select[data-density]').selectOption('card');
-  await page.waitForSelector('.stage');
 
   // board-cards Phase 7, revised by v11 (owner, 2026-09-01: "remove this
   // duplicate box on the right"): the rail's Feeds card is GONE — signed in it

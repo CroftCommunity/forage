@@ -52,7 +52,6 @@ import * as indexPrefs from '../index-prefs.js';
 import * as indexPds from '../index-pds.js';
 import * as rail from '../rail.js';
 import { POST_LIMITS, IMAGE_LIMITS, graphemes, withTag } from '../compose.js';
-import { cardSizeDial } from '../card-size.js';
 import * as pageSize from '../page-size.js';
 import * as boardBuffer from '../board-buffer.js';
 import { settingsView } from './views.js';
@@ -1018,7 +1017,7 @@ function boardToolbar(onChange, { timeframes = TIMEFRAMES, refresh = null, onTyp
     // feed-position D13: refresh sits OUTBOARD of the two display dials. It
     // acts on content where they act on presentation, and the outermost slot
     // is the one a thumb reaches — so it is last, at the column's right edge.
-    extra: [typeFilter.typeSelect(el, { onPicked: onType }), el('span', { class: 'grow' }), densityDial(el, () => onChange()), cardSizeDial(el),
+    extra: [typeFilter.typeSelect(el, { onPicked: onType }), el('span', { class: 'grow' }), densityDial(el, () => onChange()),
       ...(refresh ? [refresh.live, refresh.node] : [])],
   }));
   drawBar();
@@ -1046,11 +1045,16 @@ const moreLabel = (rs) => (countsPosts(rs) ? `More · ${pageSize.active()}` : 'M
 // The posts renderBoard will draw, asked one at a time: the ring, the reader's languages, the
 // type, and in Gram a post there is something of to show. Forum draws a topic by what it is
 // about, so a post there counts by its original.
-function showsOnBoard() {
+function showsOnBoard(onBoard = null) {
   const prefs = lang.active();
   const mode = viewMode.active();
   const subject = (p) => (mode === 'forum' && p.original && !isGone(p.original.id) ? p.original : p);
-  return (p) => !isGone(p.id) && lens.inRing(p) && lang.matches(p, prefs) && typeFilter.matches(subject(p)) && viewMode.ofKind([p], mode).length > 0;
+  const shows = (p) => !isGone(p.id) && lens.inRing(p) && lang.matches(p, prefs) && typeFilter.matches(subject(p)) && viewMode.ofKind([p], mode).length > 0;
+  if (mode !== 'forum' || !onBoard) return shows;
+  // In Forum a post adds a row only when its topic is new to the board (plan 2027-01-01, phase 4):
+  // a response waits behind its topic's opener, so "More · 25" counts 25 topics, not 25 posts.
+  const topics = new Set(onBoard.filter(shows).map((p) => subject(p).id));
+  return (p) => { if (!shows(p)) return false; const k = subject(p).id; if (topics.has(k)) return false; topics.add(k); return true; };
 }
 
 // What decided which posts a page could hold: the account's mutes, blocks and label settings.
@@ -1126,9 +1130,9 @@ function pagedBoard({ key, ring, inForce, adopt, fetchTap, lookAhead, more, repa
 
 // One tap's worth, fetched before the tap: null when that much is already kept, when
 // there is no further page, or when a tap here is not a number of posts.
-function aheadOf(rs, { ahead = [], cursor }, fill) {
+function aheadOf(rs, { posts = [], ahead = [], cursor }, fill) {
   const n = pageSize.active();
-  if (!cursor || !countsPosts(rs) || ahead.filter(showsOnBoard()).length >= n) return null;
+  if (!cursor || !countsPosts(rs) || ahead.filter(showsOnBoard(posts)).length >= n) return null;
   // Nobody asked for this page. Under a ring most of it may be hidden, so it is one page and
   // not a search for a full tap's worth.
   return fill({ ahead, cursor }, n, lens.posture().ring?.members ? 1 : undefined).then((next) => ({ ahead: [...next.posts, ...next.ahead], cursor: next.cursor }));
@@ -1314,7 +1318,7 @@ function renderBoard(card, loaded, { ringBar, wholeCorpus = false, reelOrigin = 
     else if (typeof node.scrollIntoView === 'function') requestAnimationFrame(() => (card.querySelector('.reel') ?? node).scrollIntoView({ block: 'start' }));
     return;
   }
-  card.replaceChildren(...(topics ? [...(ordered.length ? topicsNote() : []), ...ordered.map((t) => topicNode(t, view))] : ordered.map((p) => lensRow(p, view))), ...fewNode());
+  card.replaceChildren(...(topics ? ordered.map((t) => topicNode(t, view)) : ordered.map((p) => lensRow(p, view))), ...fewNode());
   if (hidden > 0) {
     card.append(el('div', { class: 'xs muted', style: 'padding:6px', 'data-lang-hidden': String(hidden) },
       langHiddenWords(hidden, 'post', prefs), el('a', { href: '/me' }, 'change that ›')));
@@ -1364,17 +1368,34 @@ function answersLine(p) {
 
 // ---- Forum: topics (plan 2026-12-23-plan-formats-and-types) ----
 //
-// The post people are talking about, then what was said about it, then the way to more.
-function topicNode({ post, responses }, view) {
+// The post people are talking about, one row, and the way to what was said about it. Since plan
+// 2027-01-01 (phase 4) a board is its topics alone, as reddit.com is: the owner, 2026-12-30, "we
+// should only be seeing kind of top level threads". What the board holds about a topic waits
+// behind its opener with the network's best replies, and a topic that is here only because of
+// what somebody said about it names them in one line above it.
+function topicNode(topic, view) {
+  const { post, responses } = topic;
   const said = (p, depth, under) => {
     const row = lensRow(p, 'compact', { under });
     row.classList.add('said');
     row.style.setProperty('--depth', Math.min(depth, 2)); // a phone has room for three levels
     return row;
   };
-  return el('article', { class: 'topic', 'data-topic': post.id }, lensRow(post, view, { under: null }),
-    el('div', { class: 'topic-said' }, ...responses.map((r) => said(r.post, r.depth, r.under)),
-      topicReplies(post, responses.map((r) => r.post), (p) => said(p, 0, post.id))));
+  return el('article', { class: 'topic', 'data-topic': post.id }, topicWhy(topic), lensRow(post, view, { under: null }),
+    el('div', { class: 'topic-said' }, topicReplies(post, responses, said)));
+}
+
+// Who brought a topic the board does not hold itself: the ring counts it because of them, and
+// with their words behind the opener this line is the reason it is on the page.
+function topicWhy({ post, loaded, responses }) {
+  if (loaded || !responses.length) return null;
+  const people = [...new Set(responses.map((r) => r.post.author).filter(Boolean))];
+  const quoted = responses.every((r) => !r.post.replyTo && (r.post.quoted?.uri === post.id || r.post.original?.id === post.id));
+  const replied = responses.every((r) => !!r.post.replyTo);
+  const who = `@${people[0] ?? 'someone'}`;
+  const words = people.length > 1 ? `${who} and ${plural(people.length - 1, 'other')} responded`
+    : quoted ? `${who} quoted this` : replied ? `${who} replied` : `${who} responded`;
+  return el('div', { class: 'xs muted topic-brought', 'data-topic-why': '1' }, `\u2934 ${words}`);
 }
 
 // What the reader opened under a topic, by the topic's uri, for as long as the page lives
@@ -1383,31 +1404,35 @@ const openedReplies = new Map();
 // Joined and not encoded: a ring can be thousands of accounts, and every topic asks.
 const repliesRules = () => `${session?.did ?? ''} ${!!lens.posture().ring?.opensThreads} ${filteredBy({ ringToo: true })}`;
 // A board brings few replies with it (2 topics in 197 on Discover, 2026-12-23), so they are
-// asked for one topic at a time, when the reader asks (owner, 2026-12-23).
+// asked for one topic at a time, when the reader asks (owner, 2026-12-23). `held` are the
+// responses the board itself holds ({ post, depth, under }): a tap shows them first, then the
+// network's best replies that are not among them, and asks nothing when they are all of it.
 function topicReplies(post, held, said) {
   const host = el('div', {});
   const rules = repliesRules();
-  const onBoard = new Set(held.map((p) => p.id));
+  const onBoard = new Set(held.map((r) => r.post.id));
+  const heldReplies = held.filter((r) => r.post.replyTo?.uri === post.id).length;
   const count = post.commentCount;
   const thread = () => el('a', { class: 'topic-more', href: `/p?uri=${encodeURIComponent(post.id)}` }, count === 1 ? 'Open the thread ›' : `See all ${plural(count, 'reply', 'replies')} ›`);
   const button = (words, busy = false) => {
-    const b = el('button', { type: 'button', class: 'topic-more', 'data-topic-replies': '1', ...(busy ? { 'aria-disabled': 'true' } : {}) }, words);
+    const b = el('button', { type: 'button', class: 'topic-more', 'data-topic-replies': '1', 'data-held': String(held.length), ...(busy ? { 'aria-disabled': 'true' } : {}) }, words);
     if (!busy) b.addEventListener('click', ask);
     return b;
   };
+  const heldRows = () => held.filter((r) => !isGone(r.post.id)).map((r) => said(r.post, r.depth, r.under));
   const drawn = () => {
     const rec = openedReplies.get(post.id);
     if (rec?.rules !== rules) {
-      if (!count) return [];
-      if (held.filter((p) => p.replyTo?.uri === post.id).length >= count) return [thread()];
-      return [button(count === 1 ? 'Show 1 reply' : `Show top replies · ${fmtScore(count)}`)];
+      if (!count && !held.length) return [];
+      return [button(count === 1 ? 'Show 1 reply' : count ? `Show top replies · ${fmtScore(count)}` : `Show ${plural(held.length, 'response')}`)];
     }
     rec.paint = paint;
-    if (rec.state === 'busy') return [button('Loading…', true)];
+    if (rec.state === 'busy') return [...heldRows(), button('Loading…', true)];
     if (rec.state === 'gone') return [el('p', { class: 'topic-why', role: 'status' }, 'This post has been deleted.')];
-    if (rec.state === 'failed') return [el('p', { class: 'topic-why', role: 'alert' }, `Could not load the replies. ${rec.why}`), button('Try again')];
-    const fresh = rec.posts.filter((p) => !onBoard.has(p.id) && !isGone(p.id));
-    return [...(fresh.length ? fresh.map(said) : [el('p', { class: 'topic-why', role: 'status' }, 'No other replies to show here.')]), thread()];
+    if (rec.state === 'failed') return [...heldRows(), el('p', { class: 'topic-why', role: 'alert' }, `Could not load the replies. ${rec.why}`), button('Try again')];
+    const fresh = rec.posts.filter((p) => !onBoard.has(p.id) && !isGone(p.id)).map((p) => said(p, 0, post.id));
+    const rows = [...heldRows(), ...fresh];
+    return [...(rows.length ? rows : [el('p', { class: 'topic-why', role: 'status' }, 'No other replies to show here.')]), ...(count ? [thread()] : [])];
   };
   const paint = () => {
     const focused = host.contains(document.activeElement);
@@ -1417,6 +1442,8 @@ function topicReplies(post, held, said) {
   const ask = () => {
     const rec = { rules, state: 'busy', posts: [], why: '', paint };
     openedReplies.set(post.id, rec);
+    // what the board holds is every reply there is: nothing to ask the network for
+    if (heldReplies >= count) { rec.state = 'open'; paint(); return; }
     paint();
     lens.topReplies(post.id, { except: [...onBoard] })
       .then((posts) => Object.assign(rec, { state: 'open', posts }), (e) => {
@@ -1427,22 +1454,6 @@ function topicReplies(post, held, said) {
   };
   paint();
   return host;
-}
-
-// Forum was a row for every post until 2026-12-23. Said once on a device (owner, 2026-12-22).
-const NOTE_KEY = 'forage.note.topics';
-let noteRead = false;
-function topicsNote() {
-  try { noteRead ||= localStorage.getItem(NOTE_KEY) === '1'; } catch { /* private mode: until this page goes */ }
-  if (noteRead) return [];
-  const node = el('div', { class: 'topics-note', 'data-topics-note': '1' },
-    el('span', {}, 'Forum now groups posts into topics. The old layout is Chirp.'),
-    el('button', { type: 'button', class: 'btn sm', onclick: () => {
-      noteRead = true;
-      try { localStorage.setItem(NOTE_KEY, '1'); } catch { /* private mode */ }
-      node.remove();
-    } }, 'Dismiss'));
-  return [node];
 }
 
 // Gram's screen for a post with no picture or video of its own: its words, large, and
@@ -1546,6 +1557,8 @@ const lensRow = (p, view = 'card', { inGram = false, under } = {}) => {
     feedCrumb: false,
     domainLine: false, // v13 (J): the card carries the host
     compact: view === 'compact',
+    // Gram's rail carries Save as well (plan 2027-01-01, phase 2); the forum's row keeps it in ⋯
+    ...(inGram ? { saveButton: saveButton(p) } : {}),
   });
 };
 
@@ -1874,11 +1887,11 @@ function feedBoardView(entry, preInfo) {
   const paged = pagedBoard({
     key: cacheKey, ring, inForce: () => filteredBy(), more, repaint: () => repaint(),
     adopt: (rec) => { allPosts.splice(0, Infinity, ...rec.posts); ahead = rec.ahead ?? []; nextCursor = rec.cursor ?? null; reelMembers = rec.members ?? reelMembers; },
-    lookAhead: (rec) => aheadOf(rs, rec, (from, n, maxFetches) => boardBuffer.fill(from, { fetchNext: fetchPage, isShowable: showsOnBoard(), n, maxFetches })),
+    lookAhead: (rec) => aheadOf(rs, rec, (from, n, maxFetches) => boardBuffer.fill(from, { fetchNext: fetchPage, isShowable: showsOnBoard(allPosts), n, maxFetches })),
     fetchTap: async () => {
       let next;
       if (countsPosts(rs)) {
-        next = await boardBuffer.fill({ ahead, cursor: nextCursor }, { fetchNext: fetchPage, isShowable: showsOnBoard(), n: pageSize.active() });
+        next = await boardBuffer.fill({ ahead, cursor: nextCursor }, { fetchNext: fetchPage, isShowable: showsOnBoard(allPosts), n: pageSize.active() });
       } else {
         // no number was promised: whatever is kept, and one page
         const page = nextCursor ? await fetchPage(nextCursor) : { posts: [], cursor: null };
@@ -1911,7 +1924,7 @@ function feedBoardView(entry, preInfo) {
   // is judged on its own.
   let pending = [];
   // Only posts the board would show are news; the rest wait with them for a wider ring.
-  const newsCount = () => pending.filter(showsOnBoard()).length;
+  const newsCount = () => pending.filter(showsOnBoard(allPosts)).length;
   const announce = () => { const n = newsCount(); refresh.setState(n ? 'news' : 'rest', n); };
   const refresh = refreshControl({
     onRefresh: () => {
@@ -2207,8 +2220,8 @@ export function lensMixView(params) {
     },
     lookAhead: (rec) => {
       const from = pager();
-      return aheadOf(rs, { ahead: rec.ahead, cursor: orNull(rec.cursor) }, (at, n, maxFetches) => rowsReady
-        .then(() => boardBuffer.fill(at, { fetchNext: from.fetchNext, isShowable: showsOnBoard(), n, maxFetches })))
+      return aheadOf(rs, { posts: rec.posts ?? allPosts, ahead: rec.ahead, cursor: orNull(rec.cursor) }, (at, n, maxFetches) => rowsReady
+        .then(() => boardBuffer.fill(at, { fetchNext: from.fetchNext, isShowable: showsOnBoard(rec.posts ?? allPosts), n, maxFetches })))
         ?.then((next) => ({ ...next, cursor: { ...next.cursor, ...from.waiting }, info: { ...rec.info, failures: from.silent() } }));
     },
     fetchTap: async () => {
@@ -2217,7 +2230,7 @@ export function lensMixView(params) {
       const from = pager();
       const counted = countsPosts(rs);
       const next = await boardBuffer.fill({ ahead, cursor: orNull(cursors) }, counted
-        ? { fetchNext: from.fetchNext, isShowable: showsOnBoard(), n: pageSize.active() }
+        ? { fetchNext: from.fetchNext, isShowable: showsOnBoard(allPosts), n: pageSize.active() }
         : { fetchNext: from.fetchNext, isShowable: () => true, n: Infinity, maxFetches: 1 }); // no number was promised: one page
       allPosts = [...allPosts, ...next.posts];
       ahead = next.ahead;
@@ -2610,6 +2623,41 @@ function muteWordSheet() {
   input.focus();
 }
 
+// Save, from the ⋯ menu or from Gram's rail (plan 2027-01-01, phase 2; the owner, 2026-12-30:
+// "heart comment repost send and save. You should just go ahead and do that"). One press is one
+// request: a second one while the first is on its way is dropped. Every Save button for the post
+// is told in place, never by a repaint, which would lose the reader's place (owner, 2026-09-16).
+const saving = new Set();
+function paintSave(uri, on, busy = false) {
+  for (const b of document.querySelectorAll(`[data-save][data-uri="${CSS.escape(uri)}"]`)) {
+    b.setAttribute('aria-pressed', String(!!on));
+    b.setAttribute('aria-label', on ? 'Unsave' : 'Save');
+    b.querySelector('[data-save-glyph]').textContent = on ? '\u2605' : '\u2606';
+    b.querySelector('.n').textContent = on ? 'Saved' : 'Save';
+    if (busy) b.setAttribute('aria-busy', 'true'); else b.removeAttribute('aria-busy');
+  }
+}
+async function toggleSave(p) {
+  if (!session) { openAuthSheet(); return; }
+  if (saving.has(p.id)) return;
+  saving.add(p.id);
+  const on = !p.saved;
+  paintSave(p.id, p.saved, true);
+  try {
+    await learnState(p);
+    if (p.saved !== on) await lens.bookmark(p.id, p.cid, on);
+    p.saved = on; acted(p); toast(on ? 'Saved.' : 'Removed from saved.', 'ok');
+  } catch (e) { console.warn('forage: bookmark refused', e); toast(e.message, 'err'); }
+  finally { saving.delete(p.id); paintSave(p.id, p.saved); }
+}
+function saveButton(p) {
+  const b = el('button', { type: 'button', class: 'cbtn', 'data-save': '1', 'data-uri': p.id, 'aria-pressed': String(!!p.saved),
+    'aria-label': p.saved ? 'Unsave' : 'Save', title: 'Save to your saved posts on Bluesky' },
+    el('span', { 'aria-hidden': 'true', 'data-save-glyph': '1' }, p.saved ? '\u2605' : '\u2606'), el('span', { class: 'n' }, p.saved ? 'Saved' : 'Save'));
+  b.addEventListener('click', () => toggleSave(p));
+  return b;
+}
+
 function lensMenuGroups(p, { kind, onDeleted }) {
   const rkey = String(p.id).split('/').pop();
   const app = appFor(session?.serverMetadata?.issuer ?? null); // v13 decision 28
@@ -2630,15 +2678,8 @@ function lensMenuGroups(p, { kind, onDeleted }) {
   // press reads Unsave without one. The rerender() that used to follow rebuilt
   // the whole board under the sheet and lost the reader's place in the stream
   // (owner, from the phone, 2026-09-16); Mute thread below never had it.
-  first.push({ label: p.saved ? 'Unsave' : 'Save', icon: '☆', onSelect: async () => {
-    const on = !p.saved;
-    try {
-      await learnState(p);
-      if (p.saved !== on) await lens.bookmark(p.id, p.cid, on);
-      p.saved = on; acted(p); toast(on ? 'Saved.' : 'Removed from saved.', 'ok');
-    }
-    catch (e) { console.warn('forage: bookmark refused', e); toast(e.message, 'err'); }
-  } });
+  // Gram's rail has the same press (plan 2027-01-01, phase 2): toggleSave, one for both.
+  first.push({ label: p.saved ? 'Unsave' : 'Save', icon: '☆', onSelect: () => toggleSave(p) });
   const rootUri = kind === 'comment' ? (p.postId || p.id) : p.id;
   const thread = [
     { label: p.threadMute ? 'Unmute thread' : 'Mute thread', icon: '🔕', onSelect: async () => {

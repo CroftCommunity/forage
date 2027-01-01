@@ -96,8 +96,15 @@ async function sharingCounts() {
     'getPostThread': { thread: { post: item(bob, 'b1').post, replies: [{ post: item(STRANGER, 'x1').post, replies: [] }] } }, 'getQuotes': { posts: [] } } });
   try {
     const { page: p } = s;
-    await becomes(p, ['b1', 'c1', 'd1', 'q1', 'r1'], 'shared, quoted and answered posts are here; the strangers\' own are not');
+    await becomes(p, ['b1', 'c1', 'd1'], 'shared, quoted and answered posts are here as topics; the strangers\' own are not');
     await says(p, 'Follows · 3 of the 5 topics hereShow World');
+    // plan 2027-01-01 phase 4: the friend's words wait behind the topic's opener, and the line above
+    // the topic is why a stranger's post is on a Follows board
+    const why = (id) => p.locator('[data-topic]', { hasText: `post ${id}` }).locator('[data-topic-why]').innerText();
+    assert.equal(await why('c1'), '\u2934 @friend.test quoted this');
+    assert.equal(await why('d1'), '\u2934 @friend.test replied');
+    await p.locator('[data-topic]', { hasText: 'post c1' }).locator('[data-topic-replies]').click();
+    await becomes(p, ['b1', 'c1', 'd1', 'q1'], 'the quote is a tap away');
     assert.match(await p.locator('.postrow', { hasText: 'post b1' }).innerText(), /reposted by @friend\.test/);
     await p.selectOption('.masthead select[data-view-select]', 'chirp');
     await says(p, 'Follows · 3 of the 5 posts hereShow World', 'in Chirp each post is its own');

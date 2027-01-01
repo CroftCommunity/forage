@@ -341,9 +341,9 @@ active):
   follows one hop out) addable — on every board, feeds and hashtags included,
   counting what those people reposted, quoted and answered; a line says how many
   that left, with the way back to everyone; the **View dropdown** in the top bar chooses how a board is shown
-  — **Forum** (topics: a post, with the quotes of it and replies to it underneath,
-  and its best-liked replies on a tap), **Chirp** (a row for every post) or **Gram**
-  (one post per screen, videos playing muted and looping) — with a *Default view* on your account page and the dropdown's choice
+  — **Forum** (topics, one row each as on Reddit: the quotes of it and replies to it
+  that the board holds, and its best-liked replies, behind a tap), **Chirp** (a row for every post) or **Gram**
+  (one post per screen, videos playing muted and looping, Save on its column of buttons) — with a *Default view* on your account page and the dropdown's choice
   lasting the visit; the **type** control beside the sort shows only text, photos
   or videos, in any view; at a people stop, Gram on Photo or Video is the
   people themselves, asked a few at a time as you reach the end, and with *Direct
@@ -370,9 +370,9 @@ bsky.app. `/feeds` is feed discovery (searchable); every feed board carries its
 card.
 
 **Reading controls**, on every board: sort and timeframe (honestly scoped — they
-sort the *loaded* window, and say so), card or compact view, a four-notch card
-size (how much room a post takes, and how tall its pictures stand on their stage),
-and content languages. A post declaring a language you do
+sort the *loaded* window, and say so), card or compact view, and content
+languages. In **Settings** (the drawer, signed in or out): a four-notch card size
+(how much room a post takes, and how tall its pictures stand on their stage). A post declaring a language you do
 not read is *annotated*, never hidden, until you choose otherwise — and when a
 filter does hide something, the board says how many and links to the setting.
 

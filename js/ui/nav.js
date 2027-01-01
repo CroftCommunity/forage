@@ -73,9 +73,11 @@ export function navTree({ el, session, feeds, tags, current, mixes = [] }) {
   item('starter-packs', 'Browse starter packs', '✦', '/starter-packs');
   item('hashtags', 'Browse hashtags', '#', '/hashtags');
   // Owner, 2026-09-25: signed out, the bar's one account control is the sign-in door, so
-  // a guest's Preferences — the skin, the card size, the languages, all theirs to change —
-  // is this row. Signed in the account button is the door, and one door is enough.
-  if (!session) item('preferences', 'Preferences', '\u2699', '/me');
+  // a guest's settings — the skin, the card size, the languages, all theirs to change —
+  // are this row. Plan 2027-01-01 (phase 3) gives it to a signed-in reader too, and calls it
+  // Settings: the owner looked for settings in the drawer and did not find them (2026-12-30).
+  // That reverses 2026-09-25's "one door is enough". The id stays, for the journeys.
+  item('preferences', 'Settings', '\u2699', '/me');
   // what Forage counts about its use, and the switch that turns sharing off
   item('usage', 'Usage data', '\u03A3', '/usage');
 
