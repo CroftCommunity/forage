@@ -801,13 +801,11 @@ export async function run() {
     'card mode never prints the literal [image] placeholder above a rendered image');
   await page.locator('[data-board-toolbar] select[data-density]').selectOption('compact');
   await page.waitForSelector('.postrow.compact');
-  // feed-row v1 (2026-08-30): compact KEEPS the picture — density tightens the
-  // row, it does not take the content out of it (the owner's phone ran the
-  // phpBB skin, which prefers compact, and saw no pictures in the feed). The
-  // placeholder still never prints, and the 40px title-thumb is gone with the
-  // rule it served.
-  assert.ok(await page.locator('.postrow.compact .stage img.stage-fore').count() >= 2,
-    'compact rows still render the image posts on their stage');
+  // feed-row v1 (2026-08-30) as revised 2027-01-01 (plan 2027-01-01, phase 6): compact keeps the picture
+  // in the row, as a thumbnail at its right (old Reddit made for a phone), not on a stage. The
+  // placeholder still never prints, and the 40px title-thumb stays gone.
+  assert.ok(await page.locator('.postrow.compact .row-thumb[data-thumb-kind="images"] img').count() >= 2,
+    'compact rows keep the image posts, as thumbnails');
   assert.equal(await page.locator('.posttitle', { hasText: '[image]' }).count(), 0,
     'compact never prints the literal [image] either — the picture is there');
   assert.equal(await page.locator('img.title-thumb').count(), 0,
