@@ -1024,6 +1024,38 @@ function boardToolbar(onChange, { timeframes = TIMEFRAMES, refresh = null, onTyp
   return el('div', { class: 'row wrap', style: 'gap:6px;margin:6px 0;align-items:center', 'data-board-toolbar': '1' }, barHost);
 }
 
+// ---- Gram's comments in a sheet (plan 2027-01-01, phase 9) ----
+// The owner, 2026-12-30, on a picture app: "if I open up the comments it opens a scroll box that I can close…
+// the better". The sheet is the thread page's own view in a top-layer dialog, so there is one way to draw a
+// thread. The address stays; the sheet is a history entry so Android's Back closes it, and main.js asks
+// closeThreadSheet() before a popstate reaches render(), which would rebuild the reel and lose the frame.
+// Not a screen for the usage counts: the address does not change and no render runs for it.
+let openSheet = null;
+function openThreadSheet(p) {
+  closeThreadSheet();
+  const out = lensThreadView({}, { uri: encodeURIComponent(p.id) });
+  const close = el('button', { type: 'button', class: 'btn sm', 'data-sheet-close': '1' }, 'Close');
+  const dialog = el('dialog', { class: 'sheet thread-sheet', 'data-thread-sheet': p.id, 'aria-label': 'Comments' },
+    el('div', { class: 'row spread thread-sheet-head' }, el('strong', {}, 'Comments'), close), out.main);
+  openSheet = { dialog, cleanup: out.main?._cleanup, from: document.activeElement };
+  close.addEventListener('click', () => history.back());
+  dialog.addEventListener('cancel', (e) => { e.preventDefault(); history.back(); }); // Esc is Back too
+  document.body.append(dialog);
+  dialog.showModal();
+  history.pushState({ ...(history.state || {}), sheet: 1 }, '');
+}
+// true when there was a sheet to close (main.js then skips the render a popstate would have run)
+export function closeThreadSheet() {
+  if (!openSheet) return false;
+  const { dialog, cleanup, from } = openSheet;
+  openSheet = null;
+  try { cleanup?.(); } catch (e) { console.warn('forage: the comment sheet did not clean up', e); }
+  dialog.close();
+  dialog.remove();
+  if (from?.isConnected) from.focus({ preventScroll: true });
+  return true;
+}
+
 // ---- Gram full screen (plan 2027-01-01, phase 8) ----
 // The owner, 2026-12-30, on a site in the browser's full screen: "I'd like a way for it to be full screen…
 // This is what I'd like it to look like." The page is the fullscreen element, not the reel: the reel is
@@ -1604,7 +1636,7 @@ const lensRow = (p, view = 'card', { inGram = false, under } = {}) => {
     // never postRow's default anchor, which `.posttitle.posttext a` paints blue
     : p.title ? el('div', { class: 'posttitle posttext', 'data-alt-title': '1' }, p.title)
     : undefined;
-  return postRow(p, !!session, {
+  const row = postRow(p, !!session, {
     onVote: lensVote(p),
     onGuest: session ? null : openAuthSheet, // board-cards decision 1: the guest's pill is the door
     href: threadPath,
@@ -1642,6 +1674,14 @@ const lensRow = (p, view = 'card', { inGram = false, under } = {}) => {
     // Gram's rail carries Save as well (plan 2027-01-01, phase 2); the forum's row keeps it in ⋯
     ...(inGram ? { saveButton: saveButton(p) } : {}),
   });
+  // Gram's comments open in a sheet over the frame (plan 2027-01-01, phase 9). The replies link is the one door:
+  // the rail's button, a tap on the words and the row's ground all press it. A modified click still opens /p.
+  if (inGram) row.querySelector('.actions a.replies')?.addEventListener('click', (e) => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    openThreadSheet(p);
+  });
+  return row;
 };
 
 // 3u: name the language when the post declared one you do not read. With no

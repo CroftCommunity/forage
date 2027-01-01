@@ -344,7 +344,8 @@ active):
   — **Forum** (topics, one row each as on Reddit: the quotes of it and replies to it
   that the board holds, and its best-liked replies, behind a tap), **Chirp** (a row for every post) or **Gram**
   (one post per screen, videos playing muted and looping, Save on its column of buttons,
-  and a Full screen button: the browser's own full screen where it allows, Forage's bar gone everywhere) — with a *Default view* on your account page and the dropdown's choice
+  and a Full screen button: the browser's own full screen where it allows, Forage's bar gone everywhere;
+  its comments open in a sheet over the picture, and Back closes it where you were) — with a *Default view* on your account page and the dropdown's choice
   lasting the visit; the **type** control beside the sort shows only text, photos
   or videos, in any view; at a people stop, Gram on Photo or Video is the
   people themselves, asked a few at a time as you reach the end, and with *Direct

@@ -1140,6 +1140,11 @@ dialog.authsheet, dialog.sheet {
   box-shadow: var(--card-shadow);
 }
 dialog.authsheet::backdrop, dialog.sheet::backdrop { background: var(--scrim); }
+/* Gram's comments (plan 2027-01-01, phase 9): a sheet from the foot of the screen, the frame still above it */
+dialog.sheet.thread-sheet { position: fixed; inset: auto 0 0 0; margin: 0; width: 100%; max-width: 640px; margin-inline: auto; height: 72dvh; max-height: 72dvh;
+  overflow-y: auto; border-radius: var(--radius-card) var(--radius-card) 0 0; padding: var(--s3); }
+.thread-sheet-head { position: sticky; top: calc(-1 * var(--s3)); z-index: 1; align-items: center; padding: var(--s2) 0; background: var(--card); }
+.thread-sheet-head .btn { min-height: 44px; min-width: 44px; }
 /* a generic sheet (the report sheet, the mute-word sheet — 4b): the authsheet's
    box on a phone, a centred dialog on a desktop */
 @media (min-width: 481px) {
