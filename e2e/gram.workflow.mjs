@@ -9,6 +9,7 @@
 //   7. white words over a white picture can be read, in every skin that restyles a row
 //   8. the dots of a carousel are small to look at and a thumb's width to press
 //   9. Save is on the rail (plan 2027-01-01, phase 2): one request a press, the menu agrees, a guest is asked to sign in
+//  10. full screen (phase 8): the page where the browser allows, Forage's bar gone everywhere, Exit on the reel's bar
 import assert from 'node:assert/strict';
 import { scenario } from './harness/scenario.mjs';
 import { FAKE_SIGNED_IN } from './harness/mock-mix.mjs';
@@ -194,7 +195,49 @@ async function saves() {
   }, { signedIn: false, responses: { ...wrote, ...RESPONSES } });
 }
 
-const CLAIMS = { saves, clipIsGram, pressable, saidOnce, videoHolds, youtubeGoes, typeTurns, readable, dots };
+// plan 2027-01-01 phase 8: Gram full screen. The owner, 2026-12-30, after a game site went full screen:
+// "I'd like a way for it to be full screen… This is what I'd like it to look like." Where the browser
+// can (Chrome on Android), the page goes full screen; everywhere, Forage's own bar leaves and the
+// frames fill the screen; an Exit stays on the reel's bar, because the View dropdown left with the bar.
+const NO_FULLSCREEN = 'delete Element.prototype.requestFullscreen; delete Element.prototype.webkitRequestFullscreen;';
+async function fullScreen() {
+  const full = (p) => p.locator('.reel-bar [data-full-screen]');
+  const state = (p) => p.evaluate(() => ({ immersive: document.documentElement.hasAttribute('data-immersive'),
+    fs: document.fullscreenElement === document.documentElement, bar: getComputedStyle(document.querySelector('.masthead')).display !== 'none',
+    fills: Math.abs(document.querySelector('.reel').getBoundingClientRect().height - innerHeight) <= 2 }));
+  await open({ width: 390, height: 844 }, [inMode('gram')], async (p) => {
+    assert.equal(await full(p).getAttribute('aria-label'), 'Full screen');
+    await full(p).click();
+    await p.waitForFunction(() => document.documentElement.hasAttribute('data-immersive'));
+    await p.waitForFunction(() => document.fullscreenElement === document.documentElement);
+    assert.deepEqual(await state(p), { immersive: true, fs: true, bar: false, fills: true }, 'full screen, the bar gone, the frames fill it');
+    assert.equal(await full(p).getAttribute('aria-label'), 'Exit full screen');
+    // another type is a new reel: full screen survives it (the element is the page, not the reel)
+    await p.locator('.reel [data-type-select]').selectOption('photo');
+    await p.waitForFunction(() => document.querySelector('.reel').dataset.type === 'photo');
+    assert.deepEqual(await state(p), { immersive: true, fs: true, bar: false, fills: true }, 'a new reel keeps it');
+    await full(p).click();
+    await p.waitForFunction(() => !document.documentElement.hasAttribute('data-immersive') && !document.fullscreenElement);
+    assert.deepEqual(await state(p), { immersive: false, fs: false, bar: true, fills: false }, 'Exit gives the bar back');
+    // the browser's own way out (Back, a swipe) ends Forage's too
+    await full(p).click();
+    await p.waitForFunction(() => document.fullscreenElement);
+    await p.evaluate(() => document.exitFullscreen());
+    await p.waitForFunction(() => !document.documentElement.hasAttribute('data-immersive'));
+  });
+  // the iPhone: no Fullscreen API; Forage's bar still leaves, and Exit still works
+  await open({ width: 390, height: 844 }, [inMode('gram'), NO_FULLSCREEN], async (p) => {
+    await full(p).click();
+    await p.waitForFunction(() => document.documentElement.hasAttribute('data-immersive'));
+    assert.deepEqual(await state(p), { immersive: true, fs: false, bar: false, fills: true });
+    // leaving the board leaves full screen: a thread is not a reel
+    await p.evaluate(() => { const a = Object.assign(document.createElement('a'), { href: '/me' }); document.body.append(a); a.click(); });
+    await p.waitForFunction(() => location.pathname === '/me' && !document.querySelector('.reel'));
+    assert.equal(await p.evaluate(() => document.documentElement.hasAttribute('data-immersive')), false);
+  });
+}
+
+const CLAIMS = { fullScreen, saves, clipIsGram, pressable, saidOnce, videoHolds, youtubeGoes, typeTurns, readable, dots };
 export async function run() {
   const only = process.env.CLAIM ? { [process.env.CLAIM]: CLAIMS[process.env.CLAIM] } : CLAIMS;
   for (const claim of Object.values(only)) await claim();

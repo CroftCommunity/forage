@@ -353,8 +353,13 @@ let currentCleanup = null;
 // What KIND of render this is lives in the router now (router.navKind), because a
 // VIEW needs it too: a board checks for new posts only when the reader ARRIVED,
 // and render() re-runs on every store change.
+let lastPath = null;
 function render() {
   const began = { at: performance.now(), asked: router.currentPath() };
+  // Gram's full screen belongs to the board it was asked on: another address leaves it (plan 2027-01-01, phase 8)
+  const path = began.asked.split('?')[0];
+  if (lastPath !== null && path !== lastPath) lensViews.leaveFullScreen();
+  lastPath = path;
   // dev bar (memory-only scaffolding, user 2026-08-26) + masthead always fresh
   devHost.replaceChildren(pmode.active() === 'memory' ? devBar() : '');
   mastHost.replaceChildren(masthead());
