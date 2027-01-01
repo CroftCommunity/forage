@@ -16,6 +16,8 @@
 // cannot hide anything the reader cannot already toggle back.
 import assert from 'node:assert/strict';
 import { scenario } from './harness/scenario.mjs';
+import { RESPONSES as TOPICS, BOARD_PATH as TOPICS_BOARD, PICTURE, WIDE } from './harness/mock-topics.mjs';
+import { inMode } from './harness/mock-reel.mjs';
 
 const rowsAreCompact = (page) => page.evaluate(() =>
   [...document.querySelectorAll('.postrow')].length > 0 &&
@@ -49,7 +51,51 @@ async function assertOneDressing(page, label) {
   assert.equal(await page.locator('#main select[data-size]').count(), 0, `${label}: no card size dial on a board`);
 }
 
+// plan 2027-01-01 phase 6: Compact is old Reddit made for a phone (the owner, 2026-12-30: "I expect
+// a compact to look more like this old Reddit but mobile optimized"). A picture, a video's poster or a
+// link card's image is a thumbnail at the row's right, the words are clamped, a quote is one line, and
+// the row is short. Card is unchanged. It reverses feed-row v1 (2026-08-30) by the owner's decision.
+async function oldReddit() {
+  const quoteUri = TOPICS.getFeed.feed[0].post.uri;
+  for (const mode of ['chirp', 'forum']) {
+    const s = await scenario('first-visit', { mode: 'bluesky', responses: TOPICS,
+      initScripts: [inMode(mode), `localStorage.setItem('forage.boardview', 'compact')`] });
+    try {
+      const { page } = s;
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto(s.origin + TOPICS_BOARD);
+      await page.waitForSelector('.postrow.compact');
+      const shape = (uri) => page.evaluate((u) => {
+        const row = document.querySelector(`.postrow[data-uri="${u}"]`);
+        const thumb = row.querySelector('.row-thumb'); const words = row.querySelector('.posttext');
+        const r = row.getBoundingClientRect(); const t = thumb?.getBoundingClientRect(); const w = words?.getBoundingClientRect();
+        return { height: Math.round(r.height), stage: !!row.querySelector('.stage, .rowbody .extcard, video'), kind: thumb?.dataset.thumbKind ?? null,
+          thumbW: t ? Math.round(t.width) : null, right: t ? Math.round(r.right - t.right) : null, beside: t && w ? t.left > w.left + 100 : null };
+      }, uri);
+      const pic = await shape(PICTURE);
+      assert.equal(pic.stage, false, `${mode}: no full picture in a compact row`);
+      assert.equal(pic.kind, 'images', `${mode}: a thumbnail of the picture`);
+      assert.ok(pic.thumbW <= 80 && pic.thumbW >= 56, `${mode}: a thumbnail, not a stage (${pic.thumbW}px)`);
+      assert.ok(pic.beside && pic.right <= 24, `${mode}: at the row's right, beside the words: ${JSON.stringify(pic)}`);
+      assert.ok(pic.height <= 180, `${mode}: a short row (${pic.height}px; the action row's 44px tap floor is in it)`);
+      assert.equal((await shape(WIDE)).kind, 'video', `${mode}: a video shows its poster, marked as a video`);
+      if (mode === 'chirp') {
+        const q = await page.evaluate((u) => { const row = document.querySelector(`.postrow[data-uri="${u}"]`);
+          const line = row.querySelector('[data-quoted-line]'); return { line: line ? Math.round(line.getBoundingClientRect().height) : null, card: !!row.querySelector('.card.quoted') }; }, quoteUri);
+        assert.ok(q.line && q.line <= 26 && !q.card, `a quote in a compact row is one line: ${JSON.stringify(q)}`);
+      }
+      await page.locator('#main .sortbar select[data-density]').selectOption('card');
+      await page.waitForFunction((u) => !document.querySelector(`.postrow[data-uri="${u}"]`).classList.contains('compact'), PICTURE);
+      assert.equal(await page.locator(`.postrow[data-uri="${PICTURE}"] .row-thumb`).count(), 0, `${mode}: Card keeps the full picture`);
+      const card = await shape(PICTURE);
+      assert.equal(card.stage, true, `${mode}: …on its stage`);
+      assert.ok(pic.height * 2 <= card.height, `${mode}: compact is under half the card row (${pic.height}px vs ${card.height}px)`);
+    } finally { await s.close(); }
+  }
+}
+
 export async function run() {
+  await oldReddit();
   // ---- the lens board wears the same dressing ---------------------------
   const lens = await scenario('first-visit', { responses: { 'getFeed': { feed: [{ post: {
     uri: 'at://did:plc:aa/app.bsky.feed.post/one', cid: 'cid-one',

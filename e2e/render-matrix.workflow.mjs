@@ -349,8 +349,19 @@ export async function run() {
     await page.evaluate(() => localStorage.setItem('forage.boardview', 'compact'));
     await page.reload();
     await page.waitForSelector('.postrow');
+    // Revised 2027-01-01 (plan 2027-01-01, phase 6, the owner: compact as old Reddit): a compact row keeps
+    // what the post carries, smaller: a picture, poster or link image is a thumbnail at the right, a
+    // quote is one line, and media with nothing to make a thumbnail of keeps its card.
     for (const shape of SHAPES) {
-      expect(shape, 'row', await observe(page, rowOf(shape.key)));
+      const card = shape.row;
+      const had = card.ownStage || card.ownGrid || card.ownExt || card.ownGif || card.carousel || card.strip;
+      const got = await page.locator(rowOf(shape.key)).evaluate((r) => ({ compact: r.classList.contains('compact'), thumb: !!r.querySelector('.row-thumb'),
+        media: !!r.querySelector('.rowbody :is(.stage, .extcard, .media-strip, .carousel, .grid)'), quoted: !!r.querySelector('[data-quoted-line], .card.quoted'),
+        words: !!r.querySelector('.posttext')?.textContent.trim() }));
+      assert.ok(got.compact, `${shape.key}: compact`);
+      if (had) assert.ok(got.thumb || got.media, `${shape.key}: compact keeps its media, as a thumbnail or its card: ${JSON.stringify(got)}`);
+      if (card.quoted) assert.ok(got.quoted, `${shape.key}: compact keeps what it quotes`);
+      if (card.words) assert.ok(got.words, `${shape.key}: compact keeps its words`);
     }
     await page.evaluate(() => localStorage.setItem('forage.boardview', 'card'));
 

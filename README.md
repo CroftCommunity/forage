@@ -370,7 +370,8 @@ bsky.app. `/feeds` is feed discovery (searchable); every feed board carries its
 card.
 
 **Reading controls**, on every board: sort and timeframe (honestly scoped — they
-sort the *loaded* window, and say so), card or compact view, and content
+sort the *loaded* window, and say so), card or compact view (compact is old Reddit
+made for a phone: the words, and a post's picture as a thumbnail at the right), and content
 languages. In **Settings** (the drawer, signed in or out): a four-notch card size
 (how much room a post takes, and how tall its pictures stand on their stage). A post declaring a language you do
 not read is *annotated*, never hidden, until you choose otherwise — and when a
