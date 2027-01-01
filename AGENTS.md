@@ -151,7 +151,7 @@ a change of ring asks the network nothing; threads are still shaped under it. Ru
 `/f/@creator/:rkey` feed board (the SHAREABLE form) ·
 `/f/:slug` the same board in-session · `/h/:tag` hashtag board · `/hashtags`
 browse hashtags · `/p?uri=` thread · `/u/:handle` profile · `/me` your session,
-accounts, moderation mirror **and Preferences** (E144 — `/settings` redirects
+accounts, moderation mirror **and Settings** (called Preferences until 2027-01-01; E144 — `/settings` redirects
 here in the lens; the memory population keeps its own) · `/usage` everything Forage has
 counted on this device, exactly what is sent to the usage receiver, and the switch for sharing it · `/feeds` discovery ·
 `/mode` · `/frontiers` (the divergence ledger, rendered). Cross-population
@@ -163,7 +163,7 @@ that was a tab AND a menu opener, so switching always opened a menu. On a phone
 the nav is a drawer, which costs no vertical space until opened. The masthead
 carries a hamburger, the skin toggle and ONE account control — **signed out that control is
 the sign-in door**, a 44px *Sign in* straight to the authorize screen with no stand-in for
-nobody, and a guest's Preferences is a row in the drawer (owner 2026-09-25: on the phones the
+nobody, and Settings is a row in the drawer, signed in too since 2027-01-01 (owner 2026-09-25: on the phones the
 stand-in was the 44px that wrapped a guest's bar to two rows at 320) — signed in a 44px avatar —
 the account's own picture, initials underneath as the not-yet-loaded state (plan
 2026-08-29 post-and-thread, decision 8) — because the bar fits a single row at
@@ -180,7 +180,7 @@ promise a count of posts.
 video, or the words themselves) — `js/view-mode.js`; a stored `clip`, the mode that went on
 2026-12-23, reads as `gram`. **Which posts** is the TYPE FILTER's business (`js/type-filter.js`:
 all, text, photo or video, beside the sort and over Gram's frames; a GIF is video, a link card is
-text), for the visit, on this device, never on a mix, and it never asks the network. Keys `forage.viewdefault` (Preferences › Default view, forum unless chosen — what a visit
+text), for the visit, on this device, never on a mix, and it never asks the network. Keys `forage.viewdefault` (Settings › Default view, forum unless chosen — what a visit
 opens in) and `forage.view` (sessionStorage, the visit's own choice), a `<select>` in the masthead — a kind, one at a time, so a dropdown and
 not the ring's gradient pill (D7, owner 2026-09-21) — the reel
 `js/ui/reel.js` mounted by `renderBoard` AFTER the ring, the posture, the language filter

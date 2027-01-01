@@ -52,7 +52,6 @@ import * as indexPrefs from '../index-prefs.js';
 import * as indexPds from '../index-pds.js';
 import * as rail from '../rail.js';
 import { POST_LIMITS, IMAGE_LIMITS, graphemes, withTag } from '../compose.js';
-import { cardSizeDial } from '../card-size.js';
 import * as pageSize from '../page-size.js';
 import * as boardBuffer from '../board-buffer.js';
 import { settingsView } from './views.js';
@@ -1018,7 +1017,7 @@ function boardToolbar(onChange, { timeframes = TIMEFRAMES, refresh = null, onTyp
     // feed-position D13: refresh sits OUTBOARD of the two display dials. It
     // acts on content where they act on presentation, and the outermost slot
     // is the one a thumb reaches — so it is last, at the column's right edge.
-    extra: [typeFilter.typeSelect(el, { onPicked: onType }), el('span', { class: 'grow' }), densityDial(el, () => onChange()), cardSizeDial(el),
+    extra: [typeFilter.typeSelect(el, { onPicked: onType }), el('span', { class: 'grow' }), densityDial(el, () => onChange()),
       ...(refresh ? [refresh.live, refresh.node] : [])],
   }));
   drawBar();

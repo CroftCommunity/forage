@@ -33,20 +33,23 @@ test('the nav carries places to go and no control, signed in and signed out', ()
   }
 });
 
-// The guest's Preferences door (owner, 2026-09-25, option 1): signed out the top bar's one
-// account control is "Sign in" straight to the authorize screen, so Preferences — which a
-// guest can use — moves to a row in the drawer. Signed in the account button covers it and
-// the row is not drawn (one door, not two).
-test('a guest gets a Preferences row under the rule; a signed-in reader does not', () => {
+// The Settings row (owner, 2026-09-25, option 1, for guests; plan 2027-01-01 phase 3 for
+// everyone): signed out the top bar's one account control is "Sign in", so Settings is a row in
+// the drawer. Since 2027-01-01 a signed-in reader has the row too: the owner looked for
+// settings in the drawer and did not find them (2026-12-30), and the word he used is Settings.
+test('every reader gets a Settings row under the rule', () => {
   withStorage({}, () => {
     const guest = walk(navTree({ el: fakeEl, session: null, feeds: [], tags: [], current: null }));
     const row = guest.find((n) => n.attrs['data-nav-item'] === 'preferences');
-    assert.ok(row, 'the guest has a Preferences row');
+    assert.ok(row, 'the guest has a Settings row');
     assert.equal(row.attrs.href, '/me');
-    assert.match(row.kids.join(''), /Preferences/);
+    assert.match(row.kids.join(''), /Settings/);
     const rule = guest.findIndex((n) => n.tag === 'hr');
     assert.ok(guest.indexOf(row) > rule, 'it sits with the browse surfaces under the rule');
     const signedIn = walk(navTree({ el: fakeEl, session: { did: 'did:plc:me' }, feeds: [], tags: [], current: null }));
-    assert.ok(!signedIn.some((n) => n.attrs['data-nav-item'] === 'preferences'), 'signed in, the account button is the door');
+    const mine = signedIn.find((n) => n.attrs['data-nav-item'] === 'preferences');
+    assert.ok(mine, 'signed in, the row is there too');
+    assert.match(mine.kids.join(''), /Settings/);
+    assert.equal(mine.attrs.href, '/me');
   });
 });
