@@ -1140,6 +1140,11 @@ dialog.authsheet, dialog.sheet {
   box-shadow: var(--card-shadow);
 }
 dialog.authsheet::backdrop, dialog.sheet::backdrop { background: var(--scrim); }
+/* Gram's comments (plan 2027-01-01, phase 9): a sheet from the foot of the screen, the frame still above it */
+dialog.sheet.thread-sheet { position: fixed; inset: auto 0 0 0; margin: 0; width: 100%; max-width: 640px; margin-inline: auto; height: 72dvh; max-height: 72dvh;
+  overflow-y: auto; border-radius: var(--radius-card) var(--radius-card) 0 0; padding: var(--s3); }
+.thread-sheet-head { position: sticky; top: calc(-1 * var(--s3)); z-index: 1; align-items: center; padding: var(--s2) 0; background: var(--card); }
+.thread-sheet-head .btn { min-height: 44px; min-width: 44px; }
 /* a generic sheet (the report sheet, the mute-word sheet — 4b): the authsheet's
    box on a phone, a centred dialog on a desktop */
 @media (min-width: 481px) {
@@ -1392,6 +1397,9 @@ dialog.authsheet::backdrop, dialog.sheet::backdrop { background: var(--scrim); }
    the viewport under the masthead, one frame per screen. `dvh` follows the
    phone's collapsing browser chrome; the 61px is the masthead's height at
    every width (the drawer's `top` uses the same number). */
+/* Gram full screen (plan 2027-01-01, phase 8): Forage's bar leaves and the frames are the screen */
+:root[data-immersive] .masthead { display: none; }
+:root[data-immersive] .reel { height: 100dvh; }
 .reel { position: relative; height: calc(100dvh - 61px); overflow-y: auto; scroll-snap-type: y mandatory;
   scroll-margin-top: 61px; background: #000; border-radius: var(--radius-card); overscroll-behavior-y: contain; }
 /* The board's own tools, over the frames and holding still while they turn: the type, and where
@@ -1399,7 +1407,8 @@ dialog.authsheet::backdrop, dialog.sheet::backdrop { background: var(--scrim); }
    Words over somebody's picture stand on .55 black at the least: 4.7:1 on a white one. */
 .reel-bar { position: sticky; top: 0; z-index: 6; height: 0; padding: 0 var(--s3); color: #fff; pointer-events: none; }
 .reel-bar > * { pointer-events: auto; margin-top: var(--s3); }
-.reel-bar > .typesel + .reel-origin { margin-top: 6px; }
+.reel-bar > .typesel + .reel-origin, .reel-bar > .reel-tools + .reel-origin { margin-top: 6px; }
+.reel-bar > .reel-tools { display: inline-flex; gap: var(--s2); align-items: center; vertical-align: top; } /* the type and full screen (plan 2027-01-01) */
 .reel-bar .typesel { background-color: rgba(0,0,0,.6); color: #fff; border-color: rgba(255,255,255,.35); }
 .reel-bar .typesel option { color: #000; background: #fff; }
 /* under the type and clear of a video's two buttons */
