@@ -1450,6 +1450,9 @@ dialog.sheet.thread-sheet { position: fixed; inset: auto 0 0 0; margin: 0; width
 .reel-row .vote[aria-pressed="true"] .arrow { color: var(--boost-on-dark, #ffb35c); }
 .reel-row .postrow.compact .kebab { position: absolute; right: 12px; bottom: 6px; width: 44px; height: 44px; margin: 0; }
 .reel-item:has(.gram-words) .reel-row::before { display: none; } /* those frames are dark already */
+/* …but their words scroll under the row, and were drawn behind its byline (O3, the owner's recording S2 0:15):
+   the row stands on a fade of the frame's own dark, so what scrolls under it goes out of sight (plan 2027-01-01) */
+.reel-item:has(.gram-words) .reel-row { background: linear-gradient(to top, #14181d calc(100% - 40px), rgba(20, 24, 29, 0)); }
 /* pause and sound, for a video that is playing */
 .gram-btns { position: absolute; top: var(--s3); right: var(--s3); z-index: 5; display: flex; gap: var(--s2); }
 .gram-btn { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: var(--radius-round);
