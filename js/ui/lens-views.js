@@ -11,7 +11,7 @@ import { openMenu } from './menu.js';
 import { postRow, commentNode, vote, focusComment, skeleton, emptyState, toast, reportSheet, whoNode, byline, providerMark as providerMarkNode } from './components.js';
 import * as providerMark from '../provider-mark.js';
 import * as drafts from '../drafts.js';
-import { go, navKind, rerenderNow, replacePath, dispatch, currentPath } from '../router.js';
+import { go, goInstead, navKind, rerenderNow, replacePath, dispatch, currentPath, cameFrom, entryKey } from '../router.js';
 import { appFor } from '../auth/hosts.js';
 import { navTree } from './nav.js';
 import { SCOPES, scopeFor } from '../rings.js';
@@ -1040,7 +1040,7 @@ function boardToolbar(onChange, { timeframes = TIMEFRAMES, refresh = null, onTyp
 // closeThreadSheet() before a popstate reaches render(), which would rebuild the reel and lose the frame.
 // Not a screen for the usage counts: the address does not change and no render runs for it.
 let openSheet = null;
-function openThreadSheet(p) {
+function openThreadSheet(p, { entry = false } = {}) {
   closeThreadSheet();
   const out = lensThreadView({}, { uri: encodeURIComponent(p.id) });
   const close = el('button', { type: 'button', class: 'btn sm', 'data-sheet-close': '1' }, 'Close');
@@ -1051,7 +1051,15 @@ function openThreadSheet(p) {
   dialog.addEventListener('cancel', (e) => { e.preventDefault(); history.back(); }); // Esc is Back too
   document.body.append(dialog);
   dialog.showModal();
-  history.pushState({ ...(history.state || {}), sheet: 1 }, '');
+  // `entry`: the history entry is already the sheet's (Back onto it, below): push nothing
+  if (!entry) history.pushState({ ...(history.state || {}), sheet: p.id }, '');
+}
+// Back onto a sheet's entry after the reader left it by a link (to reply, say) opens the sheet again on its post,
+// so a reply sent from Gram's comments lands where it was written, and one more Back is the picture.
+export function reopenThreadSheet() {
+  const uri = history.state?.sheet;
+  if (typeof uri !== 'string' || openSheet) return; // the board may still be fetching: the sheet needs only the uri
+  openThreadSheet({ id: uri }, { entry: true });
 }
 // true when there was a sheet to close (main.js then skips the render a popstate would have run)
 export function closeThreadSheet() {
@@ -3213,6 +3221,7 @@ function replyBox({ parentUri, replyTo, onDone, onCancel, quick = false, autofoc
 
 // /reply?uri=<parent>&root=<root>[&from=<slug>] — the post (or comment) you
 // are answering, then the box. Sent or cancelled, you land back on the thread.
+const replyCameFrom = new Map(); // the reply page's history entry → the page its reader came from
 export function lensReplyView(params, query) {
   const parentUri = query.uri ? decodeURIComponent(query.uri) : null;
   const rootUri = query.root ? decodeURIComponent(query.root) : parentUri;
@@ -3223,6 +3232,12 @@ export function lensReplyView(params, query) {
   const from = sources.get(query.from);
   const src = from ? { feedId: `lens:${from.slug}`, feedSlug: from.slug, feedTitle: from.title }
                    : { feedId: 'lens:thread', feedSlug: 'thread', feedTitle: 'Thread' };
+  // Sent or cancelled, the reply page hands its reader back to the page Reply was pressed on, as Back would, and
+  // that page is drawn afresh (a thread shows the reply; Gram's sheet reopens on its picture). It used to push the
+  // thread again, which left this page behind Back: after sending, Back opened an empty box (the owner,
+  // 2027-01-01). Reached by its address instead, the thread takes this page's place in history.
+  if (navKind() === 'link' && cameFrom()) replyCameFrom.set(entryKey(), cameFrom());
+  const leave = () => (replyCameFrom.has(entryKey()) ? history.back() : goInstead(threadHref));
   const main = el('div', {}, skeleton(4));
   Promise.all([lens.thread(parentUri, src), parentUri === rootUri ? null : lens.thread(rootUri, src)])
     .then(([t, rt]) => {
@@ -3241,7 +3256,7 @@ export function lensReplyView(params, query) {
         el('div', { class: 'row wrap', style: 'gap:6px;margin-bottom:8px' },
           el('a', { href: threadHref, class: 'xs' }, `f/${src.feedSlug}`), el('span', { class: 'xs muted' }, '› Reply')),
         target,
-        replyBox({ parentUri: p.id, replyTo, autofocus: true, onDone: () => go(threadHref), onCancel: () => go(threadHref) }));
+        replyBox({ parentUri: p.id, replyTo, autofocus: true, onDone: leave, onCancel: leave }));
     })
     .catch((e) => main.replaceChildren(emptyState('Could not load the post', e.message, el('a', { class: 'btn', href: threadHref }, 'Back to the thread'))));
   return { main, side: el('div', { class: 'side' }, ...lensRail()) };

@@ -427,7 +427,7 @@ store.subscribe(() => { router.setNavKind('rerender'); render(); });
 // both dispatch one, and reading those as navigation cost three fetches a load
 // Gram's comment sheet is a history entry of its own: Back closes it where the reader was, with no render
 // (plan 2027-01-01, phase 9)
-window.addEventListener('popstate', () => { if (lensViews.closeThreadSheet()) return; router.claimPop(); render(); });
+window.addEventListener('popstate', () => { if (lensViews.closeThreadSheet()) return; router.claimPop(); render(); lensViews.reopenThreadSheet(); });
 router.interceptLinks(() => render()); // real hrefs, no page loads (the router claimed the kind)
 // A legacy '#/...' link followed while the app is ALREADY open is a
 // same-document change — boot never re-runs, so bridge it here too.

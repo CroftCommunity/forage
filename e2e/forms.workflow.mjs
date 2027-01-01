@@ -107,6 +107,10 @@ export async function run() {
     assert.ok(await page.locator(`text=${TITLE}`).first().isVisible(),
       'the post a member just wrote is readable on its own page');
     problems.push(...await axeOn(page, 'the published thread'));
+    // …and the spent form is not behind Back (the owner, 2027-01-01, on replies: Back went to the box he had sent)
+    await page.goBack();
+    await page.waitForTimeout(300);
+    assert.notEqual(new URL(page.url()).pathname, '/submit', `Back from the new post is where the reader was before the form, got ${page.url()}`);
 
     // ---- create a Feed --------------------------------------------------
     await page.goto(`${s.origin}/create-feed`);

@@ -8,7 +8,7 @@ import * as actions from '../actions.js';
 import * as skins from '../skins.js';
 import * as haptics from '../haptics.js';
 import * as version from '../version.js';
-import { go } from '../router.js';
+import { go, goInstead } from '../router.js';
 import { frontiers } from '../../ledger/divergence.js';
 import { humanWait } from '../engines/limits.js';
 import { postRow, commentNode, vote, guestGate, focusComment, emptyState, gate, errorState, toast } from './components.js';
@@ -510,7 +510,7 @@ export function submitView(params, query) {
       const ev = await actions.createPost({ feedId: feed.id, format: state.format, title: state.title.trim(),
         bodyMd: state.body, url: state.url.trim(), tagId: state.tagId.trim() || null, nsfw: state.nsfw, spoiler: state.spoiler });
       toast('Posted.', 'ok');
-      go(`/f/${state.feedSlug}/p/${ev.payload.id}`);
+      goInstead(`/f/${state.feedSlug}/p/${ev.payload.id}`); // the spent form leaves history (2027-01-01)
     } catch (e) { /* rate-limit toast already shown */ }
   }
 
@@ -536,7 +536,7 @@ export function createFeedView() {
       try {
         await actions.createFeed({ slug: s, title: title.value.trim(), description: desc.value.trim() });
       } catch { return; } // the action already toasted the refusal
-      toast('Feed created.', 'ok'); go(`/f/${s}`);
+      toast('Feed created.', 'ok'); goInstead(`/f/${s}`);
     } }, 'Create feed'));
   return { main: el('div', {}, el('h1', {}, 'Create a feed'), host), side: null };
 }
@@ -923,7 +923,7 @@ export function signupView() {
         if (Object.values(S().users).some((u) => u.handle === h)) return toast('Handle taken.', 'err');
         const { id } = await actions.registerAccount(h, email.value.trim());
         store.setPersona(id); // becomes a genuinely new persona in the dropdown
-        toast(`Welcome, ${h}!`, 'ok'); go('/home');
+        toast(`Welcome, ${h}!`, 'ok'); goInstead('/home');
       } }, 'Create account')),
     el('p', { class: 'xs muted', style: 'margin-top:12px' }, 'New accounts appear as a real persona in the dev bar.')), side: null };
 }
