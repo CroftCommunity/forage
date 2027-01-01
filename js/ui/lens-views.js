@@ -1483,6 +1483,36 @@ function gramNote(p) {
   return line({ href: `/p?uri=${encodeURIComponent(p.quoted.uri)}` }, `❝ ${p.quoted.authorName || p.quoted.author}: ${p.quoted.excerpt || 'a post'}`);
 }
 
+// Compact as old Reddit made for a phone (plan 2027-01-01, phase 6; the owner, 2026-12-30: "I expect
+// a compact to look more like this old Reddit but mobile optimized"): a board's own row shows its
+// picture, video poster or link image as a thumbnail at the right, and what it quotes as one line.
+// It reverses feed-row v1 (2026-08-30, the picture at full size in both densities) by the owner's
+// decision D-Q3. Only a board's top rows: the responses under an opener and Gram's row keep theirs.
+function thumbNode(p) {
+  const m = p.media;
+  if (!m) return null;
+  const src = m.kind === 'images' ? m.items[0]?.thumb : m.thumb;
+  if (!src) return null;
+  const badge = m.kind === 'video' || m.kind === 'gif' ? '\u25B6' : m.kind === 'images' && m.items.length > 1 ? String(m.items.length) : null;
+  return el('div', { class: 'row-thumb', 'data-thumb-kind': m.kind },
+    el('img', { src, alt: m.kind === 'images' ? (m.items[0]?.alt || '') : '', loading: 'lazy', decoding: 'async' }),
+    badge ? el('span', { class: 'row-thumb-badge', 'aria-hidden': 'true' }, badge) : null);
+}
+// a link card's name and host in one line, beside the thumbnail that stands for its picture
+function linkLine(m) {
+  let host = '';
+  try { host = new URL(m.uri).host.replace(/^www\./, ''); } catch { /* not a url we can name */ }
+  return el('a', { class: 'xs muted quoted-line', 'data-link-line': '1', href: m.uri, target: '_blank', rel: 'noopener noreferrer' },
+    '\u2197 ', m.title || host, m.title && host ? ` \u00B7 ${host}` : '');
+}
+function quotedLine(card) {
+  const gone = deletedUris.has(card.uri) || hiddenUris.has(card.uri) || card.unavailable;
+  if (gone) return quotedContext(card); // the words for what happened to it are the card's
+  const cut = card.excerpt && card.excerpt.length > 80 ? card.excerpt.slice(0, 80) + '\u2026' : card.excerpt || '';
+  return el('a', { class: 'xs muted quoted-line', 'data-quoted-line': '1', href: `/p?uri=${encodeURIComponent(card.uri)}` },
+    '\u275D ', `@${card.author}`, cut ? `: ${cut}` : '');
+}
+
 // `inGram` is the reel's row (js/ui/reel.js), laid over a frame that already IS the media,
 // or the words: it does not say either a second time.
 const lensRow = (p, view = 'card', { inGram = false, under } = {}) => {
@@ -1502,6 +1532,8 @@ const lensRow = (p, view = 'card', { inGram = false, under } = {}) => {
   // taking the post's content out of it, and a quote's content is the quote.
   // Not under the post it quotes: a topic has that right above.
   const showsQuote = !inGram && !!p.quoted && !p.maskedRemoved && p.quoted.uri !== under;
+  // old Reddit: a board's own rows (phase 6). Media with no picture to make a thumbnail of keeps its card.
+  const thumb = view === 'compact' && !inGram && under == null && showsMedia ? thumbNode(p) : null;
   const threadPath = `/p?uri=${encodeURIComponent(p.id)}`;
   // v13 (E, H): a post's words are TEXT — faceted, so its #tags, links and
   // mentions are live in place (owner: "I don't love how we extract every
@@ -1542,10 +1574,11 @@ const lensRow = (p, view = 'card', { inGram = false, under } = {}) => {
     // compact is dense (the picture stays — feed-row v1). No chip row (v13).
     bodyNode: showsMedia || showsQuote
       ? el('div', { class: 'rowbody' },
-        showsMedia ? mediaNode(p) : null,
-        showsQuote ? quotedContext(p.quoted) : null)
+        !showsMedia ? null : !thumb ? mediaNode(p) : p.media.kind === 'external' ? linkLine(p.media) : null,
+        showsQuote ? (view === 'compact' && !inGram && under == null ? quotedLine(p.quoted) : quotedContext(p.quoted)) : null)
       : inGram ? gramNote(p) : null,
-    ...(titleNode !== undefined ? { titleNode } : {}),
+    ...(thumb ? { titleNode: el('div', { class: 'compact-head' }, titleNode ?? el('div', { class: 'posttitle posttext' }), thumb) }
+      : titleNode !== undefined ? { titleNode } : {}),
     // a Bluesky post's text is body text, a link post's included (v13)
     textPost: true,
     authorBadge: verifiedBadge(p),
@@ -3281,6 +3314,19 @@ export function lensUserView(params) {
 // the same line, and the feed's own description QUOTED beneath, because that
 // prose is the only inclusion rule that exists (DL-025). feedCardModel decides
 // what belongs; this function only draws it.
+// The feed's description: one line on a phone until a tap opens it (plan 2027-01-01, phase 7), whole elsewhere
+// (the CSS clamps only at phone width, so a wide screen never needs the tap).
+function feedBlurb(m) {
+  const node = el('div', { class: 'feed-blurb' + (m.blurbIsOwnWords ? '' : ' muted'), 'data-feed-blurb': m.blurbIsOwnWords ? 'feed' : 'ours' }, m.blurb);
+  // a control only where it is clamped: on a wide screen the words are all there and there is nothing to open
+  if (typeof matchMedia !== 'function' || !matchMedia('(max-width: 480px)').matches) return node;
+  Object.entries({ role: 'button', tabindex: '0', 'aria-expanded': 'false', title: m.blurb }).forEach(([k, v]) => node.setAttribute(k, v));
+  const flip = () => node.setAttribute('aria-expanded', String(node.getAttribute('aria-expanded') !== 'true'));
+  node.addEventListener('click', flip);
+  node.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } });
+  return node;
+}
+
 function feedHeaderCard(info, onChange) {
   const m = feedCardModel(info, { signedIn: !!session });
   const savedNow = () => savedFeedUris.has(info.uri);
@@ -3382,10 +3428,7 @@ function feedHeaderCard(info, onChange) {
     // v11: no blurb at all for a guest on a feed whose description addresses an
     // account it does not have (GUEST_BLIND_BLURBS) — an absent line, not an
     // empty one, so nothing is left behind where the quote was.
-    m.blurb
-      ? el('div', { class: 'feed-blurb' + (m.blurbIsOwnWords ? '' : ' muted'), 'data-feed-blurb': m.blurbIsOwnWords ? 'feed' : 'ours' },
-        m.blurb)
-      : null,
+    m.blurb ? feedBlurb(m) : null,
     m.degraded ? el('div', { class: 'xs muted' }, 'This feed’s server is not responding right now.') : null);
 }
 

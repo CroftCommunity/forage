@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Forage Compact as old Reddit, and a shorter board head v1</title>
+<meta name="mock-version" content="1">
+<meta name="mock-baseline" content="forage@182a474">
+<meta name="mock-proposal" content="forage@017cdad">
+<style>
+:root{--page-bg:#EFE9DE;--page-card:#F8F4EC;--page-ink:#2B251C;--page-muted:#6B6252;--page-line:#DED5C4;--page-accent:#33623A;
+  --f-body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--f-display:ui-serif,Georgia,"Times New Roman",serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--page-bg:#1C1813;--page-card:#262019;--page-ink:#EFE7D9;--page-muted:#B5A88F;--page-line:#3D3527;--page-accent:#A5CD98}}
+:root[data-theme="dark"]{--page-bg:#1C1813;--page-card:#262019;--page-ink:#EFE7D9;--page-muted:#B5A88F;--page-line:#3D3527;--page-accent:#A5CD98}
+*{box-sizing:border-box}
+body{background:var(--page-bg);color:var(--page-ink);font-family:var(--f-body);line-height:1.55;margin:0;padding:32px 20px 72px}
+.wrap{max-width:1240px;margin:0 auto;display:flex;flex-direction:column;gap:30px}
+h1{font-family:var(--f-display);font-size:30px;font-weight:600;margin:0;letter-spacing:-.01em}
+h2{font-family:var(--f-display);font-size:22px;font-weight:600;margin:0}
+h3{font-family:var(--f-display);font-size:17px;margin:0 0 7px;font-weight:600}
+.sub{color:var(--page-muted);font-size:15px;max-width:78ch;margin:0}
+.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.10em;color:var(--page-muted);font-weight:600}
+section{display:flex;flex-direction:column;gap:14px}
+.device{display:flex;flex-direction:column;gap:9px;min-width:0}
+.device-label{font-size:11px;text-transform:uppercase;letter-spacing:.10em;color:var(--page-muted);font-weight:600}
+.phone{width:390px;max-width:100%}
+.desk{flex:1 1 460px;min-width:0}
+.shot{max-width:100%;display:block;border:1px solid var(--page-line);border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.10),0 8px 24px rgba(0,0,0,.06)}
+.callout{background:var(--page-card);border:1px solid var(--page-line);border-radius:8px;padding:16px 18px}
+.callout p,.callout li{margin:0;font-size:14px;color:var(--page-muted)}
+.callout b,.callout code,td b{color:var(--page-ink);font-weight:600}
+.callout ul,.callout ol{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
+table{border-collapse:collapse;font-size:14px;width:100%}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--page-line);vertical-align:top}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--page-muted)}
+.tablewrap{overflow-x:auto;background:var(--page-card);border:1px solid var(--page-line);border-radius:8px;padding:6px 8px}
+code{font-size:.92em}
+.small{font-size:13px;color:var(--page-muted)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:26px}
+@media (max-width:900px){.pair{grid-template-columns:1fr}}
+.row{display:flex;flex-wrap:wrap;gap:26px;align-items:flex-start}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <div class="eyebrow">Plan 2027-01-01, phase 5</div>
+    <h1>Compact as old Reddit, and a shorter board head</h1>
+    <p class="sub">Captured from the engine at 360×800 with the journey fixtures. The owner asked for no
+    approval stop on 2027-01-01 (“no asking, go straight through”), so this page is the record of what
+    phases 6 and 7 built rather than a gate before them.</p>
+  </div>
+  <div class="callout"><ul>
+    <li><b>Compact</b>: “I expect a compact to look more like this old Reddit but mobile optimized” (S1 1:16). The thumbnail sits right, not left: on old Reddit the vote column is what stands left, and Forage’s like lives in the action row.</li>
+    <li><b>Head</b>: “we’re taking up three quarters of the screen here with this. We haven’t even got to content yet” (S3 1:49). The ring bar, praised in the same recording, is unchanged.</li>
+  </ul></div>
+
+<section>
+  <h2>Compact, Chirp</h2>
+  <p class="sub">Today compact only tightens padding, so the owner saw no change. Proposed: the words clamped to three lines, the picture, poster or link image as a 72 px thumbnail at the right, a quote as one line.</p>
+  <div class="pair">
+    <div class="device phone"><div class="device-label">Current (main @ 182a474)</div><img class="shot" src="snaps/compact-chirp.phone.current.png" alt="Compact, Chirp, current" width="360" height="800"></div>
+    <div class="device phone"><div class="device-label">Proposed (this branch)</div><img class="shot" src="snaps/compact-chirp.phone.proposed.png" alt="Compact, Chirp, proposed" width="360" height="800"></div>
+  </div>
+</section>
+<section>
+  <h2>Compact, Forum, phpBB skin (it prefers compact)</h2>
+  <p class="sub">A phpBB reader gets this without touching the dial (DL-028). The topic row keeps its opener; the responses behind it keep today's compact rows.</p>
+  <div class="pair">
+    <div class="device phone"><div class="device-label">Current (main @ 182a474)</div><img class="shot" src="snaps/compact-phpbb.phone.current.png" alt="Compact, Forum, phpBB skin (it prefers compact), current" width="360" height="800"></div>
+    <div class="device phone"><div class="device-label">Proposed (this branch)</div><img class="shot" src="snaps/compact-phpbb.phone.proposed.png" alt="Compact, Forum, phpBB skin (it prefers compact), proposed" width="360" height="800"></div>
+  </div>
+</section>
+<section>
+  <h2>The board head, a feed signed in</h2>
+  <p class="sub">First post 66 % down before phase 3 (61 % on main, where Size is already gone); 49 % proposed: one toolbar line, the description one line until tapped.</p>
+  <div class="pair">
+    <div class="device phone"><div class="device-label">Current (main @ 182a474)</div><img class="shot" src="snaps/head-feed-in.phone.current.png" alt="The board head, a feed signed in, current" width="360" height="800"></div>
+    <div class="device phone"><div class="device-label">Proposed (this branch)</div><img class="shot" src="snaps/head-feed-in.phone.proposed.png" alt="The board head, a feed signed in, proposed" width="360" height="800"></div>
+  </div>
+</section>
+<section>
+  <h2>The board head, a mix signed in</h2>
+  <p class="sub">First post 52 % before phase 3, 44 % on main; 37 % proposed.</p>
+  <div class="pair">
+    <div class="device phone"><div class="device-label">Current (main @ 182a474)</div><img class="shot" src="snaps/head-mix-in.phone.current.png" alt="The board head, a mix signed in, current" width="360" height="800"></div>
+    <div class="device phone"><div class="device-label">Proposed (this branch)</div><img class="shot" src="snaps/head-mix-in.phone.proposed.png" alt="The board head, a mix signed in, proposed" width="360" height="800"></div>
+  </div>
+</section>
+</div>
+</body>
+</html>

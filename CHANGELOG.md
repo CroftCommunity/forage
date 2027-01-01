@@ -8,6 +8,16 @@ below are the landings of that month, and everything earlier is in `git log`.
 
 ## 2027-01
 
+- 2027-01-01 **Compact looks like old Reddit, made for a phone.** The words take at most three lines and a
+  post's picture, video poster or link image is a small thumbnail at the right; a quote or a link is one
+  line. A link with no picture keeps its card. Card is unchanged. The phpBB skins, which prefer compact,
+  show boards this way unless you chose Card.
+- 2027-01-01 **The top of a board is shorter on a phone.** The sort, type and view controls share one
+  line when they fit, and a feed's description is one line until you tap it. On a phone-sized screen the
+  first post now starts about halfway down instead of two thirds of the way.
+- 2027-01-01 **Links in a post's words are underlined**, so they can be told from the words around them in
+  every skin.
+
 - 2027-01-01 **Forum is a list of threads.** Each topic is one row, as on Reddit. What was said about it
   waits behind *Show top replies* (or *Show 2 responses* when it has no replies yet), the board's own
   quotes and replies first. A topic that is on your board only because someone you follow quoted or

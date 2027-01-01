@@ -43,6 +43,8 @@ const rows = (page) => page.evaluate(() => [...document.querySelectorAll('.postr
     titleWeight: r.querySelector('.posttitle') ? getComputedStyle(r.querySelector('.posttitle')).fontWeight : null,
     compact: r.classList.contains('compact'),
     thumb: !!r.querySelector('img.title-thumb'),
+    rowThumb: r.querySelector('.row-thumb')?.dataset.thumbKind ?? null,
+    rowThumbBadge: r.querySelector('.row-thumb-badge')?.textContent ?? null,
   };
 }));
 
@@ -252,11 +254,10 @@ export async function run() {
     assert.deepEqual(s.errors(), []);
   } finally { await s.close(); }
 
-  // feed-row v1 claim 5: compact — the phpBB skin's preferred density, and the
-  // owner's phone — keeps the picture. Density tightens the row; it does not
-  // take the content out of it (the 2026-08-30 phone: no picture in the feed,
-  // the picture in the thread). The density is set the way a skin sets it,
-  // before first paint.
+  // feed-row v1 claim 5, as the owner revised it on 2027-01-01 (plan 2027-01-01, phase 6: compact is
+  // old Reddit made for a phone): compact keeps the picture IN the row, as a thumbnail at its right,
+  // not on a stage. The content is still there (the 2026-08-30 phone: no picture in the feed at all);
+  // it is smaller. The density is set the way a skin sets it, before first paint.
   const c = await scenario('first-visit', { mode: 'bluesky', responses: RESPONSES,
     initScripts: ["try { localStorage.setItem('forage.boardview', 'compact'); } catch {}"] });
   try {
@@ -267,8 +268,9 @@ export async function run() {
     const list = await rows(page);
     assert.ok(list.every((r) => r.compact), 'every row is compact under the stored preference');
     const byWho = Object.fromEntries(list.map((r) => [r.who, r]));
-    assert.ok(byWho['erislovesgardens.bsky.social']?.stage, 'compact: the portrait post still stands on its stage');
-    assert.ok(byWho['misterhooperspecial.bsky.social']?.pictures >= 1, 'compact: the four-picture post too');
+    assert.equal(byWho['erislovesgardens.bsky.social']?.rowThumb, 'images', 'compact: the portrait post keeps its picture, as a thumbnail');
+    assert.equal(byWho['erislovesgardens.bsky.social']?.stage, null, '…and not on a stage');
+    assert.deepEqual([byWho['misterhooperspecial.bsky.social']?.rowThumb, byWho['misterhooperspecial.bsky.social']?.rowThumbBadge], ['images', '4'], 'compact: the four-picture post says four');
     assert.ok(list.every((r) => !r.thumb), 'compact: no row swaps its picture for a 40px thumbnail');
     for (const r of list) assert.ok(r.actionsOneLine, `${r.who} (compact): the action row wrapped`);
     assert.deepEqual(await c.shimMisses(), []);
