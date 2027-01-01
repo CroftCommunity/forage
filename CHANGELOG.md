@@ -6,6 +6,19 @@ by its landing. Per `CroftC/.claude/CHANGELOGS.md`, the branch that changes some
 reader runs adds its entry here before it lands. Started 2026-08-29; the August entries
 below are the landings of that month, and everything earlier is in `git log`.
 
+## 2027-01
+
+- 2027-01-01 **Forum is a list of threads.** Each topic is one row, as on Reddit. What was said about it
+  waits behind *Show top replies* (or *Show 2 responses* when it has no replies yet), the board's own
+  quotes and replies first. A topic that is on your board only because someone you follow quoted or
+  answered it says so above it, such as "⤴ @friend quoted this". More adds that many new topics. The
+  note that announced topics is gone.
+- 2027-01-01 **Save is on Gram's column of buttons**, under share, as well as in the ⋯ menu. The two
+  agree, and a second tap while the first is on its way does nothing.
+- 2027-01-01 **Card size is a setting, not a board control.** It was already under *Settings*; the
+  dial beside the sort is gone. The drawer now has a **Settings** row whether you are signed in or
+  not, and the page is called Settings, not Preferences.
+
 ## 2026-12
 
 - 2026-12-24 **Your ring is on the board, and works on every one.** *Mutuals · Follows · World* now stands

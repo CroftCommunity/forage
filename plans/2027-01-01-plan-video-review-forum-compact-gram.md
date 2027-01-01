@@ -635,7 +635,41 @@ hedges.
 
 ## Execution Log
 
-(empty)
+### Baseline — 2027-01-01
+`2008bb5`: `npm test` 1299/1299; `npm run workflows` 52 ok, 8 live-only skipped, `a11y-skins` failed
+in the full run (timeout waiting for `.masthead`) and passed alone (125 s): load in this container,
+not a defect. Journeys run with `PLAYWRIGHT_BROWSERS_PATH` aliasing the pre-installed Chromium 1243
+as the pinned 1228.
+
+### Phase 0 — 2027-01-01
+D1 and D2 (O1) recorded in § Verified Assumptions; D3 to D5 resolved in Pass 3.
+
+### Phase 1 — 2027-01-01, `dedeba1`
+RED seen (`note`: "no note, signed out"), then GREEN. Delivered as planned.
+
+### Phase 2 — 2027-01-01, `47872f7`
+RED seen (`saves`: no `[data-save]`), then GREEN. Found on the way: the taller rail put its top
+label in the shade's faded edge (contrast 3.15 in `readable`); the shade is 470 px now. A class
+`save` with no rule failed `test/css-classes.test.js`; dropped.
+
+### Phase 3 — 2027-01-01, `3ef4262`
+RED seen in `test/nav-view-pill.test.js`. `cardSizeDial` had no caller left and was removed from
+`js/card-size.js` rather than left as dead code. Journeys: density, bluesky-view, nav, avatar-nav,
+mode-roundtrip, media-stage, mock-refresh, guest-surface pass.
+
+### Phase 4 — 2027-01-01, `7564b71`
+**Deviation, recorded:** the code was written before the journey claims. Compensated: with the
+claims changed, `js/ui/lens-views.js` and `css/app.css` were stashed and the claims run against the
+old code: `insideOut`, `context`, `moreHolds` and `sharingCounts` failed there as they should;
+`everyPostOnce` passed on both, as a guard that nothing goes missing rather than a test of the change.
+Found on the way, both fixed in this phase:
+- `a11y-skins`: 70 `link-in-text-block` violations across 16 skins on the topics board. Cause: links
+  in a post's words were underlined only on hover; axe could not judge the YouTube post while it sat
+  below the fold, and with responses behind openers it came into view. Fixed by underlining those
+  links, the owner's 2026-08-26 rule for prose links. Proven: the sweep passes with Phase 4 stashed,
+  fails with it, passes with the underline.
+- `more` `scarce`: its fixture serves the same page for every cursor, so one English post arrived four
+  times; More said "Found 4" for one row. Counting topics says "Found 1"; the claim now says so.
 
 ## Next pass
 
