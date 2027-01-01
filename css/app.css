@@ -305,8 +305,9 @@ button.vote[aria-pressed="true"] { color: var(--boost); border-color: var(--boos
 .posttitle a:hover { text-decoration: none; } /* feed-row 22: the row lights instead */
 /* feed-row v13 (E): the row's text is faceted — its anchors are links (a tag, a url, a
    mention), not the title link the rule above paints as text */
-.posttitle.posttext a { color: var(--link); }
-.posttitle.posttext a:hover { text-decoration: underline; }
+/* a link in a post's words is a link in prose, so it is underlined (owner, 2026-08-26). It was only on
+   hover, and the a11y sweep could not see it fail until Forum's rows came into view (plan 2027-01-01). */
+.posttitle.posttext a { color: var(--link); text-decoration: underline; text-underline-offset: 2px; }
 /* feed-row v1: a Bluesky post's TEXT is body text, not a heading — on the row at the
    title's size and body weight; at the thread head one step up (20px), body face and
    weight, where it was a 26px serif heading (the owner's phone, 2026-08-30). */
@@ -1489,6 +1490,8 @@ dialog.authsheet::backdrop, dialog.sheet::backdrop { background: var(--scrim); }
   color: var(--link, var(--brand)); font: inherit; font-size: var(--t-sm); text-align: left; cursor: pointer; }
 .topic-more[aria-disabled] { cursor: default; color: var(--muted); }
 .topic-why { margin: 0; padding: var(--s2) var(--s3) 0; font-size: var(--t-sm); color: var(--muted); }
+/* who brought a topic the board does not hold itself (plan 2027-01-01, phase 4) */
+.topic-brought { margin: 0 0 var(--s1); }
 @media (max-width: 800px) {
   .main .card.topics { background: transparent; border: 0; border-radius: 0; padding: 0; margin-inline: 0; }
   .topic { padding: var(--s3) var(--s3) 0; border-bottom: 0; }

@@ -207,7 +207,9 @@ async function scarce() {
     await inState(p, 'idle');
     await p.locator('[data-more-state] button').click();
     await p.waitForFunction(() => /look further/.test(document.querySelector('[data-more-state]').textContent), null, { timeout: 5000 });
-    assert.equal(await p.locator('[data-more-state] button').textContent(), 'Found 4 \u2014 look further?');
+    // every page here is the same page: its one English post came four times and is one topic, one row
+    // (plan 2027-01-01, phase 4: Forum's More counts topics new to the board; it said Found 4 for one row)
+    assert.equal(await p.locator('[data-more-state] button').textContent(), 'Found 1 \u2014 look further?');
     assert.equal(await asks(p), 4, 'four requests, then it asks');
   } finally { await s.close(); }
 }

@@ -199,10 +199,14 @@ view only, never a labeled frame, never before the session has settled (`js/clip
 quotes and a reply under its parent when that is loaded, else under the top of its thread. The original
 is the copy that came attached (`post.original`, `originalOf` in `js/substrates/lens.js`), judged by the
 reader's blocks, mutes, labels and hides: one they hide is no topic, and its quote card says it is
-hidden. A topic is in the ring when any post of it is (`ringTopics`), and only the ring's responses are drawn. A quoted copy does not say what the reader did to it, so a signed-in page asks once
+hidden. A topic is in the ring when any post of it is (`ringTopics`), and only the ring's responses are kept. **A board draws each topic as ONE row**
+(plan 2027-01-01, owner 2026-12-30: "top level threads", as reddit.com): what the board holds about it waits behind its opener
+with the network's best replies, and a topic whose own post the board does not hold names who brought it above it
+(`topicWhy`: "⤴ @a quoted this"). Forum is topic based and Chirp author based, "the same info just remixed". A quoted copy does not say what the reader did to it, so a signed-in page asks once
 (`getPosts`, `withReaderState`; at most 1.5 s), and where that did not answer (`stateKnown: false`) the first
 write reads the post before it writes. Replies wait for a tap (`lens.topReplies`, one request) and stay
-open until the page goes or the rules change. The type filter and More judge a post by its original.
+open until the page goes or the rules change; the board's own responses come first and ask nothing. The type filter
+and More judge a post by its original, and in Forum More and the news count count topics new to the board, not posts.
 Chirp is not in the usage counts.
 **With the Beta switch on the reel's content comes from the DATA SERVERS** (Phase 6, owner
 2026-09-25): `createLens({ postsSource })` → `js/substrates/pds-posts.js` (`listRecords` over

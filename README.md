@@ -341,8 +341,8 @@ active):
   follows one hop out) addable — on every board, feeds and hashtags included,
   counting what those people reposted, quoted and answered; a line says how many
   that left, with the way back to everyone; the **View dropdown** in the top bar chooses how a board is shown
-  — **Forum** (topics: a post, with the quotes of it and replies to it underneath,
-  and its best-liked replies on a tap), **Chirp** (a row for every post) or **Gram**
+  — **Forum** (topics, one row each as on Reddit: the quotes of it and replies to it
+  that the board holds, and its best-liked replies, behind a tap), **Chirp** (a row for every post) or **Gram**
   (one post per screen, videos playing muted and looping, Save on its column of buttons) — with a *Default view* on your account page and the dropdown's choice
   lasting the visit; the **type** control beside the sort shows only text, photos
   or videos, in any view; at a people stop, Gram on Photo or Video is the
