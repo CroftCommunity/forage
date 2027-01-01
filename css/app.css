@@ -1399,7 +1399,10 @@ dialog.sheet.thread-sheet { position: fixed; inset: auto 0 0 0; margin: 0; width
    every width (the drawer's `top` uses the same number). */
 /* Gram full screen (plan 2027-01-01, phase 8): Forage's bar leaves and the frames are the screen */
 :root[data-immersive] .masthead { display: none; }
-:root[data-immersive] .reel { height: 100dvh; }
+/* the reel is pinned to the screen, not scrolled into place: going full screen resizes the page after the tap, and on
+   the owner's Pixel that left the reel 143px down with its foot off the screen (2027-01-01). More needs no button here:
+   reaching the last frame asks for the next. Toasts (z-index 100) and the comment sheet (top layer) stay above. */
+:root[data-immersive] .reel { position: fixed; inset: 0; z-index: 50; height: 100dvh; border-radius: 0; }
 .reel { position: relative; height: calc(100dvh - 61px); overflow-y: auto; scroll-snap-type: y mandatory;
   scroll-margin-top: 61px; background: #000; border-radius: var(--radius-card); overscroll-behavior-y: contain; }
 /* The board's own tools, over the frames and holding still while they turn: the type, and where
