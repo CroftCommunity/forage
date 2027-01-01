@@ -100,7 +100,13 @@ export function rerenderNow() {
 }
 export function entryKey() { return history.state?.__k ?? null; }
 
+// The page a link was pressed on. A page that should hand its reader back (the reply page: sent or cancelled,
+// it steps back rather than pushing where it came from again, which left it behind Back; the owner, 2027-01-01)
+// asks for it when it is drawn.
+let left = null;
+export function cameFrom() { return left; }
 export function pushPath(path) {
+  left = { path: pathOf(), key: entryKey() };
   history.pushState({ __k: nextEntryKey() }, '', path);
 }
 export function replacePath(path) {
@@ -122,6 +128,15 @@ export function stampCurrent() {
 
 // Navigate without a page load. Same path → re-dispatch (a no-op click still
 // refreshes the view, matching the old hash behavior).
+// A form that is done with takes its own place in history: Back from where it sends you is where you were
+// before the form, not the spent form (the owner, 2027-01-01, after replying).
+export function goInstead(path) {
+  if (pathOf() === path) { setNavKind('same'); return dispatch(); }
+  replacePath(path);
+  setNavKind('link');
+  window.dispatchEvent(new PopStateEvent('popstate'));
+  return undefined;
+}
 export function go(path) {
   if (pathOf() === path) { setNavKind('same'); return dispatch(); }
   pushPath(path);

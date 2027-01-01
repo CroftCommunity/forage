@@ -741,6 +741,18 @@ Fix: in full screen the reel is `position: fixed; inset: 0`, pinned to the scree
 Which pass should have caught it: Pass 3 ("tests that can fail"): a claim that the frames fill the screen should
 have said where, not only how tall.
 
+### After close-out — 2027-01-01, Back after replying
+The owner, from his phone: after sending a reply in Forum, Back opened the reply box, not the board. Cause: Send
+and Cancel called `go(thread)`, which pushed the thread again, so history read board, thread, `/reply`, thread.
+Fix, in every case: the reply page steps Back to the page Reply was pressed on (`router.cameFrom()`, recorded per
+entry), which is drawn afresh; reached by its address, the thread takes its place (`router.goInstead`). Gram's
+comment sheet names its post in its history entry, and Back onto it after a reply reopens the sheet on that
+picture. The sandbox's submit, create-feed and signup forms take the same `goInstead`. The share page already
+replaced its entry. Held by `e2e/reply-back.workflow.mjs` (Forum send, Chirp send, cancel, Gram's comments, by
+address; each RED on the old code) and `forms` (Back from a new post is not `/submit`; RED on the old code).
+Which pass should have caught it: none of this plan's; it predates it (feed-row v4, the reply page). Phase 9's
+sheet made the Gram case, and its reopen is new.
+
 ## Outcome
 
 Four pull requests, landed in order: #125 (Forum as threads, Save on Gram's rail, card size in Settings),

@@ -150,7 +150,9 @@ board (owner, 2026-12-23): a page keeps what it hides and `renderBoard` asks `le
 a change of ring asks the network nothing; threads are still shaped under it. Rungs are not addresses (`/r/:rung` retired 2026-09-03) ·
 `/f/@creator/:rkey` feed board (the SHAREABLE form) ·
 `/f/:slug` the same board in-session · `/h/:tag` hashtag board · `/hashtags`
-browse hashtags · `/p?uri=` thread · `/u/:handle` profile · `/me` your session,
+browse hashtags · `/p?uri=` thread · `/reply?uri=` the reply page, which hands its reader back (Send or Cancel steps Back to the
+page Reply was pressed on, `router.cameFrom()`; reached by address, the thread takes its place, `goInstead`) ·
+`/u/:handle` profile · `/me` your session,
 accounts, moderation mirror **and Settings** (called Preferences until 2027-01-01; E144 — `/settings` redirects
 here in the lens; the memory population keeps its own) · `/usage` everything Forage has
 counted on this device, exactly what is sent to the usage receiver, and the switch for sharing it · `/feeds` discovery ·

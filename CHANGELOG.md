@@ -8,6 +8,10 @@ below are the landings of that month, and everything earlier is in `git log`.
 
 ## 2027-01
 
+- 2027-01-01 **Back after replying goes where you were.** Sending or cancelling a reply returns you to the thread you
+  pressed Reply on, and Back from there is the board, at the post you had reached, not the reply box again. A reply
+  written from a picture's comments in Gram comes back to those comments, and Back is the picture.
+
 - 2027-01-01 **Gram's full screen shows the whole picture.** On a Pixel the screen started a little way down the
   page and the name and Save at its foot ran off the bottom; it now fills the screen exactly.
 
