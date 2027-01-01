@@ -1,8 +1,8 @@
 # Plan: what three phone recordings asked for (2026-12-30): Forum as Reddit, compact as old Reddit, a shorter board head, Gram full screen
 
 date: 2027-01-01
-**Status:** Pass 1 drafted and gap-analysed 2027-01-01. Seven questions for the owner (§ Open
-Questions); nothing executed. Next: walk the questions, then Pass 2 in a fresh session.
+**Status:** Pass 1 drafted, gap-analysed and its seven questions decided 2027-01-01 (owner:
+"Accept all", § Decisions made). Nothing executed. Next: Pass 2 in a fresh session.
 repo: `CroftCommunity/forage` · base: `origin/main` @ `2008bb5` · branch: `claude/focused-fermat-10nsu4`
 planning workflow: `phase-plan` skill (`chasemp/coding-agents`, `skills/phase-plan.md`), Pass 1.
 earlier round: `plans/2026-12-22-plan-video-review-changes.md` (F1 to F18). Findings here are
@@ -90,6 +90,24 @@ Each is confirmed in Phase 0 before it becomes work.
 - *Show top replies* under a topic (S1 0:26 to 0:34).
 - More at the foot, labelled with the count (S2 1:02; S3 2:03).
 
+## Decisions made (owner, 2027-01-01: "Accept all")
+
+The seven questions, answered as recommended. Each is written where the phases use it.
+
+1. **D-Q1. Forum draws a topic and not the responses the board holds about it.** The topic row
+   keeps its counts, and *Show top replies* opens more. (Phase 4)
+2. **D-Q2. Size moves to settings; its default stays 4.** A reader's stored notch is kept.
+   (Phase 3)
+3. **D-Q3. feed-row v1 is reversed: in compact a picture becomes a thumbnail at the row's
+   left**, old-Reddit style. The mock shows it before it is built. (Phases 5, 6)
+4. **D-Q4. Full screen where the browser allows it (Android); on iPhone, Forage's own bars
+   leave and Safari's stay.** (Phase 8)
+5. **D-Q5. The like stays ▲ in Gram**, one glyph for one action, unless D5 finds Bluesky's
+   client doing something that changes the case. (Phase 2)
+6. **D-Q6. The page is called "Settings", and the drawer shows its row signed in and signed
+   out.** (Phase 3)
+7. **D-Q7. One plan, four pull requests.** (§ Delivery shape)
+
 ## Reasoning
 
 - **One plan, mock-gated in the middle.** G1, G5, G6 and G9 are small and say what to do; G2
@@ -103,15 +121,15 @@ Each is confirmed in Phase 0 before it becomes work.
 - **G4 reverses an owner decision.** feed-row v1 (2026-08-30) kept the picture at full size in
   compact because his phone ran the phpBB skin, which prefers compact, and a feed with no
   pictures beside a thread page with them read as broken. An old-Reddit row keeps a picture
-  but as a thumbnail. That reversal is his to make (Q3), and the mock is where he sees it.
-- **Size moves rather than disappears, unless he says otherwise (Q2).** He said both "we
+  but as a thumbnail. He reversed it (D-Q3); the mock is where he sees the result before it is built.
+- **Size moves rather than disappears (D-Q2).** He said both "we
   don't need the size thing anywhere… pick a default" and "put it in the settings menu". A
   setting keeps the choice for the readers who made it (`forage.cardsize` is stored on their
   devices) and answers both.
 - **Full screen has a platform seam (G8).** The browser's Fullscreen API is what fun.croft.ing
   uses. Chrome on Android supports `Element.requestFullscreen()`; Safari on iPhone does not,
   only on iPad (§ Verified Assumptions). So "full screen" on iPhone can only mean Forage's own
-  bars leaving the screen, with Safari's bars still there (Q4). The installed app is
+  bars leaving the screen, with Safari's bars still there (D-Q4). The installed app is
   `display: standalone` (`manifest.webmanifest:7`), which removes the browser's bar already.
 - **Save on the rail adds no write.** The bookmark procedure exists and is counted
   (`js/usage/actions.js:17`); moving its button from the ⋯ menu to the rail changes where it
@@ -165,7 +183,8 @@ Each is confirmed in Phase 0 before it becomes work.
 - `plans/2026-12-22-plan-video-review-changes.md`: a line pointing here: Phase 11.
 - "Preferences" as the drawer label: `js/ui/nav.js:78`, `test/nav-view-pill.test.js:36-46`,
   `e2e/nav.workflow.mjs:113` (grep 2027-01-01; most other hits
-  are `app.bsky.actor.getPreferences`, which is not this): Phase 3 if Q6 renames it.
+  are `app.bsky.actor.getPreferences`, which is not this), and `AGENTS.md`'s `/me` and masthead
+  lines: Phase 3 (D-Q6 renames it).
 
 ## Delivery shape
 
@@ -216,7 +235,7 @@ Wiring tests are browser journeys (`e2e/*.workflow.mjs`), run with `npm run work
 - [ ] **D4: How many topics carry inline responses?**
   - **Probe:** run `topicsOf` over Discover, `/m/home` and Following in the harness's live read
     (or the captured fixtures): count topics, topics with responses, responses.
-  - **Success:** the counts, so Q1's answer knows what it hides.
+  - **Success:** the counts, so D-Q1's effect is known before it ships.
   - **Disposition:** `throwaway`.
 - [ ] **D5: What does Bluesky's client call save, and how does it draw it?**
   - **Probe:** per AGENTS.md 12, `gh api search/code?q=bookmark+repo:bluesky-social/social-app`,
@@ -252,14 +271,14 @@ workflows` passes with the changed claim.
 **Changes:**
 - [ ] `js/ui/lens-views.js`: with `inGram`, the row's actions carry a Save toggle calling the
   same handler the ⋯ menu's Save calls (`:2637`); share keeps its place and is named Send in
-  Gram if D5 and Q5 agree. The ⋯ menu keeps Save too.
+  Gram if D5 agrees; the like stays ▲ (D-Q5). The ⋯ menu keeps Save too.
 - [ ] `css/app.css`: the rail's sixth slot.
 - [ ] `e2e/gram.workflow.mjs`: Save on the rail bookmarks the post (harness records
   `createBookmark`), a second tap removes it, and the state shows.
 **Call chain:** reel frame → `lensRow(p, 'compact', { inGram: true })` → rail Save → bookmark
 handler → `lens.bookmark` → `app.bsky.bookmark.createBookmark`.
 **Wiring test:** the journey above.
-**Depends on:** D5; Q5 for the like glyph.
+**Depends on:** D5. (D-Q5 decided: ▲ stays.)
 **Write-set:** `js/ui/lens-views.js`, `css/app.css`, `e2e/gram.workflow.mjs`.
 **Risks:** a guest has no bookmarks: the button opens the sign-in sheet, as the like does.
 **Done when:** (1) a signed-in reader saves a post from Gram without opening a menu; (2) the
@@ -273,13 +292,16 @@ in both states under one name.
 **Changes:**
 - [ ] `js/ui/lens-views.js:1021`, `js/ui/views.js:101`: drop `cardSizeDial` from both toolbars;
   `/me`'s appearance section draws it.
-- [ ] `js/ui/nav.js:78`: the row shows in both states, named per Q6.
+- [ ] `js/ui/nav.js:78`: the row shows in both states, named "Settings" (D-Q6); `/me`'s
+  heading says Settings too.
+- [ ] `AGENTS.md` (the `/me` surface line, "and Preferences"; the masthead paragraph's "a guest's
+  Preferences is a row in the drawer"): say Settings, and that the row shows in both states.
 - [ ] `e2e/density.workflow.mjs`, `e2e/bluesky-view.workflow.mjs`: the dial is found on `/me`;
   `e2e/nav.workflow.mjs`, `test/nav-view-pill.test.js`: the row's label and presence.
 **Call chain:** drawer row → `/me` → `lensProfileView` → `cardSizeDial` → `apply()` → every board.
 **Wiring test:** `e2e/density.workflow.mjs`: set Size 1 on `/me`, open a board, the stage cap is
 the notch's.
-**Depends on:** Q2, Q6.
+**Depends on:** nothing open (D-Q2: default 4; D-Q6: "Settings", both states).
 **Write-set:** `js/ui/lens-views.js` + `js/ui/views.js` (one toolbar pair), `js/ui/nav.js`, the
 two journeys. Four files with tests: split into 3a (toolbar and `/me`, density journey) and 3b
 (drawer row, nav tests) at execution if the count holds.
@@ -291,7 +313,7 @@ two journeys. Four files with tests: split into 3a (toolbar and `/me`, density j
 
 **Goal:** a Forum board is a list of topics; what was said about each is a count and a tap away.
 **Changes:**
-- [ ] `js/ui/lens-views.js` `topicNode`: per Q1, the on-board responses are not drawn inline;
+- [ ] `js/ui/lens-views.js` `topicNode`: the on-board responses are not drawn inline (D-Q1);
   the topic row's reply count and *Show top replies* stay, and a topic that is on the board
   only because of a response says why in one line (today's "reposted by" / "replying to"
   rules, `kindContext`).
@@ -301,7 +323,7 @@ two journeys. Four files with tests: split into 3a (toolbar and `/me`, density j
 **Call chain:** `renderBoard` → `topicsOf` → `topicNode` → `lensRow` (topic only) →
 `topicReplies` on a tap.
 **Wiring test:** `e2e/topics.workflow.mjs` as changed.
-**Depends on:** Q1, D4.
+**Depends on:** D4 (D-Q1 decided).
 **Write-set:** `js/ui/lens-views.js`, `e2e/topics.workflow.mjs`, `AGENTS.md` (README rides with it).
 **Risks:** the ring counts topics a response put there; hiding the response must not hide the
 reason the topic is on a Follows board. More counts posts by their original (last plan, Phase 5):
@@ -320,7 +342,7 @@ unchanged, re-checked.
   a thumbnail at the left, a meta line (author, age, replies, likes). The head: D1's pieces
   re-laid, with the target that the first post starts in the top third.
 - [ ] A `MOCKS.md` row (other repo).
-**Depends on:** Phase 4, D1, Q3.
+**Depends on:** Phase 4, D1 (D-Q3 decided: thumbnail).
 **Write-set:** the mock file, its capture script if one is needed.
 **Done when:** the owner approves a version; his words go into this plan.
 **Validation:** owner review.
@@ -333,7 +355,7 @@ unchanged, re-checked.
 **Call chain:** density dial → `setDensity` → `renderBoard` → `lensRow(p, 'compact')`.
 **Wiring test:** `e2e/density.workflow.mjs`: on a board with a picture post, Compact draws the
 picture at thumbnail size at the row's left, and the row is under the approved height.
-**Depends on:** Phase 5 approval, Q3.
+**Depends on:** Phase 5 approval.
 **Write-set:** the three files named.
 **Risks:** the phpBB skin prefers compact (DL-028), so its readers' boards change by default.
 **Done when:** captures match the approved frames; journeys pass.
@@ -362,7 +384,7 @@ leaving Gram), `css/app.css` (the reel's full-screen state), `e2e/gram.workflow.
 `data-immersive` on the root → CSS hides the top bar and board head.
 **Wiring test:** `e2e/gram.workflow.mjs`: the control calls `requestFullscreen` where the page
 has it; with it stubbed away, the top bar is hidden and the frames fill the viewport.
-**Depends on:** D3, Q4.
+**Depends on:** D3 (D-Q4 decided).
 **Write-set:** four files: split into 8a (`reel.js` + the journey) and 8b (the mount and CSS).
 **Risks:** on iPad, swiping down exits (BCD note); on every platform, a fullscreen exit must
 restore the bars. Not observed live until D3.
@@ -398,28 +420,16 @@ have caught this?".
 
 ## Open Questions
 
-Owner's, to walk one per message (`walk-through.md`):
+All seven were the owner's and are resolved (owner, 2027-01-01: "Accept all"); the answers
+are in § Decisions made.
 
-1. **Q1 (BLOCKING, Phase 4). What happens to the responses a board holds about a topic?**
-   (A) Not drawn; the topic row with its counts, and *Show top replies* for more.
-   (B) A collapsed line, "3 more here", that opens them in place. (C) The first one only.
-   Recommended: A, because it is what reddit.com showed him and *Show top replies* already exists.
-2. **Q2 (BLOCKING, Phase 3). Size: move it to settings, or remove it with a default?**
-   (A) Settings, default unchanged (4). (B) Settings, default 3. (C) Gone, fixed at one value.
-   Recommended: A, because it answers both things he said and keeps stored choices.
-3. **Q3 (PHASE-GATED, Phase 5). Reverse feed-row v1: in compact, a picture becomes a thumbnail
-   at the left?** (A) Yes, old-Reddit thumbnail. (B) Picture stays full width, everything else
-   tighter. Recommended: A, because B is roughly what ships today and he sees no difference.
-4. **Q4 (PHASE-GATED, Phase 8). On iPhone, where the browser cannot go full screen?**
-   (A) Forage's own bars leave, Safari's stay, and Android gets the real full screen.
-   (B) Android only. Recommended: A.
-5. **Q5 (ADVISORY, Phase 2). Gram's like: keep ▲ or use a heart?** (A) ▲ everywhere, one
-   glyph for one action. (B) A heart in Gram only. Recommended: A, pending D5.
-6. **Q6 (BLOCKING, Phase 3). Call the page "Settings" and show the drawer row signed in too?**
-   (A) Yes to both. (B) Keep "Preferences", add the row signed in. (C) Leave the drawer as is.
-   Recommended: A, because "settings" is the word he used twice.
-7. **Q7 (ADVISORY). Is this one plan with four pull requests**, or the decided part (phases 0
-   to 4) now and the mock-gated part as its own plan? Recommended: one plan.
+1. Q1 (BLOCKING, Phase 4), what Forum draws under a topic: resolved, **D-Q1**.
+2. Q2 (BLOCKING, Phase 3), Size: resolved, **D-Q2**.
+3. Q3 (PHASE-GATED, Phase 5), compact's picture: resolved, **D-Q3**.
+4. Q4 (PHASE-GATED, Phase 8), iPhone full screen: resolved, **D-Q4**.
+5. Q5 (ADVISORY, Phase 2), Gram's like glyph: resolved, **D-Q5**.
+6. Q6 (BLOCKING, Phase 3), the page's name and drawer row: resolved, **D-Q6**.
+7. Q7 (ADVISORY), one plan or two: resolved, **D-Q7**.
 
 Decided by agent, for override:
 
@@ -456,6 +466,13 @@ deciding how save behaves).
 **Confirmed:** Save exists (no schema or lexicon change); no new route, so `js/usage/screens.js`
 is untouched; no new counter name (AGENTS.md 11b).
 
+### Pass 1: Questions walked — 2027-01-01
+Seven owner questions, answered "Accept all": every recommendation taken as written (§ Decisions
+made). Scoped re-check: D-Q6 added two `AGENTS.md` lines to Phase 3's changes and to
+Documentation Impact (the `/me` surface line and the masthead paragraph both say "Preferences");
+Phase 3's write-set already planned the split. No other answer added work. Decided-by-agent items
+stand, none overridden.
+
 ## Execution Log
 
 (empty)
@@ -466,8 +483,8 @@ is untouched; no new counter name (AGENTS.md 11b).
 - **Base:** `origin/main` @ `2008bb5`; re-check with `git fetch origin main && git rev-parse --short origin/main`.
 - **Branch:** `claude/focused-fermat-10nsu4`, no worktree.
 - **Pass file:** `skills/phase-plan/pass2.md` from the `chasemp/coding-agents` checkout.
-- **Locked:** the findings and their evidence; Phase 0 before any build; mocks before Phases 6 and 7.
-- **Open:** Q1 to Q7.
+- **Locked:** the findings and their evidence; D-Q1 to D-Q7; Phase 0 before any build; mocks before Phases 6 and 7.
+- **Open:** none; Q1 to Q7 decided (§ Decisions made). Phase 0's D-items are the next unknowns.
 - **Commit OK:** none given yet.
 - **Risk targets for Pass 2:** Phase 4's interaction with the ring's counts; Phase 8's
   platform seam; whether Phase 9's history entry fights the reel's own scroll restore (O2).
