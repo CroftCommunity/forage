@@ -11,7 +11,9 @@
 //
 // WHAT THE REEL PROMISES. No control of its own to leave: the View dropdown
 // in the top bar is on screen over every frame (D7, owner 2026-09-21), and a
-// second control for one job is the shape the nav strip died of. A line saying
+// second control for one job is the shape the nav strip died of. One exception,
+// full screen (plan 2027-01-01, phase 8): the top bar leaves with it, so its
+// button, in the `tools` the board lays over the frames, is also the way out. A line saying
 // where the frames came from, when it was not the board itself. An observer that marks the
 // frame on screen active and rests the others; what "active" does (play a
 // video, or nothing) is the caller's, through the injected observe(), and the

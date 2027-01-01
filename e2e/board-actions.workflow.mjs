@@ -115,9 +115,10 @@ async function threadLink() {
     [inMode('gram'), ofType('video'), autoplay(false), HLS_DOUBLE], async (p) => {
       const replies = p.locator('.reel-item .actions a.replies').first();
       assert.equal(await replies.getAttribute('href'), `/p?uri=${encodeURIComponent(uri)}`);
+      // a press opens the thread in a sheet over the frame (plan 2027-01-01, phase 9); the href stays for a new tab
       await replies.click();
-      await p.waitForURL(/\/p\?uri=/);
-      await p.locator('#main').getByText(clip.post.record.text.slice(0, 12)).first().waitFor();
+      await p.locator('dialog[data-thread-sheet][open]').getByText(clip.post.record.text.slice(0, 12)).first().waitFor();
+      assert.equal(new URL(p.url()).pathname.startsWith('/p'), false, 'the address stays on the board');
     });
 }
 

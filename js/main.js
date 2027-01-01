@@ -353,8 +353,13 @@ let currentCleanup = null;
 // What KIND of render this is lives in the router now (router.navKind), because a
 // VIEW needs it too: a board checks for new posts only when the reader ARRIVED,
 // and render() re-runs on every store change.
+let lastPath = null;
 function render() {
   const began = { at: performance.now(), asked: router.currentPath() };
+  // Gram's full screen belongs to the board it was asked on: another address leaves it (plan 2027-01-01, phase 8)
+  const path = began.asked.split('?')[0];
+  if (lastPath !== null && path !== lastPath) { lensViews.leaveFullScreen(); lensViews.closeThreadSheet(); } // a link followed from the sheet
+  lastPath = path;
   // dev bar (memory-only scaffolding, user 2026-08-26) + masthead always fresh
   devHost.replaceChildren(pmode.active() === 'memory' ? devBar() : '');
   mastHost.replaceChildren(masthead());
@@ -418,7 +423,9 @@ window.addEventListener('pageshow', (e) => { if (e.persisted) usage.restored(per
 store.subscribe(() => { router.setNavKind('rerender'); render(); });
 // only an UNCLAIMED popstate is a real Back or Forward — go() and rerenderNow()
 // both dispatch one, and reading those as navigation cost three fetches a load
-window.addEventListener('popstate', () => { router.claimPop(); render(); });
+// Gram's comment sheet is a history entry of its own: Back closes it where the reader was, with no render
+// (plan 2027-01-01, phase 9)
+window.addEventListener('popstate', () => { if (lensViews.closeThreadSheet()) return; router.claimPop(); render(); });
 router.interceptLinks(() => render()); // real hrefs, no page loads (the router claimed the kind)
 // A legacy '#/...' link followed while the app is ALREADY open is a
 // same-document change — boot never re-runs, so bridge it here too.
