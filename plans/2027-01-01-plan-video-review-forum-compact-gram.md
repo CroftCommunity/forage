@@ -1,8 +1,8 @@
 # Plan: what three phone recordings asked for (2026-12-30): Forum as Reddit, compact as old Reddit, a shorter board head, Gram full screen
 
 date: 2027-01-01
-**Status:** Pass 1 drafted, gap-analysed and its seven questions decided 2027-01-01 (owner:
-"Accept all", § Decisions made). Nothing executed. Next: Pass 2 in a fresh session.
+**Status:** Passes 1 to 3 done 2027-01-01 in one session at the owner's direction ("run all
+passes here… go straight through execution… get this all done and merged"). Executing.
 repo: `CroftCommunity/forage` · base: `origin/main` @ `2008bb5` · branch: `claude/focused-fermat-10nsu4`
 planning workflow: `phase-plan` skill (`chasemp/coding-agents`, `skills/phase-plan.md`), Pass 1.
 earlier round: `plans/2026-12-22-plan-video-review-changes.md` (F1 to F18). Findings here are
@@ -47,9 +47,10 @@ status bar.
 **Narration lost.** S2 0:00 to 0:40 has no words in the full run, nor in a 46 s cut, nor in
 three 15 s cuts at four times the gain (cuts in `debug/2026-12-30/clips/`). Its audio level is
 -35 to -37 dB throughout, the same as the narrated stretch after it, so whether he spoke cannot
-be told. That stretch is read from frames only. S2 1:03 to 1:32 was recovered by transcribing
-a 35 s cut alone: "let's look at the right heart comment repost send and save. You should just
-go ahead and do that." Machine transcription garbles names: "Graham" is Gram, "old credit" is
+be told. That stretch is read from frames only. S2 1:03 to 1:32 is in the full run with its
+middle missing ("let's look at the right heart comment repost" … "Send and save you should just
+go ahead and do that"); a 35 s cut transcribed alone gives it whole: "let's look at the right
+heart comment repost send and save. You should just go ahead and do that." Machine transcription garbles names: "Graham" is Gram, "old credit" is
 old Reddit, "chirp or michael vlogging" is Chirp or microblogging.
 
 The reference apps (reddit.com, old.reddit.com, a photo-and-reel app, fun.croft.ing) are
@@ -61,9 +62,9 @@ directions, not looks to copy, as the last round established.
 |---|---|---|---|
 | G1 | **Remove the note "Forum now groups posts into topics. The old layout is Chirp."** "This thing, we don't need that. We don't need backward compatible stuff for now." | S1 0:15 to 0:22 | `topicsNote()`, `js/ui/lens-views.js:1433-1445`; key `forage.note.topics` |
 | G2 | **Forum shows top-level threads only, as Reddit does.** He does not mind *Show top replies*, "but I do want to reinforce that basically we should only be seeing kind of top level threads." Signed in again at S3: "we have comments here. This is really meant to be more of a Reddit-style screen." The frames show what he means: under Colibri's topic, Protobase's quote and three replies drawn inline (S1 0:25 to 0:29; S3 1:35 to 1:42), where reddit.com (S1 0:34 to 0:41) shows a title, the media and counts, and nothing said about it. | S1 0:22 to 0:49; S3 0:44 to 0:58, 1:18 to 1:42 | `topicNode()` draws `responses` inline, `js/ui/lens-views.js:1367-1377`; `topicsOf()` makes them, `js/topics.js:12-39` |
-| G3 | **What Forum and Chirp are.** "Forum is topic based. Threads are organized around a particular subject and people respond and discuss. And Chirp is much more author-based. It's like a stream from a particular author. So it's the same info just remixed." A definition, not a change: Chirp already draws a row per post (`AGENTS.md:179`). | S1 0:49 to 1:16; S3 0:58 to 1:08 | `AGENTS.md:179`, `js/view-mode.js` |
+| G3 | **What Forum and Chirp are.** Transcribed: "My view of like CHIRP versus form is topic based." Then "Threads are organized around a particular subject and people respond and discuss. And chirp is much more author-based. It's like a stream from a particular author. So it's the same info just remixed." Read: Forum is topic based, Chirp author based. ("Forum is topic based. Threads are organized around a particular subject and people respond and discuss. And Chirp is much more author-based. It's like a stream from a particular author. So it's the same info just remixed." A definition, not a change: Chirp already draws a row per post (`AGENTS.md:179`). | S1 0:49 to 1:16; S3 0:58 to 1:08 | `AGENTS.md:179`, `js/view-mode.js` |
 | G4 | **Compact should look like old Reddit, made for a phone; today it "really doesn't seem to do much right now at all."** The frames agree: switching Card to Compact on `/m/home` changes nothing visible (S1 1:21 to 1:22, 1:31 to 1:34). old.reddit.com (S1 1:23 to 1:29; S3 0:32 to 0:40): a line of title, a small picture at the left, a line of meta, votes in a narrow column. | S1 1:16 to 1:36; S3 0:27 to 0:44 | Compact keeps the full picture by an owner decision, feed-row v1 (2026-08-30), `js/ui/lens-views.js:1478-1483`; it only tightens padding and byline, `css/app.css:286-287, 450-454, 889-896` |
-| G5 | **Size off the board, into settings, which a reader signed out can reach.** S1: "I don't think we'd need the size thing here anywhere… We should pick a default." S3: "I don't think this size needs to be here, probably just put it in the settings menu assuming we can get to it." | S1 1:36 to 1:57; S3 0:04 to 0:27 | `cardSizeDial()`, `js/card-size.js:49-55`, drawn at `js/ui/lens-views.js:1021` and `js/ui/views.js:101` |
+| G5 | **Size off the board, into settings, which a reader signed out can reach.** S1: "I don't think we'd need the size thing here anywhere… We should pick a default. It's not user settings which are also available, even if you're not logged in, right?" (it is: § Verified Assumptions). S3: "I don't think this size needs to be here, probably just put it in the settings menu assuming we can get to it." | S1 1:36 to 1:57; S3 0:04 to 0:27 | `cardSizeDial()`, `js/card-size.js:49-55`, drawn at `js/ui/lens-views.js:1021` and `js/ui/views.js:101` |
 | G6 | **He could not find settings.** "there's like a settings page still that users can get to… I can't figure out how to get to it." He opened the drawer at S3 0:06 to 0:08, and the drawer lists it, as "Preferences" (frame S3 0006). Signed in, the drawer has no such row: the account button is the door (`js/ui/nav.js:76-78`). | S3 0:04 to 0:14 | `/me` (`lensProfileView`, `js/ui/lens-views.js:4695`), `js/ui/nav.js:78` |
 | G7 | **The board's head takes three quarters of the screen.** "we're taking up three quarters of the screen here with this. We haven't even got to content yet." On `/f/whats-hot` signed in, the first post starts about 70 % down the screen (S3 2:08 to 2:28): the ring bar, the title, the feed card (likes, curator, star, Leave, description), sort and type and refresh, density and size, the ring's line. | S3 1:40 to 1:52 | `boardToolbar()`, `js/ui/lens-views.js:1002-1025`; the feed card and ring bar above it |
 | G8 | **Gram full screen, like fun.croft.ing's.** "I'd like a way for it to be full screen… Oh look, it's full screen. This is what I'd like it to look like." The frames show fun.croft.ing in the browser's own full screen (Chrome's notice "To exit full screen, drag from the top and touch the back button", S2 0:51 to 0:58), against Gram under the browser bar, Forage's bar and the type chooser. | S2 0:40 to 0:57 | `js/ui/reel.js`; no `requestFullscreen` anywhere in `js/` (grepped) |
@@ -87,7 +88,7 @@ Each is confirmed in Phase 0 before it becomes work.
 
 - The ring and its line: "Follows · 16 of the 23 topics here" with **Show World** (S3 2:10 to 2:28).
 - Sign-in from a board returns to that board (S3 1:18 to 1:34): F1 fixed.
-- *Show top replies* under a topic (S1 0:26 to 0:34).
+- *Show top replies* under a topic: "I didn't expect this top replies thing" (S1 0:26), then "Now I don't mind the top replies thing here" (0:34).
 - More at the foot, labelled with the count (S2 1:02; S3 2:03).
 
 ## Decisions made (owner, 2027-01-01: "Accept all")
@@ -123,7 +124,7 @@ The seven questions, answered as recommended. Each is written where the phases u
   pictures beside a thread page with them read as broken. An old-Reddit row keeps a picture
   but as a thumbnail. He reversed it (D-Q3); the mock is where he sees the result before it is built.
 - **Size moves rather than disappears (D-Q2).** He said both "we
-  don't need the size thing anywhere… pick a default" and "put it in the settings menu". A
+  don't need the size thing here anywhere… pick a default" and "put it in the settings menu". A
   setting keeps the choice for the readers who made it (`forage.cardsize` is stored on their
   devices) and answers both.
 - **Full screen has a platform seam (G8).** The browser's Fullscreen API is what fun.croft.ing
@@ -155,7 +156,18 @@ The seven questions, answered as recommended. Each is written where the phases u
   referenced by `AGENTS.md:206`, `docs/DEVICE-LOCAL.md`, `scripts/mock-snaps.mjs`,
   `css/app.css`, `e2e/topics.workflow.mjs` (grep 2027-01-01).
 - **Size** is `forage.cardsize`, notches 1 to 4, default 4, device-local (`js/card-size.js:11-12`);
-  the dial is drawn in two toolbars (`js/ui/lens-views.js:1021`, `js/ui/views.js:101`).
+  the dial is drawn in two toolbars (`js/ui/lens-views.js:1021`, `js/ui/views.js:101`), **and it is
+  already on `/me`** as Card size notches `#pref-cardsize` in `settingsView`
+  (`js/ui/views.js:685-686, 776`), which `lensProfileView` embeds for guests and signed-in readers
+  (`js/ui/lens-views.js:4826-4837`). Corrected in Pass 2; Pass 1 missed it.
+- **The sheet, Back and the reel**: an unclaimed popstate calls `render()` (`js/main.js:421`),
+  which rebuilds the board and its reel; every store change does too (`:417`); the reel node is
+  replaced with `card.replaceChildren(node)` (`js/ui/lens-views.js:1296`). Read 2027-01-01.
+- **The action row** is built by `postRow` in `js/ui/components.js:350-368` (replies link, repost
+  count, vote, share); repost on a row is a count, never a write.
+- **Show top replies** asks `getPostThread` at depth 1 and returns direct replies only, leaving
+  out the ones passed as `except` (`js/substrates/lens.js:1776-1790`); quotes come only from the
+  thread page's `getQuotes` (`:1793`).
 - **Settings** is `/me` for both populations; the drawer row "Preferences" shows only signed
   out (`js/ui/nav.js:76-78`).
 - **Bookmarks**: `app.bsky.bookmark.createBookmark` / `deleteBookmark`, `viewer.bookmarked` on
@@ -178,6 +190,11 @@ The seven questions, answered as recommended. Each is written where the phases u
   where it is now set (Phase 3).
 - `scripts/mock-snaps.mjs`: the note's key (Phase 1).
 - `CHANGELOG.md`: one entry per pull request, in the branch that lands it.
+- `js/ui/reel.js` header (the row is the forum's row; no control of its own): Phases 2 and 8.
+- `README.md:253` (card/compact), `:343-346` (Gram), `:344-345` (Forum), `:372-374` (card size):
+  Phases 6, 2/8/9, 4, 3.
+- `AGENTS.md:154, 166, 183` (Preferences), `:178-197` (Gram), `:198-206` (topics): Phases 3, 8/9, 4.
+- `docs/DEVICE-LOCAL.md:60` ("Preferences › Default view"): Phase 3.
 - `README.md`, the view modes section: Phase 4 if Forum's description changes.
 - `CroftC/.claude/MOCKS.md` (another repo): a row for each mock, Phase 5 and Phase 9.
 - `plans/2026-12-22-plan-video-review-changes.md`: a line pointing here: Phase 11.
@@ -191,8 +208,13 @@ The seven questions, answered as recommended. Each is written where the phases u
 From the repo's own practice (`AGENTS.md`, the last three plans): a merge to `main` is a
 release once its checks pass, under the `forage--landing-on-main` claim, merged with a merge
 commit. Gates before each push: `npm test`, `npm run conformance`, `npm run reference-gate`,
-`npm run workflows`. Each pull request bumps `CACHE` in `sw.js` and lists new files there.
-Rollback is a revert of the merge commit.
+`npm run workflows`, `npm run build-gate`, `npm run workflows:built` (AGENTS.md Verification 2c).
+The `forage--landing-on-main` claim lives in `CroftC/.coordination/`, which this session cannot
+reach; the owner's instruction to merge stands in for it, and the landing checks that no other
+pull request is open first. Each pull request bumps `CACHE` in `sw.js` and lists new files there.
+Rollback is a revert of the merge commit while it is the last landing; once a later pull request
+has landed on top (B builds on A's Phases 3 and 4), the fix is forward, and a revert carries its own
+`CACHE` bump.
 
 - **PR A, phases 0 to 4**: probes recorded, the note gone, Save on the rail, Size in settings,
   Forum top-level. No mock.
@@ -210,213 +232,287 @@ All phases sequential: almost every phase edits `js/ui/lens-views.js` and `css/a
 
 ## Phases
 
-Wiring tests are browser journeys (`e2e/*.workflow.mjs`), run with `npm run workflows`.
+Wiring tests are browser journeys (`e2e/*.workflow.mjs`), run with `npm run workflows`. Every phase
+opens by changing its journey claim first and watching it fail against the unchanged code (RED),
+then changes the code (GREEN). In this container the journeys run with
+`PLAYWRIGHT_BROWSERS_PATH` pointing at an alias of the pre-installed Chromium as the pinned revision
+(1228 → 1243); that is an environment detail, not a repo change.
+
+**Baseline, 2027-01-01 on `2008bb5`:** `npm test` 1299/1299 pass; `npm run workflows` recorded in
+§ Execution Log before Phase 1 (`a11y-skins` timed out waiting for `.masthead` in the first run;
+re-run alone before anything is attributed to a change).
 
 ### Phase 0: Discovery
 
 **Goal:** Turn the frame readings into measured facts before anything is built.
 - [ ] **D1: How tall is the board's head, piece by piece?**
-  - **Probe:** Playwright against the local build at 360×800 (his phone is 720×1606 at DPR 2),
-    on `/f/whats-hot` signed out and signed in (harness session), `/m/home`, a hashtag board;
-    record each piece's height and where the first post starts.
-  - **Success:** a table of pixel heights per piece per state, in this plan.
-  - **Disposition:** `keep-as-fixture` (the numbers feed the Phase 5 mock).
-- [ ] **D2: Do O1 to O5 reproduce?**
-  - **Probe:** each on the live site in a phone-sized browser, and O1/O4 with the signed-in
-    harness; read the code path each implicates.
-  - **Success:** each marked reproduced (with a cause located) or not.
-  - **Disposition:** `throwaway`.
-- [ ] **D3: What does `requestFullscreen()` do in Chrome on Android from inside the app?**
-  - **Probe:** a throwaway page on a branch preview with one button calling it on the reel's
-    element; the owner opens it on his phone (Chrome, and the installed app).
-  - **Success:** what leaves the screen, what stays, how it exits, whether scroll-snap and
-    video still work.
-  - **Disposition:** `throwaway`.
-- [ ] **D4: How many topics carry inline responses?**
-  - **Probe:** run `topicsOf` over Discover, `/m/home` and Following in the harness's live read
-    (or the captured fixtures): count topics, topics with responses, responses.
-  - **Success:** the counts, so D-Q1's effect is known before it ships.
-  - **Disposition:** `throwaway`.
-- [ ] **D5: What does Bluesky's client call save, and how does it draw it?**
-  - **Probe:** per AGENTS.md 12, `gh api search/code?q=bookmark+repo:bluesky-social/social-app`,
-    then read the post controls file; cite file:line.
-  - **Success:** the label and icon social-app uses, recorded as match or diverge.
-  - **Disposition:** `throwaway`.
-**Done when:** every D-item has an answer in Verified Assumptions, and any that changes a later
+  - **Probe:** Playwright against the local source at 360×800 with the journey harness's
+    shimmed responses (`e2e/harness/mock-board.mjs`), on a feed board signed out and signed in,
+    and a mix; record each piece's height and where the first post starts.
+  - **Success:** a table of pixel heights per piece per state, in § Verified Assumptions.
+  - **Disposition:** `keep-as-fixture` (numbers feed Phases 5 and 7).
+- [ ] **D2: Do O1 to O4 reproduce?** Each in the harness at phone size, reading the code path it
+  implicates. **Success:** reproduced with a cause located, or not. **Disposition:** `throwaway`.
+- [x] **D3: Chrome on Android from inside the app.** Not observable from this container and the
+  owner asked not to be asked (2027-01-01). Carried as a risk: the build uses feature detection
+  and the Fullscreen API's own exit paths; "not observed live".
+- [x] **D4: How many topics carry inline responses?** Already measured live on 2026-12-23
+  (`plans/2026-12-23-plan-formats-and-types.md:419-420`): Discover 2 of 27 topics, Home 4 of 28.
+  So D-Q1 changes few rows per page, but each changed row is one the owner pointed at.
+- [x] **D5: Bluesky's client on save.** Lens B read `bluesky-social/social-app`
+  `src/components/PostControls/BookmarkButton.tsx:48,51` ("Add to saved posts" / "Remove from
+  saved posts", a bookmark icon) and `index.tsx:290-298` (bookmark before share) from a sparse
+  clone; the main session could not re-read it (no API access to that repo here). Nothing
+  rests on it but the icon: Forage's menu already says Save / Unsave with ☆. **Match:** Save
+  sits before Share. **Diverge, on purpose:** the glyph stays ☆, the menu's, so one action has
+  one glyph in Forage.
+**Done when:** D1 and D2 have answers in § Verified Assumptions, and any that changes a later
 phase is written into it.
 
 ### Phase 1: The topics note goes (G1)
 
 **Goal:** Forum draws no note.
 **Changes:**
-- [ ] `js/ui/lens-views.js`: remove `topicsNote()`, its call and `NOTE_KEY`.
-- [ ] `css/app.css`: remove `.topics-note`.
-- [ ] `e2e/topics.workflow.mjs`: the claim "the note appears, goes and stays gone" becomes "no
-  note is drawn" (RED first against today's build).
-- [ ] `AGENTS.md:206`, `docs/DEVICE-LOCAL.md`, `scripts/mock-snaps.mjs`: the key leaves.
-**Call chain:** `renderBoard` (Forum) → topics list, with no note before it.
-**Wiring test:** `e2e/topics.workflow.mjs`: a Forum board in a fresh profile has no
-`[data-topics-note]`.
-**Depends on:** nothing.
-**Write-set:** `js/ui/lens-views.js`, `css/app.css`, `e2e/topics.workflow.mjs` (docs lines ride
-as the atomic unit with the key's removal).
-**Risks:** a stored `forage.note.topics=1` is left on devices; harmless, never read.
-**Done when:** (1) a new reader's Forum board starts with the first topic; (2) `npm run
-workflows` passes with the changed claim.
+- [ ] RED: `e2e/topics.workflow.mjs` claim `note` becomes "a fresh profile's Forum board has no
+  `[data-topics-note]`, signed out and signed in" (fails today: the note is drawn).
+- [ ] `js/ui/lens-views.js`: remove `topicsNote()`, its call and `NOTE_KEY`; `css/app.css`:
+  `.topics-note`.
+- [ ] `docs/DEVICE-LOCAL.md:58` row (required: `test/device-local-register.test.js:55-56` fails
+  on a stale row), `AGENTS.md:206`, `scripts/mock-snaps.mjs:876`.
+**Call chain:** `renderBoard` (Forum) → topics list, no note before it.
+**Wiring test:** `e2e/topics.workflow.mjs` `note`.
+**Write-set:** `js/ui/lens-views.js` + `css/app.css` (one removal), `e2e/topics.workflow.mjs`,
+`docs/DEVICE-LOCAL.md` (+ the two one-line doc edits with it).
+**Risks:** a stored `forage.note.topics=1` stays on devices, never read again.
+**Done when:** (1) a new reader's Forum board starts with the first topic; (2) `npm test` and
+the topics journey pass.
 **Validation:** narrow.
 
 ### Phase 2: Save on Gram's rail (G9)
 
-**Goal:** Gram's column reads heart/like, comment, repost, send, save, top to bottom.
+**Goal:** Gram's column is comment, repost, like, share, save (today's order, then Save), and
+the ⋯ menu and the rail agree on saved state.
 **Changes:**
-- [ ] `js/ui/lens-views.js`: with `inGram`, the row's actions carry a Save toggle calling the
-  same handler the ⋯ menu's Save calls (`:2637`); share keeps its place and is named Send in
-  Gram if D5 agrees; the like stays ▲ (D-Q5). The ⋯ menu keeps Save too.
-- [ ] `css/app.css`: the rail's sixth slot.
-- [ ] `e2e/gram.workflow.mjs`: Save on the rail bookmarks the post (harness records
-  `createBookmark`), a second tap removes it, and the state shows.
-**Call chain:** reel frame → `lensRow(p, 'compact', { inGram: true })` → rail Save → bookmark
-handler → `lens.bookmark` → `app.bsky.bookmark.createBookmark`.
-**Wiring test:** the journey above.
-**Depends on:** D5. (D-Q5 decided: ▲ stays.)
-**Write-set:** `js/ui/lens-views.js`, `css/app.css`, `e2e/gram.workflow.mjs`.
-**Risks:** a guest has no bookmarks: the button opens the sign-in sheet, as the like does.
-**Done when:** (1) a signed-in reader saves a post from Gram without opening a menu; (2) the
-journey passes.
-**Validation:** moderate; run it on a phone-sized build.
+- [ ] RED: `e2e/gram.workflow.mjs` new claim `saves`: signed in, the active frame's rail has a
+  Save button (`[data-save]`, `aria-pressed="false"`); a tap sends one `createBookmark` with the
+  post's uri and cid and shows pressed; a second tap sends `deleteBookmark`; a double tap while
+  the first is in flight sends one request; a refused write (502) leaves it unpressed and says
+  why in a toast; the ⋯ menu then reads the same state. Guest: the tap opens the sign-in sheet
+  and sends nothing. The existing `pressable` claim (44 px, uncovered, 320×568) covers the new
+  button.
+- [ ] `js/ui/lens-views.js`: pull the menu's Save closure into `toggleSave(p)` with an in-flight
+  guard, the state flipped after the write, and every `[data-save][data-uri=…]` on the page
+  updated in place (no rerender: owner, 2026-09-16). The menu calls it too.
+- [ ] `js/ui/components.js`: `postRow` takes an optional `saveButton` node appended after share;
+  only Gram's row passes one.
+- [ ] `css/app.css`: the rail's fifth slot. `js/ui/reel.js` header: the reel's row is the forum's
+  row plus Save.
+**Call chain:** reel frame → `lensRow(p, 'compact', { inGram: true })` → `postRow` → rail Save →
+`toggleSave` → `lens.bookmark` → `app.bsky.bookmark.createBookmark`.
+**Wiring test:** `e2e/gram.workflow.mjs` `saves`.
+**Write-set:** `js/ui/lens-views.js`, `js/ui/components.js`, `e2e/gram.workflow.mjs`
+(`css/app.css` and the `reel.js` comment ride as the rail's atomic unit).
+**Risks:** no new write kind (`test/invariants.test.js:127-133` counts procedure names);
+counter `bookmark` exists (`js/usage/actions.js:17`).
+**Done when:** (1) a signed-in reader saves from Gram without a menu, and the menu agrees;
+(2) the journey passes.
+**Validation:** moderate.
 
-### Phase 3: Size in settings, and settings findable (G5, G6)
+### Phase 3: Size leaves the board; Settings is one door in both states (G5, G6)
 
-**Goal:** the board shows no Size dial; `/me` has it, signed in or out; the drawer leads there
-in both states under one name.
+Corrected by Pass 2: Size is already on `/me` (`settingsView`'s Card size notches,
+`js/ui/views.js:685-686, 776`, embedded by `lensProfileView` at `js/ui/lens-views.js:4826-4837`),
+so nothing moves; the board's dial goes.
+**Goal:** no board shows a Size dial; the drawer has a Settings row signed in and signed out;
+the page's heading says Settings.
 **Changes:**
-- [ ] `js/ui/lens-views.js:1021`, `js/ui/views.js:101`: drop `cardSizeDial` from both toolbars;
-  `/me`'s appearance section draws it.
-- [ ] `js/ui/nav.js:78`: the row shows in both states, named "Settings" (D-Q6); `/me`'s
-  heading says Settings too.
-- [ ] `AGENTS.md` (the `/me` surface line, "and Preferences"; the masthead paragraph's "a guest's
-  Preferences is a row in the drawer"): say Settings, and that the row shows in both states.
-- [ ] `e2e/density.workflow.mjs`, `e2e/bluesky-view.workflow.mjs`: the dial is found on `/me`;
-  `e2e/nav.workflow.mjs`, `test/nav-view-pill.test.js`: the row's label and presence.
-**Call chain:** drawer row → `/me` → `lensProfileView` → `cardSizeDial` → `apply()` → every board.
-**Wiring test:** `e2e/density.workflow.mjs`: set Size 1 on `/me`, open a board, the stage cap is
-the notch's.
-**Depends on:** nothing open (D-Q2: default 4; D-Q6: "Settings", both states).
-**Write-set:** `js/ui/lens-views.js` + `js/ui/views.js` (one toolbar pair), `js/ui/nav.js`, the
-two journeys. Four files with tests: split into 3a (toolbar and `/me`, density journey) and 3b
-(drawer row, nav tests) at execution if the count holds.
-**Risks:** readers who set Size lose the dial where they used it; the choice stays stored.
-**Done when:** (1) a guest finds Size from the drawer in two taps; (2) journeys pass.
+- [ ] RED: `e2e/density.workflow.mjs:48-51` and `e2e/bluesky-view.workflow.mjs:702-722` stop
+  finding `select[data-size]` on a board and set the notch through `#pref-cardsize` on `/me`,
+  then assert a board's stage cap follows; `test/nav-view-pill.test.js:40-51`: a signed-in
+  reader also gets the row, labelled Settings.
+- [ ] `js/ui/lens-views.js:1021`, `js/ui/views.js:101`: drop `cardSizeDial` from both toolbars
+  (the memory population keeps its `/settings` notches, so it is not stranded).
+- [ ] `js/ui/nav.js:76-78`: the row shows in both states, label "Settings", id stays
+  `preferences` (`e2e/avatar-nav.workflow.mjs:183`, `e2e/mode-roundtrip.workflow.mjs:58` use it).
+  This reverses the owner's 2026-09-25 "one door is enough" (D-Q6); the comment says so.
+- [ ] `js/ui/views.js:808, 816, 894`: "Preferences" → "Settings" (both populations).
+- [ ] Docs: `AGENTS.md:154, 166, 183`, `docs/DEVICE-LOCAL.md:60`, `README.md:372-374`.
+**Call chain:** drawer row → `/me` → `lensProfileView` → `settingsView` → `#pref-cardsize` →
+`cardSize.apply()` → every board's stage cap.
+**Wiring test:** `e2e/density.workflow.mjs` (the notch set on `/me` reaches the board).
+**Write-set:** 3a: `js/ui/lens-views.js` + `js/ui/views.js` (the toolbar pair), the two
+journeys. 3b: `js/ui/nav.js`, `test/nav-view-pill.test.js`, the docs.
+**Risks:** a reader used to the board's dial must find it on `/me`; the drawer row now says
+where.
+**Done when:** (1) a guest and a signed-in reader each reach Card size from the drawer in two
+taps; (2) journeys pass.
 **Validation:** moderate.
 
 ### Phase 4: Forum shows top-level threads (G2)
 
-**Goal:** a Forum board is a list of topics; what was said about each is a count and a tap away.
+Corrected by Pass 2. D-Q1 reverses the owner's 2026-12-22 decision 2 ("quotes and replies go
+under the original", `plans/2026-12-23-plan-formats-and-types.md:18`) as far as drawing goes:
+responses still group under their topic, but they wait behind a tap.
+**Goal:** a Forum board is a list of topics. What the board holds about a topic is behind the
+topic's opener, with the network's top replies after it; a topic a response brought says so.
 **Changes:**
-- [ ] `js/ui/lens-views.js` `topicNode`: the on-board responses are not drawn inline (D-Q1);
-  the topic row's reply count and *Show top replies* stay, and a topic that is on the board
-  only because of a response says why in one line (today's "reposted by" / "replying to"
-  rules, `kindContext`).
-- [ ] `e2e/topics.workflow.mjs`: "every loaded post appears once" becomes "every loaded post is
-  reachable from its topic"; the owner's S1 case (Colibri with Protobase's quote) draws one row.
-- [ ] `AGENTS.md:198-206`, `README.md` view modes: what a topic shows.
-**Call chain:** `renderBoard` → `topicsOf` → `topicNode` → `lensRow` (topic only) →
-`topicReplies` on a tap.
-**Wiring test:** `e2e/topics.workflow.mjs` as changed.
-**Depends on:** D4 (D-Q1 decided).
-**Write-set:** `js/ui/lens-views.js`, `e2e/topics.workflow.mjs`, `AGENTS.md` (README rides with it).
-**Risks:** the ring counts topics a response put there; hiding the response must not hide the
-reason the topic is on a Follows board. More counts posts by their original (last plan, Phase 5):
-unchanged, re-checked.
-**Done when:** (1) on his S1 board, Colibri's topic is one row with "Show top replies · 6";
-(2) journeys pass.
-**Validation:** broad: captures in the default, phpBB compact and Reddit skins.
+- [ ] RED, `e2e/topics.workflow.mjs`:
+  - `insideOut`: NICK's topic draws one row; its opener reads "Show top replies · N" (N from the
+    post's count) or, with no replies, "Show 2 responses"; a tap shows the quote and the reply
+    under it in the order they stood, with no request for what the board already has.
+  - `everyPostOnce` → `everyPostReachable`: every loaded post is a topic row or appears under
+    its topic's opener after a tap; none twice.
+  - `context`, `videoKeepsItsWords`, `likes` ("the response, not the topic"), `hideATopic`,
+    `replies` (`'ofplain'` now comes from the board, first), `moreHolds` (5 late responses land
+    behind the opener, whose count reads 5; the reader's row does not move): re-expressed through
+    the opener.
+  - new `why`: a topic whose own post the board does not hold carries one line naming who
+    brought it: "⤷ @a quoted this", "⤷ @a replied", "⤷ @a and 2 others responded".
+- [ ] `e2e/ring-change.workflow.mjs` `sharingCounts`: q1 and r1 are behind their topics'
+  openers and named on the why line; the Follows line's counts are unchanged.
+- [ ] `js/ui/lens-views.js`:
+  - `topicNode` draws the topic row, the why line when `!topic.loaded`, and the opener.
+  - `topicReplies` gets the held responses with depth and `under`; a tap shows them first, then
+    fetched replies not among them; its count says replies when the post has any, responses
+    otherwise.
+  - `topicWhy(topic)` is new.
+  - More and the news count in Forum count topics that are new to the board, not posts
+    (`showsOnBoard` at `:1049-1054`, used at `:1131, 1881, 1914`), so "More · 25" adds rows.
+- [ ] Words: `README.md:344-345`, the Default view hint in `js/ui/views.js` ("Forum is topics,
+  with what was said about each"), `AGENTS.md:198-206` (it is "only the ring's responses are
+  drawn" today), G3's definition.
+**Call chain:** `renderBoard` → `topicsOf` → `ringTopics` → `topicNode` → `lensRow` (topic) +
+`topicWhy` + `topicReplies` (tap) → `lens.topReplies`.
+**Wiring test:** `e2e/topics.workflow.mjs` and `e2e/ring-change.workflow.mjs` as changed.
+**Write-set:** `js/ui/lens-views.js`, `e2e/topics.workflow.mjs`, `e2e/ring-change.workflow.mjs`
+(the words ride as one unit).
+**Risks:** the ring counts topics, unchanged; the why line is the reason now that the response
+is hidden. `phone-feed-edge` and `render-matrix` count rows: read each failure, move a claim to
+Chirp only when it is about rows.
+**Done when:** (1) on the S1 shape, Colibri's topic is one row, and a tap shows Protobase's
+quote first; (2) journeys pass.
+**Validation:** broad: captures in the default, phpBB and Reddit skins.
 
 ### Phase 5: Mock: compact as old Reddit, and a shorter board head (G4, G7)
 
-**Goal:** frames the owner approves before either is built.
+**Goal:** frames of both, Current beside Proposed, captured from the engine
+(`plans/mocks/compact-and-head.html`, the repo's convention). The owner waived the approval gate
+on 2027-01-01 ("no asking, go straight through"): the mock is made and kept as the record of
+what was built, and Phases 6 and 7 build what it draws.
+**Design, decided by agent from the references and D1:**
+- Compact row (Forum topic rows and Chirp rows; not Gram's row and not the response rows under an
+  opener, which keep today's compact): byline line small; text clamped to three lines; a 72 px
+  square thumbnail at the row's right when the post has a picture, video poster or link-card
+  image; the action row unchanged. The quote card shrinks to one line ("❝ @author: first words…")
+  so the quote-embed decision (2026-09-01: the row shows what it quotes) still holds. The row is
+  a lens row only: the memory population's `postRow` callers pass no thumbnail and do not change.
+  The thumbnail goes right, not left: old Reddit's vote column is what sits left there, and
+  Forage's like lives in the action row.
+- Board head: the feed card collapses to one line (name, likes, curator, ★ and Leave as icons;
+  the description behind a tap); the sort/type/refresh and the density pills share one row; the
+  ring bar stays as is (praised, G11). Target from D1: first post in the top 45 % at 360×800,
+  signed in on a feed board.
+**Write-set:** the mock file and its capture script.
+**Done when:** the mock exists with Current and Proposed for each state in D1.
+
+### Phase 6: Compact as the mock (G4)
+
 **Changes:**
-- [ ] `plans/mocks/compact-and-head.html`: Current beside Proposed, captured from the engine
-  (the repo's mock convention, `CroftC/.claude/MOCKS.md`), at 360 px, Forum and Chirp, signed
-  out and in, default and phpBB skins. Compact: a topic is one block of a line or two of text,
-  a thumbnail at the left, a meta line (author, age, replies, likes). The head: D1's pieces
-  re-laid, with the target that the first post starts in the top third.
-- [ ] A `MOCKS.md` row (other repo).
-**Depends on:** Phase 4, D1 (D-Q3 decided: thumbnail).
-**Write-set:** the mock file, its capture script if one is needed.
-**Done when:** the owner approves a version; his words go into this plan.
-**Validation:** owner review.
-
-### Phase 6: Compact as the approved frames (G4)
-
-**Goal:** Compact draws what Phase 5 approved, in Forum and Chirp.
-**Changes:** `js/ui/lens-views.js` (`lensRow` compact branch), `css/app.css`,
-`e2e/density.workflow.mjs` (compact is a thumbnail row; its height bound is re-measured).
-**Call chain:** density dial → `setDensity` → `renderBoard` → `lensRow(p, 'compact')`.
-**Wiring test:** `e2e/density.workflow.mjs`: on a board with a picture post, Compact draws the
-picture at thumbnail size at the row's left, and the row is under the approved height.
-**Depends on:** Phase 5 approval.
-**Write-set:** the three files named.
-**Risks:** the phpBB skin prefers compact (DL-028), so its readers' boards change by default.
-**Done when:** captures match the approved frames; journeys pass.
+- [ ] RED: `e2e/density.workflow.mjs`: on a board with a picture post in Compact, the picture is a
+  `.row-thumb` of at most 80 px at the row's right, the text is clamped, and the row is at most
+  140 px tall at 390 wide; in Card the picture is full width (unchanged); a quote in Compact is
+  one line.
+- [ ] `js/ui/lens-views.js` `lensRow` compact branch: `thumbNode(p)` replaces `mediaNode` when
+  `view === 'compact' && !inGram && under === undefined`; the quote becomes one line.
+- [ ] `css/app.css`: `.postrow.compact` grid with the thumb.
+**Call chain:** density dial → `setDensity` → `renderBoard` → `topicNode`/Chirp → `lensRow(p,
+'compact')` → `thumbNode`.
+**Write-set:** `js/ui/lens-views.js`, `css/app.css`, `e2e/density.workflow.mjs`.
+**Risks:** the phpBB skin prefers compact (DL-028), so its readers' boards change by default;
+a thumbnail opens the thread (the row's ground does), never a lightbox.
+**Done when:** captures match the mock; journeys pass.
 **Validation:** broad, all skins.
 
-### Phase 7: The board head as the approved frames (G7)
+### Phase 7: The board head as the mock (G7)
 
-**Goal:** the first post starts where the mock put it.
-**Changes:** `js/ui/lens-views.js` (`boardToolbar`, the feed card, the ring bar), `css/app.css`,
-`e2e/mobile-fit.workflow.mjs` (a bound on where the first post starts at 360×800).
-**Wiring test:** `e2e/mobile-fit.workflow.mjs`.
-**Depends on:** Phase 5 approval, Phase 3 (Size gone already).
-**Write-set:** the three files named.
-**Risks:** the ring bar and line are fresh (#123) and praised; keep their behaviour, move only
-their room. `e2e/ring-change.workflow.mjs` must still pass unchanged.
+**Changes:**
+- [ ] RED: `e2e/mobile-fit.workflow.mjs` new claim: at 360×800 on a feed board signed in, the
+  first post's top is within 45 % of the viewport height; the ring bar's three stops are still
+  44 px and in view.
+- [ ] `js/ui/lens-views.js` (the feed card and the toolbar rows), `css/app.css`.
+**Write-set:** `js/ui/lens-views.js`, `css/app.css`, `e2e/mobile-fit.workflow.mjs`.
+**Risks:** `e2e/ring-change.workflow.mjs` must pass unchanged; Join/Leave and ★ keep their
+accessible names.
 **Done when:** the bound holds in every D1 state; journeys pass.
 **Validation:** broad.
 
 ### Phase 8: Gram full screen (G8)
 
-**Goal:** a control on the reel that takes it full screen where the browser allows, and
-otherwise hides Forage's own bars.
-**Changes:** `js/ui/reel.js` (the control in `tools`), `js/ui/lens-views.js` (mounts it; exits on
-leaving Gram), `css/app.css` (the reel's full-screen state), `e2e/gram.workflow.mjs`.
-**Call chain:** reel bar → Full screen → `reelNode.requestFullscreen()` if present, else
-`data-immersive` on the root → CSS hides the top bar and board head.
-**Wiring test:** `e2e/gram.workflow.mjs`: the control calls `requestFullscreen` where the page
-has it; with it stubbed away, the top bar is hidden and the frames fill the viewport.
-**Depends on:** D3 (D-Q4 decided).
-**Write-set:** four files: split into 8a (`reel.js` + the journey) and 8b (the mount and CSS).
-**Risks:** on iPad, swiping down exits (BCD note); on every platform, a fullscreen exit must
-restore the bars. Not observed live until D3.
-**Done when:** on his phone, Gram fills the screen and Back leaves it.
-**Validation:** broad, on the device.
+Corrected by Pass 2: a fullscreen element that leaves the document ends full screen, and the reel
+node is rebuilt on More, a type change and every store change (`js/ui/lens-views.js:1296`,
+`js/main.js:417`). And the masthead's View dropdown is the reel's one way out (`reel.js:12-15`,
+D7).
+**Goal:** a Full screen control in the reel bar; on it, the page goes full screen where the
+browser allows, and in every browser Forage's masthead and board head leave so the frames fill
+the screen; an Exit control stays in the reel bar; leaving Gram ends both.
+**Changes:**
+- [ ] RED, `e2e/gram.workflow.mjs` claim `fullScreen`: the reel bar has a Full screen button; a
+  tap sets `data-immersive` on the root, hides `.masthead`, and `document.fullscreenElement` is
+  the document element; a More at the last frame leaves both in place; Exit (in the reel bar)
+  clears both; with `requestFullscreen` deleted from the prototype (the iPhone case) the tap still
+  sets `data-immersive` and Exit still clears it; choosing Forum through Exit then the masthead
+  leaves no `data-immersive`; a `fullscreenchange` to none (the browser's own exit) clears it.
+- [ ] `js/ui/reel.js`: accepts a `fullscreen` control in the bar; header: the one control of its
+  own is Full screen, because in it the masthead is gone.
+- [ ] `js/ui/lens-views.js`: no new module: a small `setImmersive(on)` that calls
+  `document.documentElement.requestFullscreen?.()` and toggles `data-immersive`, a
+  `fullscreenchange` listener, and the board view's `_cleanup` clearing it; never stored.
+- [ ] `css/app.css`: `:root[data-immersive] .masthead { display: none }`, the reel fills `100dvh`.
+**Call chain:** reel bar → Full screen → `setImmersive(true)` → `requestFullscreen()` +
+`data-immersive` → CSS.
+**Write-set:** 8a: `js/ui/reel.js`, `e2e/gram.workflow.mjs`. 8b: `js/ui/lens-views.js`,
+`css/app.css`.
+**Risks:** not observed on a phone (D3). iPad swipe-down exits (BCD): the listener covers it.
+Toasts stay visible: `#toasts` is in the document element.
+**Done when:** the journey passes; on the owner's phone (after landing), Gram fills the screen.
+**Validation:** broad; the device check is the owner's, after release.
 
 ### Phase 9: Comments in a sheet (G10)
 
-**Goal:** in Gram, the comment button opens the thread in a sheet over the reel; closing it
-leaves the reader on the same frame.
-**Changes:** `js/ui/lens-views.js` (the sheet mounts the thread view the page uses), `css/app.css`,
-`e2e/gram.workflow.mjs`. A capture of the sheet for the owner before landing.
-**Call chain:** rail comment → sheet → thread view → close → same frame.
-**Wiring test:** `e2e/gram.workflow.mjs`: open comments, the URL does not change to `/p?uri=`,
-the thread's posts are in the sheet, closing returns focus to the frame that opened it.
-**Depends on:** Phase 8 (the sheet must work full screen too).
-**Write-set:** the three files named.
-**Risks:** Back on Android should close the sheet, not leave the board: the sheet pushes a
-history entry. This also covers O2 for the comment path.
+Corrected by Pass 2: a popstate re-renders the board and drops the reel's place (`js/main.js:421`),
+so the sheet's history entry must not reach `render()`; a store-change render would destroy a sheet
+mounted in `main`.
+**Goal:** in Gram, the comment button and a tap on a frame's words open the thread in a sheet
+over the reel; Back or the close button closes it on the same frame.
+**Changes:**
+- [ ] RED, `e2e/gram.workflow.mjs`: `:52-53` and `:74-75` (today: they go to `/p?uri=`) become:
+  the sheet opens, the URL is unchanged, the thread's posts are in it; Back closes it and the
+  active frame is the one that opened it; a second Back leaves the board; the close button does
+  the same as Back; a link inside the sheet (a post's replies) navigates normally.
+- [ ] `js/ui/lens-views.js`: `openThreadSheet(p)` mounts a top-layer `<dialog>` on `body`,
+  renders the thread with the thread page's own function, pushes `{ sheet: 1 }`;
+  `history.back()` closes it. `js/main.js:421`: the popstate handler asks the sheet first and
+  returns without `render()` when it closed one.
+- [ ] `css/app.css`: the sheet.
+**Call chain:** rail comment / row ground → `openThreadSheet` → thread view → Back → popstate →
+sheet closes → same frame.
+**Write-set:** `js/ui/lens-views.js`, `js/main.js`, `e2e/gram.workflow.mjs` (`css/app.css` with the
+sheet).
+**Risks:** usage counts: the sheet is not a screen (the URL stays), and its popstate does not
+`render()`, so `js/usage/arrivals.js` records nothing for it; the thread screen is counted only
+when the reader leaves Gram for `/p`. Said in the changelog entry.
 **Done when:** (1) a reader reads and closes comments without leaving Gram; (2) journeys pass.
-**Validation:** broad, on the device.
+**Validation:** broad.
 
 ### Phase 10: What the frames showed (O1 to O5)
 
-**Goal:** each O-item D2 confirmed is fixed behind a failing journey; the rest are closed here
-with what D2 found. Filled in from D2; O5 is not planned unless D2 shows the tap was not on the
-link.
+**Goal:** each O-item D2 confirmed is fixed behind a failing journey; the rest are closed here with
+what D2 found. O5 is not planned unless D2 shows the tap was not on the link.
 
 ### Phase 11: Close-out
 
-Outcome, Status, deferred work, the intake pointer, and Discoveries with "which pass should
-have caught this?".
+Outcome, Status, deferred work, the intake pointer, and Discoveries with "which pass should have
+caught this?".
 
 ## Open Questions
 
@@ -473,20 +569,75 @@ Documentation Impact (the `/me` surface line and the masthead paragraph both say
 Phase 3's write-set already planned the split. No other answer added work. Decided-by-agent items
 stand, none overridden.
 
+### Pass 2: Independent review — 2027-01-01
+Reviewers: `general-purpose`, model `opus` passed, one per lens, read-only. Raw totals: A 2 BLOCKER /
+7 REVISE / 6 CONFIRMED; B 0 / 7 / 7; C 1 / 8 / many. Context note: run in the session that wrote the
+plan, at the owner's direction; the reviewers were fresh.
+**Found (merged):**
+- Phase 4 could not reach hidden responses: `topReplies` returns replies only and excludes the
+  board's own (A1, A4, B3, C1). Re-checked `lens.js:1776-1790`, `lens-views.js:1387-1420`. BLOCKER.
+- Phase 4 lost the reason a stranger's topic is on a Follows board; `kindContext` has no quoted-by
+  rule (A1, B3, C1). Re-checked `lens-views.js:1347-1355`, `e2e/ring-change.workflow.mjs:84-100`.
+- More and the news count are per post, so in Forum "More · 25" could add no row (A5). Re-checked
+  `lens-views.js:1049-1054`.
+- Phase 8's fullscreen element is rebuilt on repaint, which ends full screen (A2); hiding the
+  masthead removes Gram's only exit, the View dropdown (B4). Re-checked `lens-views.js:1296`,
+  `main.js:417`, `reel.js:12-15`. BLOCKER.
+- Phase 9's history entry re-renders the board (O2's cause) and affects usage arrivals (A3, B6).
+  Re-checked `main.js:421`, `js/usage/arrivals.js:25-45`.
+- Size is already on `/me` (B1, C2). Re-checked `views.js:685-686, 776`.
+- The rename misses headings, docs and tests, and reverses the 2026-09-25 "one door" decision
+  (A8, B2, C2). Re-checked `views.js:808,816,894`, `test/nav-view-pill.test.js:40-51`.
+- The rail lives in `components.js`; Save's handler is a closure with no in-flight guard; "Send"
+  would break the reel's "same row" promise (A7, B5, C3). Re-checked `components.js:350-368`,
+  `lens-views.js:2625-2641`.
+- Gates miss `build-gate` and `workflows:built` (C9). Re-checked AGENTS.md Verification 2c.
+- D4 was already measured (B3). Re-checked `formats-and-types.md:419-420`.
+- Quotes tightened against `transcript.md` (C8).
+**Dropped:**
+- None outright. D5's social-app citation could not be re-read here (403); kept as the reviewer's
+  reading, marked so, and nothing rests on it but an icon.
+**Changed:**
+- Phases 2, 3, 4, 8, 9 rewritten in place (§ Phases); Verified Assumptions, Documentation Impact,
+  Delivery shape and Evidence corrected.
+- D-Q1 is recorded as reversing decision 2 of 2026-12-22 for drawing; D-Q6 as reversing
+  2026-09-25.
+**Confirmed:**
+- Stored Size survives (applied at boot, `main.js:36`); the leftover note key is harmless; the
+  service worker update is atomic (`sw.js:101-126`); Save adds no write kind; DL-028 holds; every
+  named journey exists; no open pull requests.
+
+### Pass 3: Quality Gates — 2027-01-01
+Deliverable: four landings that make Forum a list of threads, Compact a thumbnail row, the board
+head short, Size a setting behind a Settings row, and Gram full screen with Save and a comment sheet,
+each observed by its journey. Spot-check: `2008bb5`, the files Pass 2 cited.
+**TDD ordering:** every phase now opens with a named RED journey change before code.
+**Tests that can fail:** `saves` includes the double tap, the refusal and the guest; `fullScreen`
+deletes `requestFullscreen` for the iPhone case and asserts survival across a More; the sheet's
+claim asserts the frame index and the second Back; Phase 4's `why` and counts are asserted as text.
+**Observability:** Save and fullscreen refusals `console.warn` with the reason, as the menu's Save does.
+**Debugging readiness:** one commit per phase; journeys name the claim that failed.
+**Validation calibration:** unchanged; the device check for Phase 8 is after release, said so.
+**Concurrency honesty:** Map confirmed; sequential plan.
+**Discovery:** D3, D4, D5 resolved now; D1 and D2 remain, both read-only, dispositions declared.
+**Coherence:** the mock gate is waived by the owner's instruction and recorded in Phase 5; no open
+hedges.
+**Documentation impact:** each listed doc has a phase item.
+**Confirmed ready:** yes.
+
 ## Execution Log
 
 (empty)
 
 ## Next pass
 
-- **Paste:** `/phase-plan pass 2 /home/user/forage/plans/2027-01-01-plan-video-review-forum-compact-gram.md`
+- **Paste:** `/phase-plan execute /home/user/forage/plans/2027-01-01-plan-video-review-forum-compact-gram.md`
 - **Base:** `origin/main` @ `2008bb5`; re-check with `git fetch origin main && git rev-parse --short origin/main`.
 - **Branch:** `claude/focused-fermat-10nsu4`, no worktree.
-- **Pass file:** `skills/phase-plan/pass2.md` from the `chasemp/coding-agents` checkout.
+- **Pass file:** `skills/phase-plan/execute.md` from the `chasemp/coding-agents` checkout.
+- **Commit OK:** the owner's 2027-01-01 instruction covers commits, pushes, pull requests and merges for this plan.
 - **Locked:** the findings and their evidence; D-Q1 to D-Q7; Phase 0 before any build; mocks before Phases 6 and 7.
 - **Open:** none; Q1 to Q7 decided (§ Decisions made). Phase 0's D-items are the next unknowns.
-- **Commit OK:** none given yet.
 - **Risk targets for Pass 2:** Phase 4's interaction with the ring's counts; Phase 8's
   platform seam; whether Phase 9's history entry fights the reel's own scroll restore (O2).
-- **Next deliverable:** Pass 2's three-lens review folded in; **done when** every BLOCKER is
-  resolved or walked.
+- **Next deliverable:** execution, Phase 0 onward; **done when** all four pull requests have landed.
