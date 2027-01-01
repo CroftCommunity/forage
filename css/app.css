@@ -1489,9 +1489,6 @@ dialog.authsheet::backdrop, dialog.sheet::backdrop { background: var(--scrim); }
   color: var(--link, var(--brand)); font: inherit; font-size: var(--t-sm); text-align: left; cursor: pointer; }
 .topic-more[aria-disabled] { cursor: default; color: var(--muted); }
 .topic-why { margin: 0; padding: var(--s2) var(--s3) 0; font-size: var(--t-sm); color: var(--muted); }
-.topics-note { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); padding: var(--s2) var(--s3);
-  font-size: var(--t-sm); background: var(--card); border-bottom: 1px solid var(--border); }
-.topics-note .btn { flex: none; min-height: 44px; }
 @media (max-width: 800px) {
   .main .card.topics { background: transparent; border: 0; border-radius: 0; padding: 0; margin-inline: 0; }
   .topic { padding: var(--s3) var(--s3) 0; border-bottom: 0; }

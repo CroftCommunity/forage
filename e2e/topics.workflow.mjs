@@ -7,7 +7,7 @@
 //      back; when that could not be read, pressing Like writes no second one
 //   6. More does not move the row the reader is on
 //   7. "Hide for me" on a topic leaves what was said about it, without quoting it
-//   8. the note appears once and stays gone
+//   8. no note announces topics
 //   9. replies: no request before the tap, one after; still there after More and after Back
 //  10. a refusal says so and can be tried again; a deleted post says so and cannot
 import assert from 'node:assert/strict';
@@ -152,15 +152,14 @@ async function hideATopic() {
 }
 
 async function note() {
-  await open(async (p, s) => {
-    const n = p.locator('[data-topics-note]');
-    assert.match(await n.innerText(), /Forum now groups posts into topics\. The old layout is Chirp\./);
-    await n.getByRole('button', { name: 'Dismiss' }).click();
-    assert.equal(await n.count(), 0);
-    await p.goto(s.origin + BOARD_PATH);
-    await p.waitForSelector('[data-topic]');
-    assert.equal(await n.count(), 0, 'and stays gone');
-  }, { signedIn: false });
+  // the note that announced topics is gone (plan 2027-01-01, G1: "we don't need that")
+  for (const signedIn of [false, true]) {
+    await open(async (p) => {
+      await p.waitForSelector('[data-topic]');
+      assert.equal(await p.locator('[data-topics-note]').count(), 0, `no note, ${signedIn ? 'signed in' : 'signed out'}`);
+      assert.equal(await p.locator('#main').getByText('Forum now groups posts into topics').count(), 0);
+    }, { signedIn });
+  }
 }
 
 const opener = (uri) => `${topic(uri)} [data-topic-replies]`;

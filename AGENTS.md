@@ -203,7 +203,7 @@ hidden. A topic is in the ring when any post of it is (`ringTopics`), and only t
 (`getPosts`, `withReaderState`; at most 1.5 s), and where that did not answer (`stateKnown: false`) the first
 write reads the post before it writes. Replies wait for a tap (`lens.topReplies`, one request) and stay
 open until the page goes or the rules change. The type filter and More judge a post by its original.
-`forage.note.topics` remembers that the one-line note was dismissed. Chirp is not in the usage counts.
+Chirp is not in the usage counts.
 **With the Beta switch on the reel's content comes from the DATA SERVERS** (Phase 6, owner
 2026-09-25): `createLens({ postsSource })` → `js/substrates/pds-posts.js` (`listRecords` over
 `app.bsky.feed.post` on each member's PDS, translated by the pure `js/pds-posts.js` — every

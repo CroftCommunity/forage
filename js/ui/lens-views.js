@@ -1314,7 +1314,7 @@ function renderBoard(card, loaded, { ringBar, wholeCorpus = false, reelOrigin = 
     else if (typeof node.scrollIntoView === 'function') requestAnimationFrame(() => (card.querySelector('.reel') ?? node).scrollIntoView({ block: 'start' }));
     return;
   }
-  card.replaceChildren(...(topics ? [...(ordered.length ? topicsNote() : []), ...ordered.map((t) => topicNode(t, view))] : ordered.map((p) => lensRow(p, view))), ...fewNode());
+  card.replaceChildren(...(topics ? ordered.map((t) => topicNode(t, view)) : ordered.map((p) => lensRow(p, view))), ...fewNode());
   if (hidden > 0) {
     card.append(el('div', { class: 'xs muted', style: 'padding:6px', 'data-lang-hidden': String(hidden) },
       langHiddenWords(hidden, 'post', prefs), el('a', { href: '/me' }, 'change that ›')));
@@ -1427,22 +1427,6 @@ function topicReplies(post, held, said) {
   };
   paint();
   return host;
-}
-
-// Forum was a row for every post until 2026-12-23. Said once on a device (owner, 2026-12-22).
-const NOTE_KEY = 'forage.note.topics';
-let noteRead = false;
-function topicsNote() {
-  try { noteRead ||= localStorage.getItem(NOTE_KEY) === '1'; } catch { /* private mode: until this page goes */ }
-  if (noteRead) return [];
-  const node = el('div', { class: 'topics-note', 'data-topics-note': '1' },
-    el('span', {}, 'Forum now groups posts into topics. The old layout is Chirp.'),
-    el('button', { type: 'button', class: 'btn sm', onclick: () => {
-      noteRead = true;
-      try { localStorage.setItem(NOTE_KEY, '1'); } catch { /* private mode */ }
-      node.remove();
-    } }, 'Dismiss'));
-  return [node];
 }
 
 // Gram's screen for a post with no picture or video of its own: its words, large, and

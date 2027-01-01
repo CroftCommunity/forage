@@ -873,7 +873,7 @@ await Promise.all(Object.entries(VIEWPORTS).map(async ([name, vp]) => {
   await Promise.all(Object.entries(RING_ROUTES).map(async ([route, [path, scope, o = {}]]) => {
     if (!wanted(route)) return;
     const r = await scenario('first-visit', { root: SERVE, mode: 'bluesky',
-      initScripts: [...SKIN_INIT, ...(o.guest ? [] : [FAKE_SIGNED_IN]), reelScope(scope), reelMode(o.mode ?? 'forum'), REEL_HLS, `localStorage.setItem('forage.note.topics', '1');`,
+      initScripts: [...SKIN_INIT, ...(o.guest ? [] : [FAKE_SIGNED_IN]), reelScope(scope), reelMode(o.mode ?? 'forum'), REEL_HLS,
         ...(o.stops ? [`localStorage.setItem('forage.ringstops', '["mut","fol","hop","world"]');`] : []),
         ...(o.type ? [FMT.ofType(o.type)] : []), ...(RING_FOLLOWS[o.follows] ? [RING_FOLLOWS[o.follows]] : [])],
       responses: { ...RING.RESPONSES, ...(o.follows === 'down' ? { 'getFollows': { __status: 502, body: { error: 'UpstreamFailure' } } } : {}) } });

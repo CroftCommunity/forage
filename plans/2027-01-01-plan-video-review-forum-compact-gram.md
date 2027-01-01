@@ -179,6 +179,14 @@ The seven questions, answered as recommended. Each is written where the phases u
   and "Swiping down exits fullscreen mode". Not observed live on his phone: D3.
 - **The manifest** is `"display": "standalone"` (`manifest.webmanifest:7`).
 - **No open pull requests**; `origin/main` is `2008bb5` (2027-01-01).
+- **D1, the board head at 360×800** (journey harness, source, 2027-01-01; `[top, height]` px):
+  feed signed out: masthead 0/61, ring bar 85/46, title 143/31, feed card 186/55, toolbar 247/116
+  (two rows), ring line 369/44, first post at 486 (61 %). Feed signed in: feed card 186/138,
+  toolbar 330/116, first post 525 (66 %). Mix signed in: toolbar 193/116, first post 414 (52 %).
+  On the phone the browser's own bar sits above, which is why the frames read about 70 %.
+- **D2, O1**: `lensMixView` returns "Mixes need an account" on `!session` alone
+  (`js/ui/lens-views.js:2132`), with no "still restoring" case, though `sessionIdentity()` knows
+  one (`:368-372`). Cause located. O2 to O4: read in Phase 10.
 - Unverified, carried to Phase 0: the head's height in pixels per state (D1), O1 to O5 (D2),
   how full screen behaves in Chrome on his phone (D3), how many topics carry inline responses
   on a typical board (D4), and what Bluesky's own client calls and draws for save (D5).
