@@ -8,6 +8,9 @@ below are the landings of that month, and everything earlier is in `git log`.
 
 ## 2027-01
 
+- 2027-01-01 **Gram's full screen shows the whole picture.** On a Pixel the screen started a little way down the
+  page and the name and Save at its foot ran off the bottom; it now fills the screen exactly.
+
 - 2027-01-01 **Four small things from the owner's recordings.** A device that knows its account no longer
   shows *Sign in* and "Mixes need an account" while it signs you back in. Back to a Gram board lands on the
   picture you left, not the first. A text-only Gram screen no longer shows its words through the name at
