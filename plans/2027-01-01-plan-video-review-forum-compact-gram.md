@@ -3,7 +3,7 @@
 date: 2027-01-01
 **Status:** Passes 1 to 3 done 2027-01-01 in one session at the owner's direction ("run all
 passes here… go straight through execution… get this all done and merged"). PR A (phases 0 to 4)
-landed as #125 (`182a474`). PR B (phases 5 to 7) is #126. Executing PR C (phases 8, 9).
+landed as #125 (`182a474`). PR B (phases 5 to 7) landed as #126 (`f4797f5`). Executing PR C (phases 8, 9).
 repo: `CroftCommunity/forage` · base: `origin/main` @ `2008bb5` · branch: `claude/focused-fermat-10nsu4`
 planning workflow: `phase-plan` skill (`chasemp/coding-agents`, `skills/phase-plan.md`), Pass 1.
 earlier round: `plans/2026-12-22-plan-video-review-changes.md` (F1 to F18). Findings here are
@@ -698,11 +698,15 @@ them, because the owner waived the approval stop. `plans/mocks/compact-and-head.
 (`182a474`) beside Proposed, four states at 360×800. The `CroftC/.claude/MOCKS.md` row is another
 repository this session cannot reach: carried to close-out as deferred.
 
-### PR B — 2027-01-01, #126
-CI's first run failed `mobile-fit` `headLeavesRoom` at 56 %: 448 px is the signed-in card plus the guest's
-44 px line, the moment before the account settled on a slower runner (a forced wide font changed nothing:
-the app ships its own). The claim now waits for the signed-in state (`9856407`), placed directly after
-`7bb452d`; phases 8 and 9, unpushed, were replayed on top.
+### PR B — 2027-01-01, #126, merged `f4797f5`, deployed
+CI's first run failed `mobile-fit` `headLeavesRoom` at 56 %. First reading, wrong: the moment before the
+account settled (the claim now waits for the signed-in state anyway, `9856407`). Second run, still 56 %.
+The cause: CI draws in a wider sans (DejaVu); the app ships no font, and the first probe that forced DejaVu
+was broken by its own quoting. Forced properly, it reproduced 56 %: the toolbar took a second line. Fixed
+in `0e0ea5f` (one line at phone width unless Top's From is there; the selects give up width, the view select
+first) and `mobile-fit` now measures a wide font too, RED at 56 % without the fix. In DejaVu the first two
+labels truncate by a few letters; with a phone's system font they fit. Both fixes were placed after
+`7bb452d` and phases 8 and 9 replayed on top.
 
 ### Phase 8 — 2027-01-01, `68ee375`
 RED seen (`fullScreen`: no `[data-full-screen]`), then GREEN. Found on the way: exiting full screen is
