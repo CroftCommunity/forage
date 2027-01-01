@@ -3314,6 +3314,19 @@ export function lensUserView(params) {
 // the same line, and the feed's own description QUOTED beneath, because that
 // prose is the only inclusion rule that exists (DL-025). feedCardModel decides
 // what belongs; this function only draws it.
+// The feed's description: one line on a phone until a tap opens it (plan 2027-01-01, phase 7), whole elsewhere
+// (the CSS clamps only at phone width, so a wide screen never needs the tap).
+function feedBlurb(m) {
+  const node = el('div', { class: 'feed-blurb' + (m.blurbIsOwnWords ? '' : ' muted'), 'data-feed-blurb': m.blurbIsOwnWords ? 'feed' : 'ours' }, m.blurb);
+  // a control only where it is clamped: on a wide screen the words are all there and there is nothing to open
+  if (typeof matchMedia !== 'function' || !matchMedia('(max-width: 480px)').matches) return node;
+  Object.entries({ role: 'button', tabindex: '0', 'aria-expanded': 'false', title: m.blurb }).forEach(([k, v]) => node.setAttribute(k, v));
+  const flip = () => node.setAttribute('aria-expanded', String(node.getAttribute('aria-expanded') !== 'true'));
+  node.addEventListener('click', flip);
+  node.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } });
+  return node;
+}
+
 function feedHeaderCard(info, onChange) {
   const m = feedCardModel(info, { signedIn: !!session });
   const savedNow = () => savedFeedUris.has(info.uri);
@@ -3415,10 +3428,7 @@ function feedHeaderCard(info, onChange) {
     // v11: no blurb at all for a guest on a feed whose description addresses an
     // account it does not have (GUEST_BLIND_BLURBS) — an absent line, not an
     // empty one, so nothing is left behind where the quote was.
-    m.blurb
-      ? el('div', { class: 'feed-blurb' + (m.blurbIsOwnWords ? '' : ' muted'), 'data-feed-blurb': m.blurbIsOwnWords ? 'feed' : 'ours' },
-        m.blurb)
-      : null,
+    m.blurb ? feedBlurb(m) : null,
     m.degraded ? el('div', { class: 'xs muted' }, 'This feed’s server is not responding right now.') : null);
 }
 

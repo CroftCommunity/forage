@@ -1478,12 +1478,22 @@ dialog.authsheet::backdrop, dialog.sheet::backdrop { background: var(--scrim); }
 .reel-veil[open] { display: block; }
 .reel-veil[open] > summary { position: absolute; top: 60px; left: 0; right: 0; z-index: 2; }
 
-/* What is on the board first, how it is drawn second: at phone width they are two lines. */
+/* What is on the board first, how it is drawn second, refresh at the end. They were two lines at phone width
+   (plan 2026-12-23) while Size stood on the second; with Size in Settings (plan 2027-01-01) they are one line
+   when they fit, and wrap only when Top's From needs the room. The owner, 2026-12-30: "we're taking up three
+   quarters of the screen here with this. We haven't even got to content yet." */
 @media (max-width: 480px) {
+  .sortbar:has(.typesel) { gap: 6px; }
   .sortbar:has(.typesel) > * { order: 1; }
-  .sortbar:has(.typesel) > :is([data-sort], [data-from], .typesel, .chip, .refresh) { order: 0; }
-  .sortbar:has(.typesel) > .refresh { margin-left: auto; }
-  .sortbar:has(.typesel) > .grow { flex: 0 0 100%; height: 0; margin-top: -8px; }
+  .sortbar:has(.typesel) > :is([data-sort], [data-from], .typesel, .chip) { order: 0; }
+  .sortbar:has(.typesel) > .refresh { order: 2; margin-left: auto; }
+  .sortbar:has(.typesel) > .grow { display: none; }
+  .sortbar .pillsel { padding-left: 10px; padding-right: 22px; background-position: calc(100% - 13px) 55%, calc(100% - 8px) 55%; }
+  /* the feed's box: its description one line until tapped (likes and curator stack beside the 44px buttons) */
+  [data-feed-header] .feed-line { gap: 0 8px; }
+  [data-feed-header] .feed-line > [data-feed-likes] { white-space: nowrap; }
+  [data-feed-header] .feed-blurb[aria-expanded="false"] { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+  [data-feed-header] .feed-blurb { margin-top: 6px; }
 }
 
 /* ---- Forum: topics (plan 2026-12-23-plan-formats-and-types) ----

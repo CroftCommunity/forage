@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict';
 import { scenario } from './harness/scenario.mjs';
 import { RESPONSES as MIX, FAKE_SIGNED_IN } from './harness/mock-mix.mjs';
+import { RESPONSES as BOARD } from './harness/mock-board.mjs';
 import { RESPONSES as GRAM, BOARD_PATH as GRAM_BOARD } from './harness/mock-topics.mjs';
 import { inMode, HLS_DOUBLE } from './harness/mock-reel.mjs';
 
@@ -156,7 +157,37 @@ async function topicsFit() {
   } finally { await s.close(); }
 }
 
+// plan 2027-01-01 phase 7: the board's head leaves room for the board. The owner, 2026-12-30: "we're
+// taking up three quarters of the screen here with this. We haven't even got to content yet." Measured
+// at 360×800 before the change: a feed board signed in put its first post 66 % down, a mix 52 %.
+// Now the toolbar is one line when it fits and the feed's description one line until tapped.
+const KNOWN_HERE = `localStorage.setItem('forage.accounts', JSON.stringify([{ did: 'did:plc:me', handle: 'me.test' }]));`;
+async function headLeavesRoom() {
+  for (const [label, path, bound] of [['feed board', '/f/whats-hot', 0.5], ['mix', '/m/home', 0.4]]) {
+    const s = await scenario('first-visit', { mode: 'bluesky', initScripts: [FAKE_SIGNED_IN, KNOWN_HERE], responses: { ...MIX, ...BOARD } });
+    try {
+      const { page } = s;
+      await page.setViewportSize({ width: 360, height: 800 });
+      await page.goto(s.origin + path);
+      await page.waitForSelector('.postrow');
+      await page.waitForTimeout(600); // the sign-in repaints have landed
+      const top = await page.locator('.postrow').first().evaluate((r) => Math.round(r.getBoundingClientRect().top));
+      assert.ok(top <= 800 * bound, `${label}: the first post starts ${Math.round(top / 8)} % down (at most ${bound * 100} %)`);
+      const stops = await page.locator('[data-board-ring] label').evaluateAll((ls) => ls.map((l) => { const r = l.getBoundingClientRect(); return r.height >= 44 && r.bottom <= innerHeight; }));
+      assert.ok(stops.length === 3 && stops.every(Boolean), `${label}: the ring's three stops are in view and a thumb's height`);
+      if (path.startsWith('/f/')) {
+        const blurb = page.locator('[data-feed-blurb]');
+        assert.equal(await blurb.getAttribute('aria-expanded'), 'false');
+        await blurb.click();
+        assert.equal(await blurb.getAttribute('aria-expanded'), 'true', 'a tap opens the description');
+      }
+      await assertBoth(page, `${label} @360`);
+    } finally { await s.close(); }
+  }
+}
+
 export async function run() {
+  await headLeavesRoom();
   await ringOnTheBoard();
   await Promise.all([gramFits(), topicsFit()]);
   // ---- the bluesky population, guest surfaces ----
