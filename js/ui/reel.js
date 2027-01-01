@@ -4,10 +4,10 @@
 //
 // WHAT A FRAME IS. The post's media, or its words, at screen height, with the post's own
 // ROW laid over the foot of it — byline, words, the like / reply / repost / share row, the ⋯
-// menu — exactly the row the forum shows, compact. That is deliberate: the
-// reel adds no action of its own, so nothing about what a reader can do to a
-// post changes with how the board is shown, and the writes table in AGENTS.md
-// is untouched.
+// menu — the row the forum shows, compact, plus Save on the rail (plan 2027-01-01, phase 2: the
+// owner asked for the column a picture app has). Save is the ⋯ menu's Save brought out, not a new
+// action: what a reader can do to a post does not change with how the board is shown, and the
+// writes table in AGENTS.md is untouched.
 //
 // WHAT THE REEL PROMISES. No control of its own to leave: the View dropdown
 // in the top bar is on screen over every frame (D7, owner 2026-09-21), and a

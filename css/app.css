@@ -1422,8 +1422,8 @@ dialog.authsheet::backdrop, dialog.sheet::backdrop { background: var(--scrim); }
 .gram-note { display: flex; align-items: center; min-height: 44px; margin-bottom: -8px; color: #fff; font-size: var(--t-sm); font-weight: 600; }
 .reel-row .actions { position: absolute; right: 0; bottom: 52px; width: 68px; display: flex; flex-direction: column; gap: 6px; align-items: center; margin: 0;
   padding: 0; }
-/* the shade behind the buttons, which stand higher than the words do */
-.reel-row::before { content: ''; position: absolute; right: 0; bottom: 0; z-index: -1; width: 130px; height: 400px;
+/* the shade behind the buttons, which stand higher than the words do; 470px since Save made them five (plan 2027-01-01) */
+.reel-row::before { content: ''; position: absolute; right: 0; bottom: 0; z-index: -1; width: 130px; height: 470px;
   background: linear-gradient(to left, rgba(0,0,0,.58) 68px, rgba(0,0,0,0)); -webkit-mask: linear-gradient(to top, #000 calc(100% - 140px), transparent); mask: linear-gradient(to top, #000 calc(100% - 140px), transparent); }
 .reel-row .postrow.compact .actions > :is(.cbtn, .vote) { flex-direction: column; justify-content: center; align-items: center; min-height: 50px; min-width: 48px; gap: 2px;
   padding: 0; margin: 0; background: none; border: 0; font-size: 12px; opacity: 1; }

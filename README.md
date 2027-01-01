@@ -343,7 +343,7 @@ active):
   that left, with the way back to everyone; the **View dropdown** in the top bar chooses how a board is shown
   — **Forum** (topics: a post, with the quotes of it and replies to it underneath,
   and its best-liked replies on a tap), **Chirp** (a row for every post) or **Gram**
-  (one post per screen, videos playing muted and looping) — with a *Default view* on your account page and the dropdown's choice
+  (one post per screen, videos playing muted and looping, Save on its column of buttons) — with a *Default view* on your account page and the dropdown's choice
   lasting the visit; the **type** control beside the sort shows only text, photos
   or videos, in any view; at a people stop, Gram on Photo or Video is the
   people themselves, asked a few at a time as you reach the end, and with *Direct

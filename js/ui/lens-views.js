@@ -1530,6 +1530,8 @@ const lensRow = (p, view = 'card', { inGram = false, under } = {}) => {
     feedCrumb: false,
     domainLine: false, // v13 (J): the card carries the host
     compact: view === 'compact',
+    // Gram's rail carries Save as well (plan 2027-01-01, phase 2); the forum's row keeps it in ⋯
+    ...(inGram ? { saveButton: saveButton(p) } : {}),
   });
 };
 
@@ -2594,6 +2596,41 @@ function muteWordSheet() {
   input.focus();
 }
 
+// Save, from the ⋯ menu or from Gram's rail (plan 2027-01-01, phase 2; the owner, 2026-12-30:
+// "heart comment repost send and save. You should just go ahead and do that"). One press is one
+// request: a second one while the first is on its way is dropped. Every Save button for the post
+// is told in place, never by a repaint, which would lose the reader's place (owner, 2026-09-16).
+const saving = new Set();
+function paintSave(uri, on, busy = false) {
+  for (const b of document.querySelectorAll(`[data-save][data-uri="${CSS.escape(uri)}"]`)) {
+    b.setAttribute('aria-pressed', String(!!on));
+    b.setAttribute('aria-label', on ? 'Unsave' : 'Save');
+    b.querySelector('[data-save-glyph]').textContent = on ? '\u2605' : '\u2606';
+    b.querySelector('.n').textContent = on ? 'Saved' : 'Save';
+    if (busy) b.setAttribute('aria-busy', 'true'); else b.removeAttribute('aria-busy');
+  }
+}
+async function toggleSave(p) {
+  if (!session) { openAuthSheet(); return; }
+  if (saving.has(p.id)) return;
+  saving.add(p.id);
+  const on = !p.saved;
+  paintSave(p.id, p.saved, true);
+  try {
+    await learnState(p);
+    if (p.saved !== on) await lens.bookmark(p.id, p.cid, on);
+    p.saved = on; acted(p); toast(on ? 'Saved.' : 'Removed from saved.', 'ok');
+  } catch (e) { console.warn('forage: bookmark refused', e); toast(e.message, 'err'); }
+  finally { saving.delete(p.id); paintSave(p.id, p.saved); }
+}
+function saveButton(p) {
+  const b = el('button', { type: 'button', class: 'cbtn', 'data-save': '1', 'data-uri': p.id, 'aria-pressed': String(!!p.saved),
+    'aria-label': p.saved ? 'Unsave' : 'Save', title: 'Save to your saved posts on Bluesky' },
+    el('span', { 'aria-hidden': 'true', 'data-save-glyph': '1' }, p.saved ? '\u2605' : '\u2606'), el('span', { class: 'n' }, p.saved ? 'Saved' : 'Save'));
+  b.addEventListener('click', () => toggleSave(p));
+  return b;
+}
+
 function lensMenuGroups(p, { kind, onDeleted }) {
   const rkey = String(p.id).split('/').pop();
   const app = appFor(session?.serverMetadata?.issuer ?? null); // v13 decision 28
@@ -2614,15 +2651,8 @@ function lensMenuGroups(p, { kind, onDeleted }) {
   // press reads Unsave without one. The rerender() that used to follow rebuilt
   // the whole board under the sheet and lost the reader's place in the stream
   // (owner, from the phone, 2026-09-16); Mute thread below never had it.
-  first.push({ label: p.saved ? 'Unsave' : 'Save', icon: '☆', onSelect: async () => {
-    const on = !p.saved;
-    try {
-      await learnState(p);
-      if (p.saved !== on) await lens.bookmark(p.id, p.cid, on);
-      p.saved = on; acted(p); toast(on ? 'Saved.' : 'Removed from saved.', 'ok');
-    }
-    catch (e) { console.warn('forage: bookmark refused', e); toast(e.message, 'err'); }
-  } });
+  // Gram's rail has the same press (plan 2027-01-01, phase 2): toggleSave, one for both.
+  first.push({ label: p.saved ? 'Unsave' : 'Save', icon: '☆', onSelect: () => toggleSave(p) });
   const rootUri = kind === 'comment' ? (p.postId || p.id) : p.id;
   const thread = [
     { label: p.threadMute ? 'Unmute thread' : 'Mute thread', icon: '🔕', onSelect: async () => {

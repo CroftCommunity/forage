@@ -185,8 +185,8 @@ opens in) and `forage.view` (sessionStorage, the visit's own choice), a `<select
 not the ring's gradient pill (D7, owner 2026-09-21) — the reel
 `js/ui/reel.js` mounted by `renderBoard` AFTER the ring, the posture, the language filter
 and the sort, so a frame is a row by another layout and never a row the forum would not
-show; each frame carries the post's own compact row, laid over it, so the writes table below is
-untouched. The code says `view` because `js/mode.js` already means the population (D8). At a people
+show; each frame carries the post's own compact row, laid over it, with Save brought out of ⋯ onto its
+column (plan 2027-01-01; the same `toggleSave` the menu calls), so the writes table below is untouched. The code says `view` because `js/mode.js` already means the population (D8). At a people
 stop on Following or a mix, Gram on Photo or Video is the scope's PEOPLE (on All and Text, and always on
 a feed or a hashtag, it is the board's own posts through the ring): `lens.reel(type, scope)` fans out over
 the members with `getAuthorFeed?filter=posts_with_video|posts_with_media` (a READ — no new
