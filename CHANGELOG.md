@@ -8,6 +8,9 @@ below are the landings of that month, and everything earlier is in `git log`.
 
 ## 2027-01
 
+- 2027-01-01 **Gram keeps the sound on once you turn it on**, for every video after it, until you turn it off; a new
+  visit starts silent. Going into or out of full screen stays on the video you were watching instead of the one before.
+
 - 2027-01-01 **Back after replying goes where you were.** Sending or cancelling a reply returns you to the thread you
   pressed Reply on, and Back from there is the board, at the post you had reached, not the reply box again. A reply
   written from a picture's comments in Gram comes back to those comments, and Back is the picture.

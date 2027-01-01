@@ -925,6 +925,15 @@ const VIDEO_ICONS = Object.freeze({
   pause: icon('<path d="M8 5v14M16 5v14" stroke-width="4"/>'), play: icon('<path d="M7 4l13 8-13 8z" fill="currentColor"/>'),
   silent: icon(`${SPEAKER}<path d="M17 9l5 6M22 9l-5 6"/>`), loud: icon(`${SPEAKER}<path d="M17 8.5a5 5 0 0 1 0 7M19.5 6a8.5 8.5 0 0 1 0 12"/>`),
 });
+// Sound in Gram, for the page's life: off until the reader turns it on, then on for every video the reel plays,
+// until they turn it off. Never stored: a new visit starts silent, as autoplay must (D3).
+let reelSound = false;
+// A browser may refuse sound to a video nobody pressed; then it plays silent and its button offers the sound.
+function playReel(video) {
+  video.muted = !reelSound;
+  video.play?.()?.catch?.((e) => { if (e?.name === 'NotAllowedError' && !video.muted) { video.muted = true; video.play?.()?.catch?.(() => {}); } });
+}
+
 function videoButtons(video) {
   const turn = () => (video.paused ? video.play()?.catch?.(() => {}) : video.pause());
   const button = (name, press) => {
@@ -933,7 +942,8 @@ function videoButtons(video) {
     return b;
   };
   const pause = button('pause', turn);
-  const sound = button('sound', () => { video.muted = !video.muted; });
+  // the reader's choice carries to the next video and back (after the owner's Pixel, 2027-01-01: "keeps muting itself as I scroll")
+  const sound = button('sound', () => { video.muted = !video.muted; reelSound = !video.muted; });
   const wear = (b, picture, words) => { b.innerHTML = VIDEO_ICONS[picture]; b.setAttribute('aria-label', words); b.title = words; };
   const draw = () => {
     wear(pause, video.paused ? 'play' : 'pause', video.paused ? 'Play' : 'Pause');
@@ -1092,12 +1102,32 @@ function paintFullScreen() {
 }
 export function leaveFullScreen() {
   if (typeof document === 'undefined' || !immersed()) return;
+  holdReelFrame();
   document.documentElement.removeAttribute('data-immersive');
   if (fullByBrowser && document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
   fullByBrowser = false;
   paintFullScreen();
 }
+// The frame the reader was on when full screen changed, held through the layout changes that follow: the bar
+// leaves, the page grows as the browser's own bars go, and Chrome on the owner's Pixel re-snapped the reel to the
+// frame before (2027-01-01, "going full screen sent me back a scroll"). For a moment after the tap, every resize and
+// full screen change puts the reel back on that frame.
+let heldFrame = null;
+function holdReelFrame() {
+  const node = document.querySelector('.reel .reel-item[data-active="1"]');
+  heldFrame = node ? { node, until: performance.now() + 1500 } : null;
+  for (const ms of [0, 250, 700]) setTimeout(alignHeldFrame, ms);
+}
+function alignHeldFrame() {
+  if (!heldFrame) return;
+  if (performance.now() > heldFrame.until || !heldFrame.node.isConnected) { heldFrame = null; return; }
+  const reel = heldFrame.node.parentNode;
+  if (Math.abs(reel.scrollTop - heldFrame.node.offsetTop) > 1) reel.scrollTop = heldFrame.node.offsetTop;
+}
+if (typeof window !== 'undefined') window.addEventListener('resize', () => requestAnimationFrame(alignHeldFrame));
+
 function enterFullScreen() {
+  holdReelFrame();
   const root = document.documentElement;
   root.setAttribute('data-immersive', '1');
   if (typeof root.requestFullscreen === 'function') {
@@ -1105,11 +1135,10 @@ function enterFullScreen() {
       .then(() => { fullByBrowser = true; }, (e) => console.warn('forage: the browser refused full screen; Forage\u2019s bar is hidden instead', e));
   }
   paintFullScreen();
-  document.querySelector('.reel')?.scrollIntoView({ block: 'start' });
 }
 if (typeof document !== 'undefined') {
   // the browser's own way out (Back, a swipe down, Esc) ends Forage's as well
-  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && fullByBrowser) { fullByBrowser = false; leaveFullScreen(); } });
+  document.addEventListener('fullscreenchange', () => { alignHeldFrame(); if (!document.fullscreenElement && fullByBrowser) { fullByBrowser = false; leaveFullScreen(); } });
 }
 function fullScreenButton() {
   const b = el('button', { type: 'button', class: 'gram-btn', 'data-full-screen': '1' });
@@ -1392,8 +1421,8 @@ function renderBoard(card, loaded, { ringBar, wholeCorpus = false, reelOrigin = 
         // still the guest's until the redraw that ends it (journey, 2026-12-24).
         if (!settled || accountSettling) return;
         const st = item.querySelector('.reel-stage .stage[data-stage="video"]');
-        if (st && !st.querySelector('video')) mountVideo(st, { playlist: p.media.playlist, poster: p.media.thumb, fallback: link(p), muted: true, inGram: true });
-        else st?.querySelector('video')?.play?.()?.catch?.(() => {});
+        if (st && !st.querySelector('video')) { mountVideo(st, { playlist: p.media.playlist, poster: p.media.thumb, fallback: link(p), muted: !reelSound, inGram: true }); if (reelSound) playReel(st.querySelector('video')); }
+        else if (st?.querySelector('video')) playReel(st.querySelector('video'));
       },
       rest: (p, item) => {
         item.querySelector('video')?.pause();

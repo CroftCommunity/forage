@@ -336,7 +336,9 @@ Found by capturing the engine beside the drawing (`plans/mocks/post-and-thread.h
 - **`update.workflow.mjs` failed once in WebKit on CI** (2026-12-24, run 51652735429; the case "a page that is not this
   version's", on the hand-kept `sw.js`, which forage.fyi does not serve). It stopped a publish, and a second try passed.
   80 repeats on a laptop all passed, so the cause is not known. The check now says which version it saw. The case
-  goes with `sw.js` in phase 7; the same case for the published worker has not failed.
+  goes with `sw.js` in phase 7; the same case for the published worker has not failed. Seen twice more on
+  2027-01-01 (run 53174165025 on #125's head, "from the worker of v101"; run 53209685443 on `main` after #130,
+  "from this worker"), the same family, "a file that fails to arrive"; one re-run passed each time.
 - **A content security policy.** 217 places set a `style` attribute, sign-in must reach any server a reader
   names, and video uses a worker made from a blob. A plan of its own.
 - **Lint and a loose type check** (decision D1 of the standards roadmap): 208 errors in 22 files to fix first.

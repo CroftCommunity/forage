@@ -753,6 +753,16 @@ address; each RED on the old code) and `forms` (Back from a new post is not `/su
 Which pass should have caught it: none of this plan's; it predates it (feed-row v4, the reply page). Phase 9's
 sheet made the Gram case, and its reopen is new.
 
+### After close-out — 2027-01-01, sound and the frame in full screen
+The owner, on his Pixel: sound muted itself on each new video, and entering full screen went back one frame.
+Sound: each frame's video was mounted muted and the sound button changed that video alone; now the choice holds for
+the page's life (`reelSound`) and every video the reel plays follows it, silent if the browser refuses sound
+(`gram` `soundCarries`, RED on the old code). The frame: headless Chrome re-snaps correctly when the page grows, so
+the Pixel's re-snap to the previous frame could not be reproduced; the claim does what the Pixel did (the page
+grows, the reel lands one frame back, a resize) and Forage now holds the frame the reader was on through the layout
+changes after full screen changes (`holdReelFrame`; `fullScreenKeepsTheFrame`, RED on the old code). Not observed on
+the device until the owner looks. #130's deploy was held by the WebKit updates intermittent on `main`; one re-run.
+
 ## Outcome
 
 Four pull requests, landed in order: #125 (Forum as threads, Save on Gram's rail, card size in Settings),
