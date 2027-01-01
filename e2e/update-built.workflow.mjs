@@ -26,7 +26,7 @@ export async function run() {
     const world = (name, [A, onlyA], [B, onlyB], C) => ({ name, versions: { A, B, C }, only: { A: onlyA, B: onlyB }, page: 'A' });
     const source = (name, worker) => [sourceVersion(name, worker), `/js/only-${name}.js`];
     const bundle = (v) => [v.version, v.only];
-    const fromShipped = world('from v101 to the bundle', source('A', SHIPPED), bundle(b), c.version);
+    const fromShipped = { ...world('from v101 to the bundle', source('A', SHIPPED), bundle(b), c.version), mixes: true };
     const fromSource = world('from the source to the bundle', source('A'), bundle(b), c.version);
     const between = world('from bundle to bundle', bundle(a), bundle(b), c.version);
     const back = world('back to the source', bundle(a), source('B'), sourceVersion('C'));

@@ -333,7 +333,12 @@ Found by capturing the engine beside the drawing (`plans/mocks/post-and-thread.h
 
 ## After the publish step (`plans/2026-12-23-plan-publish-step-and-bundling.md` § Not in this plan)
 
-- **`update.workflow.mjs` failed once in WebKit on CI** (2026-12-24, run 51652735429; the case "a page that is not this
+- ~~**`update.workflow.mjs` failed once in WebKit on CI**~~ **ROOT CAUSE FOUND AND FIXED 2027-01-01.** The hand-kept
+  `sw.js` refreshed a version's own files in the background, so the next version's files reached the running version's
+  cache one at a time: reproduced in WebKit on every run (the page of A running the start file of B, the cache holding
+  "A/B"), which the check's allowance hid; CI's rare "B" was the same mixing one step further. `sw.js` now never refreshes
+  its own files, as `build/worker.js` never did; the check wants the version on the device whole, and a failure prints the
+  caches. The v101 worker on devices still mixes and keeps its allowance. Plan 2027-01-01, § Execution Log. History: (2026-12-24, run 51652735429; the case "a page that is not this
   version's", on the hand-kept `sw.js`, which forage.fyi does not serve). It stopped a publish, and a second try passed.
   80 repeats on a laptop all passed, so the cause is not known. The check now says which version it saw. The case
   goes with `sw.js` in phase 7; the same case for the published worker has not failed. Seen twice more on

@@ -763,6 +763,20 @@ grows, the reel lands one frame back, a resize) and Forage now holds the frame t
 changes after full screen changes (`holdReelFrame`; `fullScreenKeepsTheFrame`, RED on the old code). Not observed on
 the device until the owner looks. #130's deploy was held by the WebKit updates intermittent on `main`; one re-run.
 
+### After close-out — 2027-01-01, the WebKit updates failure, fixed at its root
+The owner asked for a systemic fix once it had held a deploy. `updates (webkit)` had failed three times (2026-12-24;
+#125's head; `main` after #130) with "Input: 'B'" after a refused update. Reproduced locally by installing Playwright's
+WebKit: on every one of 24 runs the refused update left the page of A running the start file of B. Cause: the hand-kept
+`sw.js` refreshed a version's own files in the background (stale-while-revalidate), writing the next version's files into
+the running version's cache one by one; the check's allowance ("the page of A, the start file of B") accepted that mix,
+and CI's "B" was the same mixing further along. `build/worker.js`, which forage.fyi serves, never refreshed its own files.
+Fix: `sw.js` follows the same rule. Tests: today's worker must leave the version on the device whole (RED on the old
+worker in WebKit, with the new failure message showing `"forage-vA":"A/B"`); the v101 worker, which devices still run and
+which mixes, keeps an explicit allowance; "a second open asks for nothing it has" now runs for the source; "reloaded faster
+than files arrive" asserts no refresh of the app's own files at all (it was a pile-up guard whose in-memory dedupe, a trace
+showed, does not outlive a worker restart). GREEN in WebKit three times and in the bundle's update journey in WebKit and
+Chromium. Not reproduced: CI's all-B outcome itself; a recurrence would now print the caches.
+
 ## Outcome
 
 Four pull requests, landed in order: #125 (Forum as threads, Save on Gram's rail, card size in Settings),

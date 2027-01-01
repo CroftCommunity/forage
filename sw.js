@@ -7,7 +7,7 @@
 // Bump CACHE whenever you want to force a clean re-cache on the very next load
 // (asset URLs are hashless, so the name is the version).
 
-const CACHE = 'forage-v112';
+const CACHE = 'forage-v113';
 const SHELL = [
   // pds-walker (vendored ESM tree; plan 2026-09-08-plan-beta-pds-walker) — the rings-from-the-
   // data-servers beta; every runtime file listed, per test/shell.test.js.
@@ -155,11 +155,16 @@ self.addEventListener('fetch', (e) => {
     })());
     return;
   }
-  // stale-while-revalidate for same-origin assets
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const cached = (await cache.match(request)) || (await fromVersionBefore(request));
-    if (cached) { refresh(cache, request); return cached; }
+    // This version's own files never change: refreshing them in the background wrote the NEXT version's files into
+    // this version's cache one at a time, so after a publish the page of one version ran the start file of the next,
+    // or all of the next under this one's name (e2e/update.workflow.mjs, WebKit on CI, 2026-12-24 and twice on
+    // 2027-01-01; reproduced every time in WebKit). A version changes whole, by its own install, or not at all; the
+    // rest (the feed index, pictures) is refreshed for next time. build/worker.js has had the same rule since it was
+    // written.
+    if (cached) { if (!SHELL.includes(url.pathname)) refresh(cache, request); return cached; }
     try {
       const res = await fetch(request);
       if (res.ok) cache.put(request, res.clone()).catch(() => {});
