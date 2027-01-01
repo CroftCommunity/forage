@@ -268,7 +268,55 @@ async function commentSheet() {
   }, { responses: RESP });
 }
 
-const CLAIMS = { commentSheet, fullScreen, saves, clipIsGram, pressable, saidOnce, videoHolds, youtubeGoes, typeTurns, readable, dots };
+// plan 2027-01-01 phase 10 (O2, the owner's recording S2 0:23-0:36): Back from a thread opened from a frame
+// (a quote's line, which is a page of its own) lands on that frame, not on the reel's first.
+async function backToTheFrame() {
+  await open({ width: 390, height: 844 }, [inMode('gram')], async (p) => {
+    await at(p, PICTURE);
+    await p.evaluate(() => { const a = Object.assign(document.createElement('a'), { href: '/me' }); document.body.append(a); a.click(); });
+    await p.waitForURL((u) => u.pathname === '/me');
+    await p.goBack();
+    await p.waitForSelector('.reel-item');
+    await p.waitForFunction((s) => document.querySelector(s)?.dataset.active === '1', frame(PICTURE), { timeout: 5000 })
+      .catch(async () => assert.fail(`Back lands on ${await p.evaluate(() => document.querySelector('.reel-item[data-active="1"]')?.dataset.post)}`));
+  });
+}
+
+// plan 2027-01-01 phase 10 (O3, the owner's recording S2 0:15-0:21): a words frame's text scrolls under its row;
+// the row stands on the frame's own dark, so the words that pass under it are not drawn behind the byline.
+async function wordsUnderTheRow() {
+  // the owner's case: words and the quote card under them, more than a small screen holds (a frame shows 300 characters)
+  const long = { ...quote, uri: 'at://did:plc:long/app.bsky.feed.post/long', cid: 'cid-long' };
+  long.record = { ...quote.record, text: 'Words enough to scroll under the row, with what they quote below them. '.repeat(4).slice(0, 290), facets: [] };
+  const feed = { feed: [{ post: long }] };
+  await open({ width: 320, height: 568 }, [inMode('gram')], async (p) => {
+    await p.waitForSelector(frame(long.uri));
+    // some words under the row, then the row's own contents out of the way: what is left where the byline stands
+    const box = await p.evaluate((s) => {
+      const item = document.querySelector(s); const row = item.querySelector('.reel-row'); const w = item.querySelector('.gram-words');
+      if (w.scrollHeight - w.clientHeight < 200) return { short: w.scrollHeight - w.clientHeight };
+      w.scrollTop = (w.scrollHeight - w.clientHeight) / 2;
+      const r = row.querySelector('.byline').getBoundingClientRect();
+      for (const c of row.children) c.style.visibility = 'hidden';
+      return { x: Math.floor(r.x), y: Math.floor(r.y), w: Math.ceil(r.width), h: Math.ceil(r.height), bg: getComputedStyle(row).backgroundImage };
+    }, frame(long.uri));
+    assert.equal(box.short, undefined, `the words must be long enough to pass under the row (${box.short}px to scroll)`);
+    assert.match(box.bg, /gradient/, 'the row stands on a fade');
+    const png = (await p.screenshot()).toString('base64');
+    const brightest = await p.evaluate(async ({ png: b, box: r }) => {
+      const img = new Image(); img.src = `data:image/png;base64,${b}`; await img.decode();
+      const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+      const d = g.getImageData(r.x, r.y, r.w, r.h).data; let most = 0;
+      for (let i = 0; i < d.length; i += 4) most = Math.max(most, (d[i] + d[i + 1] + d[i + 2]) / 3);
+      return Math.round(most);
+    }, { png, box });
+    // rows stood on a translucent black (0.58 to 0.85), through which white words still read at about 106 of 255;
+    // on the frame's own opaque dark they do not show at all (about 24)
+    assert.ok(brightest < 60, `no words show where the byline stands (brightest ${brightest} of 255)`);
+  }, { responses: { ...RESPONSES, 'getFeed?': feed, getFeed: feed } });
+}
+
+const CLAIMS = { wordsUnderTheRow, backToTheFrame, commentSheet, fullScreen, saves, clipIsGram, pressable, saidOnce, videoHolds, youtubeGoes, typeTurns, readable, dots };
 export async function run() {
   const only = process.env.CLAIM ? { [process.env.CLAIM]: CLAIMS[process.env.CLAIM] } : CLAIMS;
   for (const claim of Object.values(only)) await claim();

@@ -185,6 +185,8 @@ const blueskyOnly = (handler) => (p, q) => (inBluesky() ? handler(p, q) : wrongP
 // left, or onto My follows the first time. replaceState rather than push, so
 // Back still leaves the app instead of bouncing between / and the board.
 router.route('/', byMode((p, q) => {
+  // the exchange is still running: no directory on the way back to the board (plan 2027-01-01, phase 10)
+  if (isOAuthCallback(location.search) || isOAuthCallback(location.hash)) return lensViews.signingInView();
   const path = lensViews.landingPath();
   if (path && router.currentPath() === '/') {
     router.replacePath(path);

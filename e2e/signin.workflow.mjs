@@ -622,6 +622,10 @@ export async function run() {
     const midFlight = await cb.page.evaluate(() => location.hash);
     assert.match(midFlight, /code=cod-abc/,
       `the callback params must survive until the exchange reads them — saw ${JSON.stringify(midFlight)}`);
+    // plan 2027-01-01 phase 10 (O4, the owner's recording S3 1:29-1:34): while the exchange runs the page says
+    // so, rather than drawing the directory for five seconds on the way back to the board
+    await cb.page.waitForSelector('#main [data-signing-in]');
+    assert.equal(await cb.page.locator('#main [data-hero], #main .trending').count(), 0, 'no directory on the way back');
 
     await cb.page.evaluate(() => window.__release());
     // E144: the profile link became the account control. Waiting on its
