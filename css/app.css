@@ -888,6 +888,14 @@ hr.rule { border: none; border-top: 1px solid var(--border); margin: var(--s4) 0
 
 /* 3i: board view modes + media */
 .postrow.compact { padding: 4px 8px; }
+/* old Reddit made for a phone (plan 2027-01-01, phase 6): words at the left, clamped, and a thumbnail at the right */
+.postrow.compact .compact-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s2); align-items: start; }
+.postrow.compact .compact-head .posttext { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.row-thumb { position: relative; width: 72px; height: 72px; border-radius: var(--radius-sm); overflow: hidden; background: var(--border); flex: none; }
+.row-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.row-thumb-badge { position: absolute; right: 4px; bottom: 4px; min-width: 20px; padding: 0 4px; border-radius: var(--radius-round); background: rgba(0,0,0,.65); color: #fff;
+  font-size: 11px; line-height: 20px; text-align: center; }
+.quoted-line { display: block; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); text-decoration: none; }
 .postrow.compact .posttitle { font-size: 0.95em; }
 .postrow.compact .postmeta { font-size: 0.75em; }
 /* The vote column, not the padding, is what sets a row's floor: three stacked
@@ -1470,12 +1478,26 @@ dialog.authsheet::backdrop, dialog.sheet::backdrop { background: var(--scrim); }
 .reel-veil[open] { display: block; }
 .reel-veil[open] > summary { position: absolute; top: 60px; left: 0; right: 0; z-index: 2; }
 
-/* What is on the board first, how it is drawn second: at phone width they are two lines. */
+/* What is on the board first, how it is drawn second, refresh at the end. They were two lines at phone width
+   (plan 2026-12-23) while Size stood on the second; with Size in Settings (plan 2027-01-01) they are one line
+   when they fit, and wrap only when Top's From needs the room. The owner, 2026-12-30: "we're taking up three
+   quarters of the screen here with this. We haven't even got to content yet." */
 @media (max-width: 480px) {
+  .sortbar:has(.typesel) { gap: 6px; }
+  /* one line whatever the font (CI's wider sans wrapped it, 2027-01-01): the selects give up width, not the line;
+     only Top's From, a fifth control, may take a second line */
+  .sortbar:has(.typesel):not(:has([data-from])) { flex-wrap: nowrap; }
+  .sortbar:has(.typesel) > .pillsel { flex: 0 1 auto; min-width: 56px; text-overflow: ellipsis; }
+  .sortbar:has(.typesel) > [data-density] { flex-shrink: 6; } /* sized for "Compact", it has the room to give first */
   .sortbar:has(.typesel) > * { order: 1; }
-  .sortbar:has(.typesel) > :is([data-sort], [data-from], .typesel, .chip, .refresh) { order: 0; }
-  .sortbar:has(.typesel) > .refresh { margin-left: auto; }
-  .sortbar:has(.typesel) > .grow { flex: 0 0 100%; height: 0; margin-top: -8px; }
+  .sortbar:has(.typesel) > :is([data-sort], [data-from], .typesel, .chip) { order: 0; }
+  .sortbar:has(.typesel) > .refresh { order: 2; margin-left: auto; }
+  .sortbar:has(.typesel) > .grow { display: none; }
+  /* the feed's box: its description one line until tapped (likes and curator stack beside the 44px buttons) */
+  [data-feed-header] .feed-line { gap: 0 8px; }
+  [data-feed-header] .feed-line > [data-feed-likes] { white-space: nowrap; }
+  [data-feed-header] .feed-blurb[aria-expanded="false"] { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+  [data-feed-header] .feed-blurb { margin-top: 6px; }
 }
 
 /* ---- Forum: topics (plan 2026-12-23-plan-formats-and-types) ----
