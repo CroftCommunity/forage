@@ -8,6 +8,7 @@ decisions. It is not itself executed. Plan 1 (fixes and tidying,
 `plans/2026-12-23-plan-formats-and-types.md`) are DONE, 2026-12-23. Plan 3 (the ring, F18) is
 not written.
 repo: `CroftCommunity/forage`
+next round: `plans/2027-01-01-plan-video-review-forum-compact-gram.md` (three recordings of 2026-12-30; G1 to G11, O1 to O5; done 2027-01-01).
 baseline: `main` @ `a11eae5`
 branch: `claude/video-review`
 

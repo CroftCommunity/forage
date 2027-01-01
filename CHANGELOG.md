@@ -8,6 +8,11 @@ below are the landings of that month, and everything earlier is in `git log`.
 
 ## 2027-01
 
+- 2027-01-01 **Four small things from the owner's recordings.** A device that knows its account no longer
+  shows *Sign in* and "Mixes need an account" while it signs you back in. Back to a Gram board lands on the
+  picture you left, not the first. A text-only Gram screen no longer shows its words through the name at
+  the foot. Coming back from signing in, the page says so instead of showing the directory first.
+
 - 2027-01-01 **Gram can go full screen.** A button beside the type on Gram's screen takes Forage's bar away,
   and where the browser allows it (Chrome on Android) the whole page goes full screen. The same button, or
   the browser's own way out, brings it back; leaving Gram does too. Safari on an iPhone cannot make a page
