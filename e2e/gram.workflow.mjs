@@ -15,7 +15,7 @@ import assert from 'node:assert/strict';
 import { scenario } from './harness/scenario.mjs';
 import { FAKE_SIGNED_IN } from './harness/mock-mix.mjs';
 import { RESPONSES, BOARD_PATH, WIDE, YT, PLAIN, PICTURE } from './harness/mock-topics.mjs';
-import { inMode, defaultMode, HLS_DOUBLE, CLIP_URIS } from './harness/mock-reel.mjs';
+import { inMode, defaultMode, HLS_DOUBLE, CLIP_URIS, autoplay } from './harness/mock-reel.mjs';
 
 const frame = (uri) => `.reel-item[data-post="${uri}"]`;
 const quote = RESPONSES.getFeed.feed[0].post;
@@ -324,7 +324,54 @@ async function wordsUnderTheRow() {
   }, { responses: { ...RESPONSES, 'getFeed?': feed, getFeed: feed } });
 }
 
-const CLAIMS = { wordsUnderTheRow, backToTheFrame, commentSheet, fullScreen, saves, clipIsGram, pressable, saidOnce, videoHolds, youtubeGoes, typeTurns, readable, dots };
+// After the owner's Pixel, 2027-01-01: "The audio in full screen gram mode for video keeps muting itself as I scroll
+// and going full screen sent me back a scroll." Sound turned on stays on for the next video; entering and leaving
+// full screen stay on the frame the reader is on, however far down the reel.
+async function soundCarries() {
+  await open({ width: 390, height: 844 }, [inMode('gram'), autoplay(true)], async (p) => {
+    const [first, second] = CLIP_URIS;
+    const video = (uri) => p.locator(`${frame(uri)} video`);
+    await at(p, first);
+    await video(first).waitFor({ state: 'attached' });
+    assert.equal(await video(first).evaluate((v) => v.muted), true, 'a video starts muted until the reader asks for sound');
+    await p.locator(`${frame(first)} [data-video-sound]`).click();
+    assert.equal(await video(first).evaluate((v) => v.muted), false);
+    await at(p, second);
+    await video(second).waitFor({ state: 'attached' });
+    assert.equal(await video(second).evaluate((v) => v.muted), false, 'the next video keeps the sound on');
+    await at(p, first);
+    assert.equal(await video(first).evaluate((v) => v.muted), false, 'and so does coming back to the first');
+    await p.locator(`${frame(first)} [data-video-sound]`).click();
+    await at(p, second);
+    assert.equal(await video(second).evaluate((v) => v.muted), true, 'turned off, it stays off');
+  });
+}
+async function fullScreenKeepsTheFrame() {
+  // without the browser's own full screen (headless cannot resize a window in it), so the page can grow as a phone's does
+  await open({ width: 390, height: 844 }, [inMode('gram'), NO_FULLSCREEN], async (p) => {
+    const uris = await p.locator('.reel-item').evaluateAll((is) => is.map((i) => i.dataset.post));
+    const far = uris[Math.min(uris.length - 1, 11)]; // deep enough that a taller frame moves the offset past half a frame
+    await at(p, far);
+    const activeNow = () => p.evaluate(() => document.querySelector('.reel-item[data-active="1"]')?.dataset.post);
+    await p.locator('.reel-bar [data-full-screen]').click();
+    await p.waitForFunction(() => document.documentElement.hasAttribute('data-immersive'));
+    // on a phone the browser's own bars leave too, so the page grows after the tap, and Chrome on the owner's Pixel
+    // re-snapped to the frame before. Headless re-snaps correctly, so the test does what the Pixel did: the page
+    // grows and the reel lands one frame back. Forage must bring it back to the frame the reader was on.
+    await p.setViewportSize({ width: 390, height: 915 });
+    await p.evaluate((u) => { const i = document.querySelector(`.reel-item[data-post="${u}"]`); i.parentNode.scrollTop = i.previousElementSibling.offsetTop;
+      window.dispatchEvent(new Event('resize')); }, far);
+    await p.waitForTimeout(600);
+    assert.equal(await activeNow(), far, `full screen stays on the frame (frame ${uris.indexOf(far) + 1} of ${uris.length})`);
+    await p.locator('.reel-bar [data-full-screen]').click();
+    await p.waitForFunction(() => !document.documentElement.hasAttribute('data-immersive'));
+    await p.setViewportSize({ width: 390, height: 844 });
+    await p.waitForTimeout(600);
+    assert.equal(await activeNow(), far, 'and so does leaving it');
+  });
+}
+
+const CLAIMS = { soundCarries, fullScreenKeepsTheFrame, wordsUnderTheRow, backToTheFrame, commentSheet, fullScreen, saves, clipIsGram, pressable, saidOnce, videoHolds, youtubeGoes, typeTurns, readable, dots };
 export async function run() {
   const only = process.env.CLAIM ? { [process.env.CLAIM]: CLAIMS[process.env.CLAIM] } : CLAIMS;
   for (const claim of Object.values(only)) await claim();

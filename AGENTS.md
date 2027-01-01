@@ -192,7 +192,9 @@ column (plan 2027-01-01; the same `toggleSave` the menu calls), so the writes ta
 **Full screen** (plan 2027-01-01): a button in the reel's bar puts `data-immersive` on the root (the masthead
 leaves) and asks `requestFullscreen()` of the PAGE, never the reel, which is rebuilt on every repaint; Safari
 on iPhone has no such API and keeps only the first half. The browser's exit, another address, or any view
-but Gram ends it (`leaveFullScreen`); it is never stored. **A frame's comments open in a sheet** (`openThreadSheet`: the
+but Gram ends it (`leaveFullScreen`); it is never stored. For a moment after it changes, `holdReelFrame` keeps the reel on the
+frame the reader was on through every resize (Chrome on a Pixel re-snapped to the frame before). **Sound**, once turned on, stays on
+for every video the reel plays (`reelSound`, the page's life, never stored); a browser that refuses it plays silent. **A frame's comments open in a sheet** (`openThreadSheet`: the
 thread page's own view in a top-layer `<dialog>`, the address unchanged, one history entry that main.js's popstate
 closes BEFORE it would render, so the reel keeps its frame; not a usage screen). The code says `view` because `js/mode.js` already means the population (D8). At a people
 stop on Following or a mix, Gram on Photo or Video is the scope's PEOPLE (on All and Text, and always on
