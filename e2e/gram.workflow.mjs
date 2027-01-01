@@ -205,13 +205,21 @@ async function fullScreen() {
   const full = (p) => p.locator('.reel-bar [data-full-screen]');
   const state = (p) => p.evaluate(() => ({ immersive: document.documentElement.hasAttribute('data-immersive'),
     fs: document.fullscreenElement === document.documentElement, bar: getComputedStyle(document.querySelector('.masthead')).display !== 'none',
-    fills: Math.abs(document.querySelector('.reel').getBoundingClientRect().height - innerHeight) <= 2 }));
+    // the reel IS the screen: its top at the top and its foot at the foot (the owner's Pixel, 2027-01-01: in full
+    // screen the reel sat 143px down and its foot, the name and Save, ran off the bottom)
+    fills: (() => { const r = document.querySelector('.reel').getBoundingClientRect(); return Math.abs(r.top) <= 1 && Math.abs(r.bottom - innerHeight) <= 1; })() }));
   await open({ width: 390, height: 844 }, [inMode('gram')], async (p) => {
     assert.equal(await full(p).getAttribute('aria-label'), 'Full screen');
     await full(p).click();
     await p.waitForFunction(() => document.documentElement.hasAttribute('data-immersive'));
     await p.waitForFunction(() => document.fullscreenElement === document.documentElement);
     assert.deepEqual(await state(p), { immersive: true, fs: true, bar: false, fills: true }, 'full screen, the bar gone, the frames fill it');
+    // going full screen resizes the page after the tap, which moves whatever was scrolled into place: the reel
+    // must fill the screen wherever the page is
+    for (const y of [0, 140, 100000]) {
+      await p.evaluate((top) => window.scrollTo(0, top), y);
+      assert.equal((await state(p)).fills, true, `the reel fills the screen with the page scrolled to ${y}`);
+    }
     assert.equal(await full(p).getAttribute('aria-label'), 'Exit full screen');
     // another type is a new reel: full screen survives it (the element is the page, not the reel)
     await p.locator('.reel [data-type-select]').selectOption('photo');

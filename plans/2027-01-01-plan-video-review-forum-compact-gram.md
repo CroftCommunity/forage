@@ -732,6 +732,15 @@ D2 read each O-item's code path. All four RED first, then GREEN:
 - O4 (`signin`, mid-flight callback): `/` with callback params returns `signingInView()`, not the directory.
 - O5: not planned. The frames show a tap on the link card's own link, which is what the link does.
 
+### After close-out — 2027-01-01, the owner's Pixel
+In full screen the reel sat 143 px down (the board's "15 sources" line above it) and its foot, the name and Save,
+ran off the screen. `enterFullScreen` scrolled the reel into place, and going full screen resized the page after
+that. `fullScreen` had asserted the reel's height, not its place: it now asserts top 0 and foot at the screen's
+foot, with the page scrolled to 0, 140 and the end; it failed on the old code (headless showed the offset too).
+Fix: in full screen the reel is `position: fixed; inset: 0`, pinned to the screen whatever the page does.
+Which pass should have caught it: Pass 3 ("tests that can fail"): a claim that the frames fill the screen should
+have said where, not only how tall.
+
 ## Outcome
 
 Four pull requests, landed in order: #125 (Forum as threads, Save on Gram's rail, card size in Settings),
