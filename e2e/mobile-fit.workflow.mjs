@@ -170,7 +170,11 @@ async function headLeavesRoom() {
       await page.setViewportSize({ width: 360, height: 800 });
       await page.goto(s.origin + path);
       await page.waitForSelector('.postrow');
-      await page.waitForTimeout(600); // the sign-in repaints have landed
+      // measured once the account has settled: until then a guest's line ("Sign in to see only the people you
+      // follow") stands above the posts, and a slow runner measured that moment (CI, 2027-01-01: 56 %)
+      await page.waitForFunction(() => !/Sign in to see only/.test(document.querySelector('#main')?.innerText ?? '')
+        && (!location.pathname.startsWith('/f/') || document.querySelector('[data-feed-header] [data-feed-favorite]')), null, { timeout: 15000 });
+      await page.waitForTimeout(300);
       const top = await page.locator('.postrow').first().evaluate((r) => Math.round(r.getBoundingClientRect().top));
       assert.ok(top <= 800 * bound, `${label}: the first post starts ${Math.round(top / 8)} % down (at most ${bound * 100} %)`);
       const stops = await page.locator('[data-board-ring] label').evaluateAll((ls) => ls.map((l) => { const r = l.getBoundingClientRect(); return r.height >= 44 && r.bottom <= innerHeight; }));
