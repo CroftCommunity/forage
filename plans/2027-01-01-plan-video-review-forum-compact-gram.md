@@ -2,7 +2,8 @@
 
 date: 2027-01-01
 **Status:** Passes 1 to 3 done 2027-01-01 in one session at the owner's direction ("run all
-passes here… go straight through execution… get this all done and merged"). Executing.
+passes here… go straight through execution… get this all done and merged"). PR A (phases 0 to 4)
+landed as #125 (`182a474`). Executing PR B (phases 5 to 7).
 repo: `CroftCommunity/forage` · base: `origin/main` @ `2008bb5` · branch: `claude/focused-fermat-10nsu4`
 planning workflow: `phase-plan` skill (`chasemp/coding-agents`, `skills/phase-plan.md`), Pass 1.
 earlier round: `plans/2026-12-22-plan-video-review-changes.md` (F1 to F18). Findings here are
@@ -670,6 +671,32 @@ Found on the way, both fixed in this phase:
   fails with it, passes with the underline.
 - `more` `scarce`: its fixture serves the same page for every cursor, so one English post arrived four
   times; More said "Found 4" for one row. Counting topics says "Found 1"; the claim now says so.
+
+### PR A — 2027-01-01, #125, merged `182a474`
+Local gates as the PR body says; CI green but `updates (webkit)`, the intermittent `TODO.md` records
+(hand-kept `sw.js`, "from the worker of v101, a file that fails to arrive"); one re-run of the failed
+job passed. Merged with a merge commit.
+
+### Phase 6 — 2027-01-01, `39cdb04` (+ `e00ec04`)
+RED seen (`density` `oldReddit`: "no full picture in a compact row"), then GREEN. The first bound (a
+compact row at most 160 px) was arbitrary: the 44 px tap floor and phone padding make 171 px; the claim
+is now "under half the card row, at most 180 px". Found on the way: a link with no image would have
+lost its card; it keeps it, and a link with an image gets a one-line name. `render-matrix`,
+`mock-board` and (found by the phase 7 run, committed apart) `bluesky-view` pinned feed-row v1's
+stage-in-compact and were revised to the owner's reversal. Radii use tokens (`test/skins.test.js`).
+
+### Phase 7 — 2027-01-01, `017cdad`
+RED seen (`mobile-fit` `headLeavesRoom` with the change stashed: "the first post starts 61 % down").
+Target revised from 45 % to 50 % by measurement: reaching 45 % means removing the ring bar or the
+title, which the owner praised and uses. Measured after: feed signed in 49 %, signed out 49 %, mix
+37 %. The description's toggle is a real one only where it is clamped (axe: `aria-allowed-attr` on a
+plain `div` otherwise).
+
+### Phase 5 — 2027-01-01
+**Deviation, recorded:** the mock was captured from the build after phases 6 and 7, not drawn before
+them, because the owner waived the approval stop. `plans/mocks/compact-and-head.html`, Current
+(`182a474`) beside Proposed, four states at 360×800. The `CroftC/.claude/MOCKS.md` row is another
+repository this session cannot reach: carried to close-out as deferred.
 
 ## Next pass
 
