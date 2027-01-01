@@ -3,7 +3,7 @@
 date: 2027-01-01
 **Status:** Passes 1 to 3 done 2027-01-01 in one session at the owner's direction ("run all
 passes here… go straight through execution… get this all done and merged"). PR A (phases 0 to 4)
-landed as #125 (`182a474`). Executing PR B (phases 5 to 7).
+landed as #125 (`182a474`). PR B (phases 5 to 7) is #126. Executing PR C (phases 8, 9).
 repo: `CroftCommunity/forage` · base: `origin/main` @ `2008bb5` · branch: `claude/focused-fermat-10nsu4`
 planning workflow: `phase-plan` skill (`chasemp/coding-agents`, `skills/phase-plan.md`), Pass 1.
 earlier round: `plans/2026-12-22-plan-video-review-changes.md` (F1 to F18). Findings here are
@@ -697,6 +697,23 @@ plain `div` otherwise).
 them, because the owner waived the approval stop. `plans/mocks/compact-and-head.html`, Current
 (`182a474`) beside Proposed, four states at 360×800. The `CroftC/.claude/MOCKS.md` row is another
 repository this session cannot reach: carried to close-out as deferred.
+
+### PR B — 2027-01-01, #126
+CI's first run failed `mobile-fit` `headLeavesRoom` at 56 %: 448 px is the signed-in card plus the guest's
+44 px line, the moment before the account settled on a slower runner (a forced wide font changed nothing:
+the app ships its own). The claim now waits for the signed-in state (`9856407`), placed directly after
+`7bb452d`; phases 8 and 9, unpushed, were replayed on top.
+
+### Phase 8 — 2027-01-01, `68ee375`
+RED seen (`fullScreen`: no `[data-full-screen]`), then GREEN. Found on the way: exiting full screen is
+asynchronous (the claim waits for it); wrapping the type and the button in a `display: contents` span
+dropped the bar's spacing, and a block flex row's top margin collapsed through the zero-height bar and
+moved the first frame 12 px (`typeTurns`); an `inline-flex` `.reel-tools` fixed both.
+Not observed on a phone (D3): Chrome's fullscreen has been exercised only headless here.
+
+### Phase 9 — 2027-01-01, `822d081`
+RED seen (`commentSheet`), then GREEN; the two claims that expected `/p?uri=` now expect the sheet.
+`usage` passes unchanged: the sheet runs no render, so it is no screen.
 
 ## Next pass
 

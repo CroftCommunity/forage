@@ -8,6 +8,13 @@ below are the landings of that month, and everything earlier is in `git log`.
 
 ## 2027-01
 
+- 2027-01-01 **Gram can go full screen.** A button beside the type on Gram's screen takes Forage's bar away,
+  and where the browser allows it (Chrome on Android) the whole page goes full screen. The same button, or
+  the browser's own way out, brings it back; leaving Gram does too. Safari on an iPhone cannot make a page
+  full screen, so there only Forage's bar leaves.
+- 2027-01-01 **A picture's comments open over it in Gram.** The comment button, or a tap on a post's words,
+  slides the thread up from the foot of the screen; Close or Back puts you on the same picture you left.
+
 - 2027-01-01 **Compact looks like old Reddit, made for a phone.** The words take at most three lines and a
   post's picture, video poster or link image is a small thumbnail at the right; a quote or a link is one
   line. A link with no picture keeps its card. Card is unchanged. The phpBB skins, which prefer compact,
