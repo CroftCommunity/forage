@@ -112,6 +112,9 @@ the next open is new.
   after a publish, and ignores a request for a fresh one. The worker checks the page before it stores anything.
 - **The version before is kept on the device**, for a tab that is still running it. So Settings, and anyone
   looking at the caches, sees two; the newest is the one in charge.
+- **A version's own files are never refreshed in the background.** Refreshing them wrote the next version's files into
+  the running version's cache one at a time, so after a publish one version's page ran the next one's start file
+  (the hand-kept worker, until 2027-01-01; `build/worker.js` never did). A version changes whole, by its install.
 - What is not in the list, such as the feed index, is stored when first used and refreshed for next time.
 - `/sw.js` and `/version.json` are never answered from a cache.
 

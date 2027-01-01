@@ -39,6 +39,14 @@ const running = (page) => page.evaluate(() => {
   return html === script ? script : `the page of ${html}, the start file of ${script}`;
 });
 const stored = (page) => page.evaluate(() => caches.keys());
+/** Why the page runs what it runs, for a failure to say (2027-01-01: CI saw "B" three times and could not say how):
+ *  whether a worker controls it, and which version each cache holds at `/` and at the start file. */
+const why = (page) => page.evaluate(async () => {
+  const held = async (k, path, re) => { const r = await (await caches.open(k)).match(path); return r ? ((await r.text()).match(re) || [])[1] ?? '?' : '-'; };
+  const out = { controlled: !!navigator.serviceWorker.controller, caches: {} };
+  for (const k of await caches.keys()) out.caches[k] = `${await held(k, '/', /data-page="(\w+)"/)}/${await held(k, '/js/main.js', /__running = '(\w+)'/)}`;
+  return JSON.stringify(out);
+}).catch((e) => `(no state: ${e.message})`);
 
 async function reopen(page) {
   await page.reload();
@@ -73,7 +81,7 @@ async function refused(page) {
   });
 }
 
-async function installed(engine, { versions, only, page: wrongPage }, first, kept) {
+async function installed(engine, { versions, only, page: wrongPage, mixes = false }, first, kept) {
   const site = { ...await serveVersions(versions, first, kept), only, wrongPage, cache: (name) => versions[name].cache };
   const browser = await playwright[engine].launch();
   const context = await browser.newContext();
@@ -84,12 +92,18 @@ async function installed(engine, { versions, only, page: wrongPage }, first, kep
   await page.waitForFunction(() => navigator.serviceWorker.controller);
   await inCharge({ site, page }, first);
   assert.equal(await running(page), first, 'premise: the first version is installed and running');
-  return { site, context, page, engine, close: async () => { await browser.close(); await site.close(); } };
+  return { site, context, page, engine, mixes, close: async () => { await browser.close(); await site.close(); } };
 }
 
-// After a refused update. Today's worker refreshes its files one by one in the background, so the version
-// on the device may already have the new start file. What matters is that the app runs.
-const ON_DEVICE = /^(A|the page of A, the start file of B)$/;
+// After a refused update, the version on the device runs, whole. Today's worker never refreshes a version's own files
+// (sw.js, build/worker.js), so nothing of the new version reaches the old one's cache. The worker shipped up to v101
+// still runs on devices and cannot be changed there: it stores every file it serves from the network, so the new
+// version's files arrive in its cache one at a time, and the app may run any mix of the two. For it, that the app runs
+// at all is what can be promised. (Until 2027-01-01 today's worker did the same, and this allowed a mix for both; WebKit
+// showed the page of A running the start file of B every time, and sometimes all of B.)
+const WHOLE = /^A$/;
+const ANY_MIX = /^(A|B|the page of A, the start file of B|the page of B, the start file of A)$/;
+const onDevice = (s) => (s.mixes ? ANY_MIX : WHOLE);
 
 export const CASES = {
   async 'reopened at once'(s) {
@@ -120,7 +134,7 @@ export const CASES = {
     await refused(page);
     await shortCacheOver();
     const now = await reopen(page);
-    assert.match(now, ON_DEVICE, `the version on the device keeps working, not: ${now}`);
+    assert.match(now, onDevice(s), `the version on the device keeps working, not: ${now}; ${await why(page)}`);
     assert.ok(!(await stored(page)).includes(site.cache('B')), 'and nothing is left of the attempt');
     site.edge.clear();
     await reopen(page);
@@ -134,7 +148,8 @@ export const CASES = {
     await reopen(page);
     await refused(page);
     await shortCacheOver();
-    assert.match(await reopen(page), ON_DEVICE);
+    const now = await reopen(page);
+    assert.match(now, onDevice(s), `the version on the device keeps working, whole, not: ${now}; ${await why(page)}`);
     assert.ok(!(await stored(page)).includes(site.cache('B')), 'nothing is left of the attempt');
     site.broken.clear();
     await reopen(page);
@@ -184,11 +199,15 @@ export const CASES = {
     const { site, context, page, engine } = s;
     await shortCacheOver();
     let asked = 0;
-    // only Chromium shows a worker's own requests
+    // only Chromium shows a worker's own requests. Every open used to refresh each of the app's ~150 files, and reloading
+    // faster than they arrived piled them up until the browser refused every request (ERR_INSUFFICIENT_RESOURCES, at
+    // some 1,350); the in-memory guard against that did not outlive a worker restart. Since 2027-01-01 a version's own
+    // files are never refreshed, so a reload asks the network for none of them, held or not.
     context.on('request', (r) => { if (r.serviceWorker() && r.url().endsWith('/js/util.js')) asked += 1; });
     site.held.add('/js/util.js');
     for (let i = 0; i < 4; i += 1) assert.equal(await reopen(page), 'A', 'the app does not wait for a refresh');
-    if (engine === 'chromium') assert.equal(asked, 1);
+    await pause(300);
+    if (engine === 'chromium') assert.equal(asked, 0, 'no refresh of a file of the app itself');
     site.release();
   },
   async 'a second open asks for nothing it has'(s) {
