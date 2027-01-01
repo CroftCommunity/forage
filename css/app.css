@@ -1484,11 +1484,15 @@ dialog.authsheet::backdrop, dialog.sheet::backdrop { background: var(--scrim); }
    quarters of the screen here with this. We haven't even got to content yet." */
 @media (max-width: 480px) {
   .sortbar:has(.typesel) { gap: 6px; }
+  /* one line whatever the font (CI's wider sans wrapped it, 2027-01-01): the selects give up width, not the line;
+     only Top's From, a fifth control, may take a second line */
+  .sortbar:has(.typesel):not(:has([data-from])) { flex-wrap: nowrap; }
+  .sortbar:has(.typesel) > .pillsel { flex: 0 1 auto; min-width: 56px; text-overflow: ellipsis; }
+  .sortbar:has(.typesel) > [data-density] { flex-shrink: 6; } /* sized for "Compact", it has the room to give first */
   .sortbar:has(.typesel) > * { order: 1; }
   .sortbar:has(.typesel) > :is([data-sort], [data-from], .typesel, .chip) { order: 0; }
   .sortbar:has(.typesel) > .refresh { order: 2; margin-left: auto; }
   .sortbar:has(.typesel) > .grow { display: none; }
-  .sortbar .pillsel { padding-left: 10px; padding-right: 22px; background-position: calc(100% - 13px) 55%, calc(100% - 8px) 55%; }
   /* the feed's box: its description one line until tapped (likes and curator stack beside the 44px buttons) */
   [data-feed-header] .feed-line { gap: 0 8px; }
   [data-feed-header] .feed-line > [data-feed-likes] { white-space: nowrap; }

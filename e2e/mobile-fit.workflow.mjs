@@ -162,9 +162,12 @@ async function topicsFit() {
 // at 360×800 before the change: a feed board signed in put its first post 66 % down, a mix 52 %.
 // Now the toolbar is one line when it fits and the feed's description one line until tapped.
 const KNOWN_HERE = `localStorage.setItem('forage.accounts', JSON.stringify([{ did: 'did:plc:me', handle: 'me.test' }]));`;
+// CI's runners draw in a wider sans than a phone does, and there the toolbar once took a second line (56 %).
+const WIDE_FONT = `document.addEventListener('DOMContentLoaded', () => { const st = document.createElement('style');
+  st.textContent = "*{font-family:'DejaVu Sans','Liberation Sans',sans-serif !important}"; document.head.append(st); });`;
 async function headLeavesRoom() {
-  for (const [label, path, bound] of [['feed board', '/f/whats-hot', 0.5], ['mix', '/m/home', 0.4]]) {
-    const s = await scenario('first-visit', { mode: 'bluesky', initScripts: [FAKE_SIGNED_IN, KNOWN_HERE], responses: { ...MIX, ...BOARD } });
+  for (const [label, path, bound, font] of [['feed board', '/f/whats-hot', 0.5], ['mix', '/m/home', 0.4], ['feed board, a wide font', '/f/whats-hot', 0.5, WIDE_FONT]]) {
+    const s = await scenario('first-visit', { mode: 'bluesky', initScripts: [FAKE_SIGNED_IN, KNOWN_HERE, ...(font ? [font] : [])], responses: { ...MIX, ...BOARD } });
     try {
       const { page } = s;
       await page.setViewportSize({ width: 360, height: 800 });
