@@ -364,8 +364,17 @@ function sessionGate(action) {
   return sessionGateMessage({ signedIn: !!session, authState }, action);
 }
 
+// On the way back from sign-in the address is `/?code=…`, and the landing rule would draw the directory while the
+// exchange runs (plan 2027-01-01, phase 10; O4 in the owner's recording). This says what is happening instead.
+export function signingInView() {
+  return { main: el('div', { 'data-signing-in': '1', role: 'status' }, el('p', { class: 'muted' }, 'Signing you in\u2026'), skeleton(6)), side: null };
+}
+
 export function sessionIdentity() {
   if (session) return `@${session.handle}`;
+  // A device that knows its account is restoring it, even before the sign-in code has loaded: not a guest
+  // (plan 2027-01-01, phase 10; the owner's recording showed Sign in and "Mixes need an account" meanwhile).
+  if (!manager && accountSettling) return 'connecting';
   if (manager && manager !== 'unavailable' && manager.state && ['unknown', 'pending'].includes(manager.state())) return 'connecting';
   return null;
 }
@@ -1104,6 +1113,9 @@ function fullScreenButton() {
   return b;
 }
 
+// The frame a reel was on, by address, for Back (plan 2027-01-01, phase 10). The page's life, no longer.
+const reelPlaces = new Map();
+
 // Each board's live reel observer, so a repaint can disconnect it (view modes). Kept by
 // board: a view that was left behind still paints once when its fetch lands, and must not
 // stop the reel that replaced it.
@@ -1355,6 +1367,7 @@ function renderBoard(card, loaded, { ringBar, wholeCorpus = false, reelOrigin = 
       // screen — and rests when it leaves. Nothing is fetched for a frame the
       // reader has not reached, and nothing at all with the switch off.
       activate: (p, item) => {
+        reelPlaces.set(currentPath(), p.id); // where to come back to (plan 2027-01-01, phase 10)
         if (items.length && item === items[items.length - 1] && onNearEnd) onNearEnd(items.length);
         if (!clipAutoplay.enabled() || p.warnLabels || !p.media?.playlist) return;
         // Not before we know who is reading: the first paint runs while the
@@ -1394,7 +1407,10 @@ function renderBoard(card, loaded, { ringBar, wholeCorpus = false, reelOrigin = 
     const prevTop = prev ? (prev.dataset.type === type ? prev.scrollTop : 0) : null;
     node.dataset.type = type;
     card.replaceChildren(node, ...fewNode());
+    const back = prevTop === null && navKind() === 'pop' ? node.querySelector(`.reel-item[data-post="${CSS.escape(reelPlaces.get(currentPath()) ?? '')}"]`) : null;
     if (prevTop !== null) node.scrollTop = prevTop;
+    // Back to a reel lands on the frame the reader left, not its first (O2 in the owner's recording, S2 0:23-0:36)
+    else if (back) requestAnimationFrame(() => { (card.querySelector('.reel') ?? node).scrollIntoView({ block: 'start' }); node.scrollTop = back.offsetTop; });
     // The reel on the board by then: a redraw in the same frame has already replaced this one.
     else if (typeof node.scrollIntoView === 'function') requestAnimationFrame(() => (card.querySelector('.reel') ?? node).scrollIntoView({ block: 'start' }));
     return;
@@ -2264,6 +2280,7 @@ const mixInfoLine = ({ sourceCount, failures, sort }) => {
 export function lensMixView(params) {
   const slug = decodeURIComponent(params.slug || '');
   const meta = mixesPds.effectiveMixes(session?.did).find((m) => m.slug === slug);
+  if (!session && sessionIdentity() === 'connecting') return { main: el('div', { 'data-settling': '1', role: 'status', 'aria-label': 'Signing you in' }, skeleton(6)), side: null };
   if (!session) {
     return { main: emptyState('Mixes need an account', 'A mix is made of the feeds and hashtags you subscribed to, so it needs you signed in.'), side: null };
   }
@@ -2426,6 +2443,7 @@ export function lensMixView(params) {
 
 // /mixes — the reader's mixes, and New mix.
 export function lensMixesView() {
+  if (!session && sessionIdentity() === 'connecting') return { main: el('div', { 'data-settling': '1', role: 'status', 'aria-label': 'Signing you in' }, skeleton(6)), side: null };
   if (!session) return { main: emptyState('Mixes need an account', 'A mix is made of the feeds and hashtags you subscribed to, so it needs you signed in.'), side: null };
   const list = el('div', { class: 'card', 'data-mix-list': '1' });
   const paintList = () => list.replaceChildren(
@@ -2459,6 +2477,7 @@ let justAddedRow = null;
 // Pages, not modals; every control at the 44px floor (.switch, .ringseg).
 export function lensMixEditView(params) {
   const slug = decodeURIComponent(params.slug || '');
+  if (!session && sessionIdentity() === 'connecting') return { main: el('div', { 'data-settling': '1', role: 'status', 'aria-label': 'Signing you in' }, skeleton(6)), side: null };
   if (!session) return { main: emptyState('Mixes need an account', 'Sign in to tune a mix.'), side: null };
   const did = session.did;
   const meta = mixesPds.effectiveMixes(did).find((m) => m.slug === slug);

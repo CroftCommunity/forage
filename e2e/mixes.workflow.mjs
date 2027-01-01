@@ -21,7 +21,40 @@ import { RESPONSES, FAKE_SIGNED_IN, FUNNY, SCIENCE } from './harness/mock-mix.mj
 const texts = (page) => page.$$eval('.postrow .posttitle', (ns) => ns.map((n) => n.textContent.trim()));
 const sourceOf = (t) => t.split(' ')[0];
 
+
+// plan 2027-01-01 phase 10 (O1, seen in the owner's recording S1 0:02-0:04): a device that knows its
+// account showed "Mixes need an account" and a Sign in button while the sign-in was still being read.
+async function restoringIsNotAGuest() {
+  const BLOCKED = `(() => {
+    const listeners = new Set(); let state = 'unknown'; let session = null; let release;
+    window.__release = () => release && release();
+    window.__forageFakeSessionManager = {
+      state: () => state, currentSession: () => session,
+      onChange: (fn) => { listeners.add(fn); return () => listeners.delete(fn); },
+      async restore() {
+        await new Promise((r) => { release = r; });
+        session = { did: 'did:plc:me', signOut: async () => {}, fetchHandler: (p, i) => window.fetch('https://bsky.social' + p, i) };
+        state = 'signed-in'; for (const f of listeners) f(state); return session;
+      },
+      async signIn() {}, async signOut() {}, fetch(p, i) { return session.fetchHandler(p, i); },
+    };
+  })();`;
+  const KNOWN = `localStorage.setItem('forage.accounts', JSON.stringify([{ did: 'did:plc:me', handle: 'me.test' }]));`;
+  const s = await scenario('first-visit', { mode: 'bluesky', initScripts: [BLOCKED, KNOWN], responses: RESPONSES });
+  try {
+    const { page } = s;
+    await page.goto(`${s.origin}/m/home`);
+    await page.waitForSelector('.masthead');
+    await page.waitForTimeout(500);
+    assert.equal(await page.locator('#main').getByText('Mixes need an account').count(), 0, 'not a guest while the sign-in is read');
+    assert.equal(await page.locator('.masthead [data-signin]').count(), 0, 'and no Sign in button for an account about to be restored');
+    await page.evaluate(() => window.__release());
+    await page.waitForSelector('.postrow', { timeout: 10000 });
+  } finally { await s.close(); }
+}
+
 export async function run() {
+  await restoringIsNotAGuest();
   const s = await scenario('first-visit', { mode: 'bluesky', initScripts: [FAKE_SIGNED_IN], responses: RESPONSES });
   try {
     const { page, origin } = s;

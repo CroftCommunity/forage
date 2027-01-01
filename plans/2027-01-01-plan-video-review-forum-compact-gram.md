@@ -3,7 +3,8 @@
 date: 2027-01-01
 **Status:** Passes 1 to 3 done 2027-01-01 in one session at the owner's direction ("run all
 passes here… go straight through execution… get this all done and merged"). PR A (phases 0 to 4)
-landed as #125 (`182a474`). PR B (phases 5 to 7) landed as #126 (`f4797f5`). Executing PR C (phases 8, 9).
+landed as #125 (`182a474`). PR B (phases 5 to 7) landed as #126 (`f4797f5`). PR C (phases 8, 9) is #127. PR D (phases 10,
+11) follows it. § Outcome.
 repo: `CroftCommunity/forage` · base: `origin/main` @ `2008bb5` · branch: `claude/focused-fermat-10nsu4`
 planning workflow: `phase-plan` skill (`chasemp/coding-agents`, `skills/phase-plan.md`), Pass 1.
 earlier round: `plans/2026-12-22-plan-video-review-changes.md` (F1 to F18). Findings here are
@@ -719,6 +720,51 @@ Not observed on a phone (D3): Chrome's fullscreen has been exercised only headle
 RED seen (`commentSheet`), then GREEN; the two claims that expected `/p?uri=` now expect the sheet.
 `usage` passes unchanged: the sheet runs no render, so it is no screen.
 
+### Phase 10 — 2027-01-01, `0bea3d0`
+D2 read each O-item's code path. All four RED first, then GREEN:
+- O1 (`mixes` `restoringIsNotAGuest`): `sessionIdentity()` returned null before the sign-in module loaded
+  although `accountSettling` knew an account; now 'connecting', and the three mix views wait with a skeleton.
+- O2 (`gram` `backToTheFrame`): the reel remembers its active frame by address; a Back render lands there.
+- O3 (`gram` `wordsUnderTheRow`): the first probes measured nothing (row ignores pointer events; a frame
+  shows only 300 characters, so plain words never overflow). The claim uses the owner's shape, words plus
+  a quote card, and measures pixels where the byline stands: 106 of 255 through the old translucent shade,
+  24 on the new opaque one; the bound is 60.
+- O4 (`signin`, mid-flight callback): `/` with callback params returns `signingInView()`, not the directory.
+- O5: not planned. The frames show a tap on the link card's own link, which is what the link does.
+
+## Outcome
+
+Four pull requests, landed in order: #125 (Forum as threads, Save on Gram's rail, card size in Settings),
+#126 (compact as old Reddit, a shorter board head), #127 (Gram full screen, comments in a sheet), and the
+last (the four observed fixes and this close-out). Every finding G1 to G11 is delivered except G3, which is
+a definition and is recorded in `AGENTS.md`; O1 to O4 fixed, O5 not a defect.
+
+**Deferred, with where it lives:**
+- D3: full screen on the owner's phone (Chrome, and the installed app) is not observed; the owner's check
+  after release.
+- A `CroftC/.claude/MOCKS.md` row for `plans/mocks/compact-and-head.html`: another repository, not reachable
+  from this session.
+- **Found, pre-existing, not this plan's:** board rows never veil media that carries a warning label
+  (`mediaNode` has no label step; the reel's comment "on a row a miss is a blurred thumbnail" describes
+  nothing in the code). Phase 6's thumbnails inherit that, no worse. It is a question (should a row veil,
+  as the reel does?), so it belongs in the workspace backlog (`discovery/alpha/ROADMAP_TODO.md`), which this
+  session cannot reach.
+- In a wide sans (DejaVu) the toolbar's first two labels truncate by a few letters at 360 px.
+
+**Discoveries, and which pass should have caught each:**
+- Size was already in Settings; Pass 1 read the toolbar and not `settingsView` (Pass 1's grounding step;
+  Pass 2 caught it).
+- Hidden responses were unreachable, fullscreen would end on every repaint, and the sheet's Back would
+  re-render: Pass 1's gap analysis verified that functions existed, not what calls them on a repaint or a
+  popstate (Pass 2 lenses A and C caught all three).
+- The a11y sweep's contrast failure was latent, not caused: hidden by axe's below-the-fold blindness
+  (no pass could have caught it; the sweep's own header already warns what it cannot see).
+- CI's 56 %: fonts. Pass 3's "tests that can fail" should have asked what differs between this container
+  and CI for a claim measured in pixels; the wide-font case now covers it.
+- Phase 4 and Phase 6 each missed a journey that pinned the old behaviour (`more`, `render-matrix`,
+  `mock-board`, `bluesky-view`, `board-actions`): the gap-analysis reverse search used names, not behaviours.
+  A search for the behaviour's selectors (`.stage` in compact, `a.replies` in a reel) would have found them.
+
 ## Next pass
 
 - **Paste:** `/phase-plan execute /home/user/forage/plans/2027-01-01-plan-video-review-forum-compact-gram.md`
@@ -730,4 +776,5 @@ RED seen (`commentSheet`), then GREEN; the two claims that expected `/p?uri=` no
 - **Open:** none; Q1 to Q7 decided (§ Decisions made). Phase 0's D-items are the next unknowns.
 - **Risk targets for Pass 2:** Phase 4's interaction with the ring's counts; Phase 8's
   platform seam; whether Phase 9's history entry fights the reel's own scroll restore (O2).
-- **Next deliverable:** execution, Phase 0 onward; **done when** all four pull requests have landed.
+- **Next deliverable:** none; the plan is done when its last pull request lands. What remains is § Outcome's
+  deferred list.
